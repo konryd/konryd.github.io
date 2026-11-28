@@ -1,0 +1,26 @@
+{
+  "name": "Próba Chóru",
+  "short_name": "Chór",
+  "description": "Aplikacja do ćwiczeń chóralnych dla głosów Alt i Sopran",
+  "lang": "pl",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#FAFBFD",
+  "theme_color": "#14B8A6",
+  "icons": [
+    {
+      "src": "./icons/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "./icons/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

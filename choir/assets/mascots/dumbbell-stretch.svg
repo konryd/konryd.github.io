@@ -1,0 +1,45 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Slightly tilted energetic warm-up stretch -->
+  <g transform="rotate(-5 105 140)">
+    <!-- Bottom nub & plates -->
+    <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="47" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Handle shaft -->
+    <rect x="88" y="96" width="34" height="62" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <path d="M90 99H120V108C111 111 99 111 90 108V99Z" fill="#7E8B99" opacity="0.55"/>
+    <path d="M90 155H120V147C111 144 99 144 90 147V155Z" fill="#7E8B99" opacity="0.55"/>
+
+    <!-- Both arms raised stretching up joyfully -->
+    <path d="M88 119C70 115 54 103 44 87C40 80 48 74 54 80C62 92 73 103 88 107" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M122 119C140 115 156 103 166 87C170 80 162 74 156 80C148 92 137 103 122 107" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Top nub & plates -->
+    <rect x="89" y="16" width="32" height="16" rx="8" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="28" width="76" height="22" rx="10" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="47" y="45" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Sweatband / headband on top plate -->
+    <rect x="48" y="45" width="114" height="11" rx="5" fill="#14B8A6" stroke="#0D9488" stroke-width="3.5"/>
+
+    <!-- Bright eyes -->
+    <ellipse cx="84" cy="72" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="85" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="82.5" cy="68.5" r="2.5" fill="#FFFFFF"/>
+    <ellipse cx="126" cy="72" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="125" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="122.5" cy="68.5" r="2.5" fill="#FFFFFF"/>
+
+    <!-- Big energetic grin -->
+    <path d="M91 83H119C119 92 113 97 105 97C97 97 91 92 91 83Z" fill="#1A2B3C"/>
+    <ellipse cx="105" cy="93" rx="6" ry="3" fill="#F48FB1"/>
+  </g>
+
+  <!-- Motion sparkles -->
+  <path d="M24 62L36 66M28 50L38 58" stroke="#FFC800" stroke-width="4" stroke-linecap="round"/>
+  <path d="M186 58L174 64M180 46L172 56" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/>
+</svg>

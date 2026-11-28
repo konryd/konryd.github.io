@@ -1,0 +1,94 @@
+{
+  "version": "b61cf19be2c1",
+  "generatedAt": "2026-11-28T18:09:19Z",
+  "files": {
+    "assets/mascots/dumbbell-celebrate.svg": {
+      "hash": "d6c425ca7f358690c5ab057bcbbbb9b4eb7c8b4c7875a8c8e676e8a9e933c346",
+      "size": 2934
+    },
+    "assets/mascots/dumbbell-conduct.svg": {
+      "hash": "4cfa1ee8778cd63f1c1dfc472b5cbf7f4d7d3dadc35683983cbdf61b097169fc",
+      "size": 3220
+    },
+    "assets/mascots/dumbbell-headphones.svg": {
+      "hash": "72580297c846a1ef05a33094a35acaee9386f9d9dea7dd982913c3bdda45b351",
+      "size": 2952
+    },
+    "assets/mascots/dumbbell-sing.svg": {
+      "hash": "5f848e46daf04498fec6b6a2cc5ee22145ce106e5c3f37116b98f0805c176b8d",
+      "size": 2860
+    },
+    "assets/mascots/dumbbell-stretch.svg": {
+      "hash": "ad36bd52eac675a16d864528af027add0240b09749b4db9f07df5e3587eb1868",
+      "size": 2655
+    },
+    "assets/mascots/dumbbell-tea.svg": {
+      "hash": "7b3ddbd5fefa6898093d4b5c5ea2d35cf9deed610dac7d5d258d79c4ee676220",
+      "size": 2856
+    },
+    "css/styles.css": {
+      "hash": "fc7164dfb6adac70dc8cd3f6b391009486350634ae4cba1983f5c19441f0eb23",
+      "size": 31190
+    },
+    "icons/icon-180.png": {
+      "hash": "365d569a5f11b7c3224221f3421cb0a9b28e1f337cb6037a6c8d16848f48fd27",
+      "size": 20514
+    },
+    "icons/icon-192.png": {
+      "hash": "fe0ad97fd9de32ef00e1fbc366653af31b0a3a2eb2f3e66eeee04f8db212d518",
+      "size": 22677
+    },
+    "icons/icon-32.png": {
+      "hash": "bac0bc5ff4cc6ab671c972f767456b2a6af611b96ae446e0785e83eb8f272af5",
+      "size": 1279
+    },
+    "icons/icon-512.png": {
+      "hash": "5970ebe0c0cf1d97104986889cff94ae526aaf6d5369cf6744ab262ada5d3f51",
+      "size": 159304
+    },
+    "index.html": {
+      "hash": "d37b6d4d29714e58c2a83b8280c195a18b0ed710a70892589cacac237de5e469",
+      "size": 15793
+    },
+    "js/app.js": {
+      "hash": "ba977dafb568f75afce7e28e8e6767f206b710aba487b44c10e0efb47b94f465",
+      "size": 28692
+    },
+    "js/audio.js": {
+      "hash": "cac96512fbceb22a833c6734461cea00acbe18de24e3eacf5a002dcb5350be5a",
+      "size": 4417
+    },
+    "js/confetti.js": {
+      "hash": "1716e73ca90db3bbf22fefe9d2e8b0f849093e8df42afb06c1b82c44975b4180",
+      "size": 3792
+    },
+    "js/data.js": {
+      "hash": "25357831f1573a7f04023d88fb6ba2c37ed4517ef5220cd682230da5a5985406",
+      "size": 2765
+    },
+    "js/musicxml.js": {
+      "hash": "15f871dcd34ab0e73ad6268b2c94acd8a422df504ccd91ff8881aca31ece3828",
+      "size": 8487
+    },
+    "js/pwa.js": {
+      "hash": "54acd59d9801d33aa96d3a7b199404757802b5b1cc9fad6dce334465cab809b7",
+      "size": 4501
+    },
+    "js/rhythm-player.js": {
+      "hash": "d6c5abd1021d7e0081ca5ed6ffe2c7c2e58c50146fb363eeef63826e42a6c5b1",
+      "size": 8361
+    },
+    "js/score-renderer.js": {
+      "hash": "90f3df8e94bd3c5687e234efbdc3604954ca085defe8a8c297fa6f4038f81aed",
+      "size": 23996
+    },
+    "manifest.json": {
+      "hash": "e7c268aa8fbd26bc23d272e7dbeae20281272497af050d02f37674b10d10ad43",
+      "size": 594
+    },
+    "musicxml/alt-cde.musicxml": {
+      "hash": "be41417a6bda10f45cd2c4bb55c9d00dec83e781f355fb7c031c378072e24f56",
+      "size": 90591
+    }
+  }
+}

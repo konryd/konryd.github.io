@@ -1,0 +1,46 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="100" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="84" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="62" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="42" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Handle shaft -->
+  <rect x="83" y="96" width="34" height="62" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <path d="M85 99H115V108C106 111 94 111 85 108V99Z" fill="#7E8B99" opacity="0.55"/>
+  <path d="M85 155H115V147C106 144 94 144 85 147V155Z" fill="#7E8B99" opacity="0.55"/>
+
+  <!-- Left arm relaxed on hip -->
+  <path d="M83 119C68 122 57 132 58 142C59 148 67 149 71 144C74 139 78 135 83 133" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Right arm holding warm tea mug -->
+  <path d="M117 120C132 122 142 126 149 124C155 123 157 133 149 136C140 138 129 136 117 132" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Steaming tea mug -->
+  <path d="M178 119H184C189 119 192 123 192 128C192 133 189 136 184 136H178" stroke="#D63E34" stroke-width="4" stroke-linecap="round"/>
+  <rect x="148" y="112" width="31" height="33" rx="7" fill="#F46055" stroke="#D63E34" stroke-width="4"/>
+  <ellipse cx="163.5" cy="115" rx="12" ry="3" fill="#FDE68A"/>
+  <!-- Steam wisps -->
+  <path d="M157 104C154 99 160 95 157 90" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+  <path d="M168 103C165 97 171 93 168 87" stroke="#94A3B8" stroke-width="3" stroke-linecap="round"/>
+
+  <!-- Top nub & plates -->
+  <rect x="84" y="16" width="32" height="16" rx="8" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="62" y="28" width="76" height="22" rx="10" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="42" y="45" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Cozy relaxed eyes looking toward tea -->
+  <ellipse cx="79" cy="70" rx="11.5" ry="13.5" fill="#FFFFFF"/>
+  <circle cx="83" cy="72" r="6.5" fill="#1A2B3C"/>
+  <circle cx="80.5" cy="68.5" r="2.4" fill="#FFFFFF"/>
+  <ellipse cx="121" cy="70" rx="11.5" ry="13.5" fill="#FFFFFF"/>
+  <circle cx="125" cy="72" r="6.5" fill="#1A2B3C"/>
+  <circle cx="122.5" cy="68.5" r="2.4" fill="#FFFFFF"/>
+
+  <!-- Gentle smile -->
+  <path d="M90 85C94 92 106 92 110 85" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+  <ellipse cx="64" cy="81" rx="6.5" ry="4" fill="#FCA5A5" opacity="0.7"/>
+  <ellipse cx="136" cy="81" rx="6.5" ry="4" fill="#FCA5A5" opacity="0.7"/>
+</svg>

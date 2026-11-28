@@ -1,0 +1,43 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Handle shaft -->
+  <rect x="88" y="96" width="34" height="62" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Open choir sheet music folder held in front -->
+  <path d="M59 109L105 117V157L59 149V109Z" fill="#FFFFFF" stroke="#4D5C6B" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M151 109L105 117V157L151 149V109Z" fill="#F8FAFC" stroke="#4D5C6B" stroke-width="4" stroke-linejoin="round"/>
+  <!-- Staff lines on sheet music -->
+  <path d="M68 121L97 126M68 130L97 135M68 139L97 144" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/>
+  <path d="M113 126L142 121M113 135L142 130M113 144L142 139" stroke="#94A3B8" stroke-width="2.2" stroke-linecap="round"/>
+
+  <!-- Arms gripping the music folder -->
+  <path d="M88 124C74 126 62 127 56 125C51 124 51 134 58 136C65 138 76 138 88 135" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M122 124C136 126 148 127 154 125C159 124 159 134 152 136C145 138 134 138 122 135" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Top nub & plates -->
+  <rect x="89" y="16" width="32" height="16" rx="8" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="67" y="28" width="76" height="22" rx="10" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="47" y="45" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Happy closed singing eyes -->
+  <path d="M72 72C76 64 88 64 92 72" stroke="#1A2B3C" stroke-width="4.8" stroke-linecap="round"/>
+  <path d="M118 72C122 64 134 64 138 72" stroke="#1A2B3C" stroke-width="4.8" stroke-linecap="round"/>
+  <!-- Rosy cheeks -->
+  <ellipse cx="67" cy="82" rx="7" ry="4.5" fill="#FCA5A5" opacity="0.85"/>
+  <ellipse cx="143" cy="82" rx="7" ry="4.5" fill="#FCA5A5" opacity="0.85"/>
+
+  <!-- Singing O mouth -->
+  <ellipse cx="105" cy="86" rx="9" ry="10.5" fill="#1A2B3C"/>
+  <ellipse cx="105" cy="91" rx="5" ry="3.2" fill="#F48FB1"/>
+
+  <!-- Notes floating up -->
+  <path d="M174 28V48C172 47 169 47 167 49C164 51 164 55 167 56C170 58 174 57 176 54C177 52 177 50 177 48V35L187 31V25L174 28Z" fill="#F46055"/>
+  <path d="M32 34V52C30 51 27 51 25 53C23 55 23 58 26 59C28 61 32 60 34 57C35 55 35 53 35 51V40L44 36V31L32 34Z" fill="#1CB0F6"/>
+</svg>

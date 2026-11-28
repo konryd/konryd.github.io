@@ -1,0 +1,50 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="102" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="86" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="64" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="44" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Handle shaft -->
+  <rect x="85" y="96" width="34" height="62" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <path d="M87 99H117V108C108 111 96 111 87 108V99Z" fill="#7E8B99" opacity="0.55"/>
+  <path d="M87 155H117V147C108 144 96 144 87 147V155Z" fill="#7E8B99" opacity="0.55"/>
+
+  <!-- Left arm resting out -->
+  <path d="M85 119C70 120 60 130 57 139C55 144 61 149 67 146C73 142 78 135 85 133" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right arm raised conducting -->
+  <path d="M119 119C134 114 146 104 152 93C155 87 162 90 159 97C154 110 140 124 119 131" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Conductor baton -->
+  <line x1="156" y1="90" x2="188" y2="54" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="155" cy="91" r="4" fill="#D97706" stroke="#78350F" stroke-width="2"/>
+
+  <!-- Top nub & plates -->
+  <rect x="86" y="16" width="32" height="16" rx="8" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="64" y="28" width="76" height="22" rx="10" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="44" y="45" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Eyes -->
+  <ellipse cx="81" cy="70" rx="12" ry="14" fill="#FFFFFF"/>
+  <circle cx="84" cy="71" r="7" fill="#1A2B3C"/>
+  <circle cx="81" cy="67" r="2.6" fill="#FFFFFF"/>
+  <ellipse cx="123" cy="70" rx="12" ry="14" fill="#FFFFFF"/>
+  <circle cx="126" cy="71" r="7" fill="#1A2B3C"/>
+  <circle cx="123" cy="67" r="2.6" fill="#FFFFFF"/>
+
+  <!-- Happy mouth -->
+  <path d="M90 83C90 83 96 95 102 95C108 95 114 83 114 83C114 83 108 85 102 85C96 85 90 83 90 83Z" fill="#1A2B3C"/>
+  <ellipse cx="102" cy="90.5" rx="5.5" ry="3" fill="#F48FB1"/>
+
+  <!-- Turquoise bow tie -->
+  <path d="M76 96C76 92 80 90 84 93L98 102L84 112C80 115 76 112 76 108V96Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M128 96C128 92 124 90 120 93L106 102L120 112C124 115 128 112 128 108V96Z" fill="#2DD4BF" stroke="#0D9488" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="95" y="96" width="14" height="13" rx="5" fill="#2DD4BF" stroke="#0D9488" stroke-width="3.5"/>
+
+  <!-- Floating musical notes -->
+  <path d="M180 20V41C178 40 175 40 173 42C170 44 170 48 173 49C176 51 180 50 182 47C183 45 183 43 183 41V27L194 23V17L180 20Z" fill="#14B8A6"/>
+  <circle cx="24" cy="46" r="5" fill="#F46055"/>
+  <path d="M29 46V28L41 24V40" stroke="#F46055" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="40" r="5" fill="#F46055"/>
+</svg>

@@ -1,0 +1,47 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <g transform="rotate(4 105 140)">
+    <!-- Bottom nub & plates -->
+    <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="47" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Handle shaft -->
+    <rect x="88" y="96" width="34" height="62" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <path d="M90 99H120V108C111 111 99 111 90 108V99Z" fill="#7E8B99" opacity="0.55"/>
+    <path d="M90 155H120V147C111 144 99 144 90 147V155Z" fill="#7E8B99" opacity="0.55"/>
+
+    <!-- Arms vibing to the beat -->
+    <path d="M88 120C74 123 64 134 61 143C59 149 66 153 71 148C76 142 81 136 88 134" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M122 120C138 117 151 107 157 98C161 92 153 86 148 92C142 101 133 107 122 109" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Top nub & plates -->
+    <rect x="89" y="18" width="32" height="16" rx="8" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="30" width="76" height="22" rx="10" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="47" y="47" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Headphone band & earcups -->
+    <path d="M39 74V62C39 28 69 10 105 10C141 10 171 28 171 62V74" stroke="#0D9488" stroke-width="7" stroke-linecap="round"/>
+    <rect x="30" y="59" width="18" height="34" rx="9" fill="#14B8A6" stroke="#0D9488" stroke-width="4"/>
+    <rect x="162" y="59" width="18" height="34" rx="9" fill="#14B8A6" stroke="#0D9488" stroke-width="4"/>
+
+    <!-- Happy vibing eyes -->
+    <ellipse cx="84" cy="73" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="87" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="84.5" cy="68.5" r="2.4" fill="#FFFFFF"/>
+    <ellipse cx="126" cy="73" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="129" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="126.5" cy="68.5" r="2.4" fill="#FFFFFF"/>
+
+    <!-- Cute whistling / humming mouth -->
+    <path d="M94 87C98 93 112 93 116 87" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Music beat notes -->
+  <circle cx="24" cy="36" r="5" fill="#FFC800"/>
+  <path d="M29 36V19L41 15V31" stroke="#FFC800" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="31" r="5" fill="#FFC800"/>
+  <path d="M184 32V50C182 49 179 49 177 51C175 53 175 56 178 57C180 59 184 58 186 55C187 53 187 51 187 49V38L196 34V29L184 32Z" fill="#1CB0F6"/>
+</svg>
