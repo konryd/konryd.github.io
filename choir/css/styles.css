@@ -1658,6 +1658,27 @@ button:focus-visible {
   background: var(--surface-muted);
 }
 
+.rating-privacy-note {
+  margin: 14px 4px 0;
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 7px;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  color: var(--text-muted);
+  text-align: left;
+}
+
+.rating-privacy-note svg {
+  width: 14px;
+  height: 14px;
+  margin-top: 1px;
+  flex-shrink: 0;
+  opacity: 0.75;
+}
+
 /* ==================== VIEW 4: CELEBRATION ==================== */
 #view-celebration {
   background-color: #FAFBFD;
