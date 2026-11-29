@@ -10,7 +10,6 @@
 
   function pitchToStaffSteps(step, octave) {
     // Reference: E4 (bottom line of treble clef) = 0; each step = 1 half-space
-    // E4=0, F4=1, G4=2, A4=3, B4=4 (middle line), C5=5, D5=6, E5=7, F5=8 (top line)
     const diatonic = octave * 7 + (STEP_TO_DIATONIC[step] || 0);
     const e4 = 4 * 7 + STEP_TO_DIATONIC.E;
     return diatonic - e4;
@@ -69,7 +68,6 @@
       const noteEls = Array.from(mEl.querySelectorAll(':scope > note'));
 
       for (const nEl of noteEls) {
-        // Ignore chord secondary notes if ever present
         if (nEl.querySelector(':scope > chord')) continue;
 
         const isRest = Boolean(nEl.querySelector(':scope > rest'));
@@ -111,6 +109,7 @@
         );
 
         const hasStaccato = Boolean(nEl.querySelector('notations > articulations > staccato'));
+        const hasScoop = Boolean(nEl.querySelector('notations > articulations > scoop'));
 
         let lyric = null;
         const lyricEl = nEl.querySelector(':scope > lyric');
@@ -136,6 +135,7 @@
           ties,
           slurs,
           hasStaccato,
+          hasScoop,
           lyric
         });
 
@@ -153,7 +153,7 @@
       });
     }
 
-    // Trim trailing empty all-rest measures (e.g., unused M26..M64 from MuseScore template)
+    // Trim trailing empty all-rest measures
     let lastActiveIdx = rawMeasures.length - 1;
     while (lastActiveIdx > 0 && !rawMeasures[lastActiveIdx].hasSoundingNote) {
       lastActiveIdx -= 1;
@@ -170,6 +170,124 @@
     };
   }
 
+  function buildLyricsModel(allMeasures) {
+    // Collect all lyric-bearing notes in chronological order
+    const rawTokens = [];
+    allMeasures.forEach((m) => {
+      if (m.isCountIn) return;
+      m.notes.forEach((n) => {
+        if (!n.isRest && n.lyric && n.lyric.text) {
+          rawTokens.push({
+            text: n.lyric.text,
+            syllabic: n.lyric.syllabic,
+            startBeat: n.startBeat,
+            endBeat: n.endBeat,
+            hasScoop: n.hasScoop
+          });
+        }
+      });
+    });
+
+    // Merge standalone punctuation tokens (e.g. final slurred "!" on M25) into the previous syllable
+    const mergedTokens = [];
+    for (const tok of rawTokens) {
+      if (/^[!?.,;:]+$/.test(tok.text) && mergedTokens.length > 0) {
+        const prev = mergedTokens[mergedTokens.length - 1];
+        prev.text += tok.text;
+        prev.endBeat = tok.endBeat;
+      } else {
+        mergedTokens.push(Object.assign({}, tok));
+      }
+    }
+
+    // Split into repeated passes whenever the opening phrase ("And" + "the") recurs
+    const passes = [];
+    let currentPass = [];
+    for (let i = 0; i < mergedTokens.length; i++) {
+      const tok = mergedTokens[i];
+      const next = mergedTokens[i + 1];
+      const isNewPass =
+        currentPass.length >= 20 &&
+        tok.text === 'And' &&
+        next &&
+        next.text === 'the';
+
+      if (isNewPass) {
+        passes.push(currentPass);
+        currentPass = [];
+      }
+      currentPass.push(tok);
+    }
+    if (currentPass.length > 0) {
+      passes.push(currentPass);
+    }
+
+    const templatePass = passes[0] || [];
+
+    // Group template pass into readable words (preserving per-syllable timing across all passes!)
+    const lines = [];
+    let currentLine = [];
+    let currentWord = null;
+
+    templatePass.forEach((tok, idx) => {
+      const timings = passes.map((p) => {
+        const match = p[idx];
+        return match
+          ? { startBeat: match.startBeat, endBeat: match.endBeat }
+          : null;
+      });
+
+      const sylObj = {
+        index: idx,
+        text: tok.text,
+        syllabic: tok.syllabic,
+        hasScoop: Boolean(tok.hasScoop),
+        timings
+      };
+
+      if (tok.syllabic === 'begin') {
+        currentWord = { syllables: [sylObj], hasScoop: sylObj.hasScoop };
+        currentLine.push(currentWord);
+      } else if ((tok.syllabic === 'middle' || tok.syllabic === 'end') && currentWord) {
+        currentWord.syllables.push(sylObj);
+        if (sylObj.hasScoop) currentWord.hasScoop = true;
+        if (tok.syllabic === 'end') {
+          currentWord = null;
+        }
+      } else {
+        currentWord = null;
+        currentLine.push({ syllables: [sylObj], hasScoop: sylObj.hasScoop });
+      }
+
+      // Break cleanly into poetic lines after clause-ending punctuation (keeping "Yes!" inline)
+      const isLineEndPunct =
+        (/[.,!]$/.test(tok.text) && tok.text !== 'Yes!') &&
+        idx < templatePass.length - 1;
+
+      if (isLineEndPunct) {
+        lines.push(currentLine);
+        currentLine = [];
+        currentWord = null;
+      }
+    });
+
+    if (currentLine.length > 0) {
+      lines.push(currentLine);
+    }
+
+    const passRanges = passes.map((p, idx) => ({
+      index: idx,
+      startBeat: p[0] ? p[0].startBeat : 0,
+      endBeat: p[p.length - 1] ? p[p.length - 1].endBeat : 0
+    }));
+
+    return {
+      passCount: passes.length,
+      passRanges,
+      lines
+    };
+  }
+
   function buildSingleLineScore(parsed, countInMeasures) {
     const emptyCount = typeof countInMeasures === 'number' ? countInMeasures : 2;
     const allMeasures = [];
@@ -182,7 +300,6 @@
         beatsPerMeasure: parsed.beatsPerMeasure,
         beatType: parsed.beatType,
         rehearsal: null,
-        sectionLabel: 'C',
         hasSoundingNote: false,
         notes: [
           {
@@ -199,6 +316,7 @@
             ties: [],
             slurs: [],
             hasStaccato: false,
+            hasScoop: false,
             lyric: null
           }
         ]
@@ -206,20 +324,12 @@
     }
 
     parsed.measures.forEach((m, idx) => {
-      let sectionLabel = 'C';
       let rehearsal = m.rehearsal;
       if (parsed.measures.length === 25) {
-        if (idx >= 17) {
-          sectionLabel = 'E';
-          if (idx === 17 && !rehearsal) rehearsal = 'E';
-        } else if (idx >= 9) {
-          sectionLabel = 'D';
-          if (idx === 9 && !rehearsal) rehearsal = 'D';
-        } else {
-          sectionLabel = 'C';
-        }
+        if (idx === 17 && !rehearsal) rehearsal = 'E';
+        else if (idx === 9 && !rehearsal) rehearsal = 'D';
       }
-      allMeasures.push(Object.assign({ isCountIn: false }, m, { rehearsal, sectionLabel }));
+      allMeasures.push(Object.assign({ isCountIn: false }, m, { rehearsal }));
     });
 
     // Assign global beat timeline across every measure and note
@@ -248,6 +358,8 @@
       }
     ];
 
+    const lyricsModel = buildLyricsModel(allMeasures);
+
     return {
       divisions: parsed.divisions,
       beatsPerMeasure: parsed.beatsPerMeasure,
@@ -257,7 +369,8 @@
       countInMeasures: emptyCount,
       totalBeats: globalBeat,
       measures: allMeasures,
-      lines
+      lines,
+      lyricsModel
     };
   }
 

@@ -1,7 +1,11 @@
 {
-  "version": "b61cf19be2c1",
-  "generatedAt": "2026-11-28T18:09:19Z",
+  "version": "d9b8c68d78c9",
+  "generatedAt": "2026-11-29T08:43:57Z",
   "files": {
+    "assets/audio/alt_ex_1_2_bpm40.m4a": {
+      "hash": "2fa349d741b07c5378ed192dcae10bcb069905c242b2ca02b6d6d31846f362b6",
+      "size": 903682
+    },
     "assets/mascots/dumbbell-celebrate.svg": {
       "hash": "d6c425ca7f358690c5ab057bcbbbb9b4eb7c8b4c7875a8c8e676e8a9e933c346",
       "size": 2934
@@ -27,8 +31,8 @@
       "size": 2856
     },
     "css/styles.css": {
-      "hash": "fc7164dfb6adac70dc8cd3f6b391009486350634ae4cba1983f5c19441f0eb23",
-      "size": 31190
+      "hash": "59cbf5db9e18201fd63930c62a52114b7ed332a316ef7fd866e96dbf3b3480f3",
+      "size": 37493
     },
     "icons/icon-180.png": {
       "hash": "365d569a5f11b7c3224221f3421cb0a9b28e1f337cb6037a6c8d16848f48fd27",
@@ -47,12 +51,12 @@
       "size": 159304
     },
     "index.html": {
-      "hash": "d37b6d4d29714e58c2a83b8280c195a18b0ed710a70892589cacac237de5e469",
-      "size": 15793
+      "hash": "978b119213034213220cc841b84ce0e87dc37d7d29c0037470f70d0ff86446e6",
+      "size": 18919
     },
     "js/app.js": {
-      "hash": "ba977dafb568f75afce7e28e8e6767f206b710aba487b44c10e0efb47b94f465",
-      "size": 28692
+      "hash": "d36796f7517278604412e525bd4125c31341153d4ccf38d7bd815444ec3cfd87",
+      "size": 44389
     },
     "js/audio.js": {
       "hash": "cac96512fbceb22a833c6734461cea00acbe18de24e3eacf5a002dcb5350be5a",
@@ -63,24 +67,24 @@
       "size": 3792
     },
     "js/data.js": {
-      "hash": "25357831f1573a7f04023d88fb6ba2c37ed4517ef5220cd682230da5a5985406",
-      "size": 2765
+      "hash": "3fdc4d1f1457d64525ca3408af645478c923d53d17c2f47055a8999c1ae9d58b",
+      "size": 3473
     },
     "js/musicxml.js": {
-      "hash": "15f871dcd34ab0e73ad6268b2c94acd8a422df504ccd91ff8881aca31ece3828",
-      "size": 8487
+      "hash": "b832ffcd38fdd5ace3ef78f513f02c179a348ff40ec03a58c5a22ed4ebe124e0",
+      "size": 11693
     },
     "js/pwa.js": {
       "hash": "54acd59d9801d33aa96d3a7b199404757802b5b1cc9fad6dce334465cab809b7",
       "size": 4501
     },
     "js/rhythm-player.js": {
-      "hash": "d6c5abd1021d7e0081ca5ed6ffe2c7c2e58c50146fb363eeef63826e42a6c5b1",
-      "size": 8361
+      "hash": "c19f0484938268a17cc9d295ea35985b08ab839aea4110a6383eb375990a88c7",
+      "size": 11357
     },
     "js/score-renderer.js": {
-      "hash": "90f3df8e94bd3c5687e234efbdc3604954ca085defe8a8c297fa6f4038f81aed",
-      "size": 23996
+      "hash": "105feba596d95c71344f7c64439642701bae79d4c756f2f78500f28b6f2c6938",
+      "size": 25256
     },
     "manifest.json": {
       "hash": "e7c268aa8fbd26bc23d272e7dbeae20281272497af050d02f37674b10d10ad43",

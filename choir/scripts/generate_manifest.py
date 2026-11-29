@@ -61,6 +61,8 @@ def collect_files() -> list[Path]:
                 continue
             if path.name in IGNORED_NAMES or path.name.startswith("."):
                 continue
+            if rel_dir == "musicxml" and path.suffix.lower() != ".musicxml":
+                continue
             collected.append(path)
 
     return sorted(collected, key=lambda p: p.relative_to(ROOT_DIR).as_posix())

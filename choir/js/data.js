@@ -60,15 +60,32 @@
           stations: [
             {
               id: 'alt-s1-e1',
+              code: 'Ćwiczenie 1.1',
               number: 1,
               title: 'Rytmiczne czytanie na głos',
               badge: 'turtle',
               badgeLabel: 'Wolno',
               type: 'rhythm-score',
               scoreUrl: './musicxml/alt-cde.musicxml',
-              tempo: 30,
+              tempo: 40,
+              tempoOptions: [30, 40, 50, 60],
               countInMeasures: 2,
               instruction: 'Naciśnij Odtwórz — po 2 pustych taktach metronomu czytaj tekst rytmicznie na głos.'
+            },
+            {
+              id: 'alt-s1-e2',
+              code: 'Ćwiczenie 1.2',
+              number: 2,
+              title: 'Śpiewanie z nagraniem',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'audio-score',
+              scoreUrl: './musicxml/alt-cde.musicxml',
+              audioUrl: './assets/audio/alt_ex_1_2_bpm40.m4a',
+              tempo: 40,
+              tempoOptions: [40],
+              countInMeasures: 2,
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach metronomu usłyszysz melodię i możesz śpiewać razem z nagraniem.'
             }
           ]
         }

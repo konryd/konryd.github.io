@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'konryd_choir_progress_v2';
+  const STREAK_STORAGE_KEY = 'konryd_choir_streak_v1';
 
   const TURTLE_SVG = `
     <svg viewBox="0 0 28 20" fill="none" aria-hidden="true">
@@ -15,17 +16,52 @@
     </svg>
   `;
 
+  const METRONOME_SVG = `
+    <svg viewBox="0 0 24 22" fill="none" aria-hidden="true">
+      <path d="M7 19L10 3H14L17 19H7Z" fill="#E2E8F0" stroke="#475569" stroke-width="1.8" stroke-linejoin="round"/>
+      <line x1="12" y1="16" x2="17.5" y2="5.5" stroke="#0D9488" stroke-width="2" stroke-linecap="round"/>
+      <circle cx="15.6" cy="9" r="2.1" fill="#14B8A6"/>
+      <line x1="5.5" y1="19" x2="18.5" y2="19" stroke="#475569" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  `;
+
+  const RABBIT_SVG = `
+    <svg viewBox="0 0 28 22" fill="none" aria-hidden="true">
+      <ellipse cx="16.5" cy="4.5" rx="2" ry="4.5" transform="rotate(-14 16.5 4.5)" fill="#FFECEA" stroke="#D63E34" stroke-width="1.6"/>
+      <ellipse cx="20.5" cy="5.2" rx="1.9" ry="4.3" transform="rotate(10 20.5 5.2)" fill="#FFECEA" stroke="#D63E34" stroke-width="1.6"/>
+      <ellipse cx="12" cy="14" rx="6.8" ry="4.8" fill="#FFFFFF" stroke="#D63E34" stroke-width="1.7"/>
+      <circle cx="4.6" cy="13.5" r="2.2" fill="#FFECEA" stroke="#D63E34" stroke-width="1.5"/>
+      <circle cx="19.5" cy="11.2" r="4" fill="#FFFFFF" stroke="#D63E34" stroke-width="1.7"/>
+      <circle cx="21" cy="10.4" r="0.9" fill="#0F172A"/>
+      <path d="M9 18.5H15.5" stroke="#D63E34" stroke-width="1.8" stroke-linecap="round"/>
+    </svg>
+  `;
+
+  const LYRIC_SCOOP_SVG = `
+    <svg class="lyrics-scoop-svg" viewBox="0 0 18 8" fill="none" aria-hidden="true">
+      <path d="M1.5 6.8C6.5 6.8 11.5 4.8 16.2 1.4" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+    </svg>
+  `;
+
+  const STAR_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.93 5.94 6.56.95-4.75 4.63 1.12 6.53L12 17.36l-5.86 3.09 1.12-6.53-4.75-4.63 6.56-.95L12 2.4z"/></svg>`;
+
+  const DEFAULT_TEMPO_OPTIONS = [30, 40, 50, 60];
+
   const state = {
     currentView: 'voices', // 'voices' | 'path' | 'exercise' | 'celebration'
     voiceId: null,
     sectionId: null,
     stationId: null,
     retryCount: 0,
-    lastRating: 'super',
+    lastStars: 3,
+    currentTempo: 40,
+    tempoOptions: DEFAULT_TEMPO_OPTIONS,
     activeBystanders: [],
     activeScoreRenderer: null,
+    activeLyricsController: null,
     activePlayer: null,
-    completedStations: loadCompletedStations()
+    completedStations: loadCompletedStations(),
+    streak: loadStreak()
   };
 
   const els = {
@@ -36,6 +72,11 @@
       exercise: document.getElementById('view-exercise'),
       celebration: document.getElementById('view-celebration')
     },
+    streakPillHome: document.getElementById('streak-pill-home'),
+    streakCountHome: document.getElementById('streak-count-home'),
+    streakPillPath: document.getElementById('streak-pill-path'),
+    streakCountPath: document.getElementById('streak-count-path'),
+
     voiceCards: document.querySelectorAll('.voice-card'),
     progressBadgeAlt: document.getElementById('progress-badge-alt'),
     progressBadgeSopran: document.getElementById('progress-badge-sopran'),
@@ -51,13 +92,20 @@
     exerciseSectionLabel: document.getElementById('exercise-section-label'),
     exerciseTopbarTitle: document.getElementById('exercise-topbar-title'),
     exerciseVoiceTag: document.getElementById('exercise-voice-tag'),
-    exerciseTurtlePill: document.getElementById('exercise-turtle-pill'),
+    bpmStepper: document.getElementById('bpm-stepper'),
+    btnBpmDown: document.getElementById('btn-bpm-down'),
+    btnBpmUp: document.getElementById('btn-bpm-up'),
+    bpmSpeedIcon: document.getElementById('bpm-speed-icon'),
     exerciseTempoText: document.getElementById('exercise-tempo-text'),
     exerciseRetryPill: document.getElementById('exercise-retry-pill'),
-    livePhasePill: document.getElementById('live-phase-pill'),
-    exerciseInstruction: document.getElementById('exercise-instruction'),
     scoreViewport: document.getElementById('score-viewport'),
     scoreCanvasHost: document.getElementById('score-canvas-host'),
+    scoreSeeker: document.getElementById('score-seeker'),
+    seekerTimeCurrent: document.getElementById('seeker-time-current'),
+    seekerTimeTotal: document.getElementById('seeker-time-total'),
+    lyricsPassDots: document.getElementById('lyrics-pass-dots'),
+    lyricsPassCounter: document.getElementById('lyrics-pass-counter'),
+    lyricsBody: document.getElementById('lyrics-body'),
     btnScorePlay: document.getElementById('btn-score-play'),
     btnScorePlayLabel: document.getElementById('btn-score-play-label'),
     iconPlay: document.getElementById('icon-play'),
@@ -65,17 +113,110 @@
     btnScoreRestart: document.getElementById('btn-score-restart'),
     btnFinishExercise: document.getElementById('btn-finish-exercise'),
 
+    introModal: document.getElementById('exercise-intro-modal'),
+    introModalCode: document.getElementById('intro-modal-code'),
+    introModalTitle: document.getElementById('intro-modal-title'),
+    introModalText: document.getElementById('intro-modal-text'),
+    btnIntroPlay: document.getElementById('btn-intro-play'),
+
     ratingModal: document.getElementById('rating-modal'),
     ratingButtons: document.querySelectorAll('[data-rating]'),
 
     confettiCanvas: document.getElementById('confetti-canvas'),
     celebrationSubtitle: document.getElementById('celebration-subtitle'),
+    statRatingStars: document.getElementById('stat-rating-stars'),
     statRating: document.getElementById('stat-rating'),
-    statAttempts: document.getElementById('stat-attempts'),
+    statStreak: document.getElementById('stat-streak'),
     btnCelebrationBack: document.getElementById('btn-celebration-back'),
     btnCelebrationReplay: document.getElementById('btn-celebration-replay'),
     btnReplayFanfare: document.getElementById('btn-replay-fanfare')
   };
+
+  // ==================== STREAK & STORAGE ====================
+  function getLocalDateKey(date) {
+    const d = date || new Date();
+    const y = d.getFullYear();
+    const m = String(d.getMonth() + 1).padStart(2, '0');
+    const day = String(d.getDate()).padStart(2, '0');
+    return `${y}-${m}-${day}`;
+  }
+
+  function getYesterdayDateKey() {
+    const d = new Date();
+    d.setDate(d.getDate() - 1);
+    return getLocalDateKey(d);
+  }
+
+  function formatStreakDays(count) {
+    return count === 1 ? '1 dzień' : `${count} dni`;
+  }
+
+  function loadStreak() {
+    try {
+      const raw = global.localStorage.getItem(STREAK_STORAGE_KEY);
+      if (!raw) return { count: 0, lastDate: null };
+      const parsed = JSON.parse(raw);
+      return {
+        count: Number(parsed && parsed.count) || 0,
+        lastDate: (parsed && typeof parsed.lastDate === 'string') ? parsed.lastDate : null
+      };
+    } catch (_) {
+      return { count: 0, lastDate: null };
+    }
+  }
+
+  function saveStreak() {
+    try {
+      global.localStorage.setItem(STREAK_STORAGE_KEY, JSON.stringify(state.streak));
+    } catch (_) {
+      // Ignore quota errors
+    }
+  }
+
+  function getEffectiveStreak() {
+    const today = getLocalDateKey();
+    const yesterday = getYesterdayDateKey();
+    if (state.streak.lastDate === today) {
+      return { count: Math.max(1, state.streak.count), activeToday: true };
+    }
+    if (state.streak.lastDate === yesterday) {
+      return { count: state.streak.count, activeToday: false };
+    }
+    return { count: 0, activeToday: false };
+  }
+
+  function recordPracticeForToday() {
+    const today = getLocalDateKey();
+    const yesterday = getYesterdayDateKey();
+    if (state.streak.lastDate === today) {
+      return getEffectiveStreak();
+    }
+    if (state.streak.lastDate === yesterday) {
+      state.streak.count = (state.streak.count || 0) + 1;
+    } else {
+      state.streak.count = 1;
+    }
+    state.streak.lastDate = today;
+    saveStreak();
+    updateStreakUI();
+    return getEffectiveStreak();
+  }
+
+  function updateStreakUI() {
+    const { count, activeToday } = getEffectiveStreak();
+    const label = `Seria: ${formatStreakDays(count)}`;
+
+    if (els.streakCountHome && els.streakPillHome) {
+      els.streakCountHome.textContent = String(count);
+      els.streakPillHome.classList.toggle('streak-pill--active', activeToday);
+      els.streakPillHome.setAttribute('aria-label', label);
+    }
+    if (els.streakCountPath && els.streakPillPath) {
+      els.streakCountPath.textContent = String(count);
+      els.streakPillPath.classList.toggle('streak-pill--active', activeToday);
+      els.streakPillPath.setAttribute('aria-label', label);
+    }
+  }
 
   function loadCompletedStations() {
     try {
@@ -96,6 +237,19 @@
     }
   }
 
+  function getStationStars(stationId) {
+    const entry = state.completedStations[stationId];
+    if (!entry) return 0;
+    if (typeof entry === 'object' && typeof entry.stars === 'number') {
+      return entry.stars;
+    }
+    return 0;
+  }
+
+  function isStationCompleted(stationId) {
+    return Boolean(state.completedStations[stationId]);
+  }
+
   function getVoice() {
     return state.voiceId ? global.ChoirData.VOICES[state.voiceId] : null;
   }
@@ -110,7 +264,7 @@
   function countCompletedForVoice(voiceId) {
     const voice = global.ChoirData.VOICES[voiceId];
     const all = global.ChoirData.getAllStations(voice);
-    return all.filter((item) => Boolean(state.completedStations[item.station.id])).length;
+    return all.filter((item) => isStationCompleted(item.station.id)).length;
   }
 
   function updateVoiceBadges() {
@@ -164,6 +318,7 @@
       state.activePlayer = null;
     }
     state.activeScoreRenderer = null;
+    state.activeLyricsController = null;
   }
 
   function showView(viewName) {
@@ -172,6 +327,7 @@
     }
     if (state.currentView === 'exercise' && viewName !== 'exercise') {
       teardownActivePlayer();
+      hideIntroModal();
     }
     state.currentView = viewName;
     Object.keys(els.views).forEach((key) => {
@@ -196,6 +352,7 @@
     state.sectionId = null;
     state.stationId = null;
     applyVoiceTheme(voiceId);
+    updateStreakUI();
 
     els.pathVoiceTitle.textContent = voice.name;
 
@@ -213,7 +370,6 @@
     const doneCount = countCompletedForVoice(voiceId);
     els.pathCompletedCount.textContent = `${doneCount}/${allStations.length}`;
 
-    // Count total bystander slots across all sections and freshly randomize on every re-open
     let totalSlots = 0;
     voice.sections.forEach((sec) => {
       totalSlots += sec.stations.length + (sec.hasMoreComing ? 1 : 0);
@@ -283,7 +439,7 @@
     els.pathSections.innerHTML = '';
 
     const allStations = global.ChoirData.getAllStations(voice);
-    const firstUncompleted = allStations.find((item) => !state.completedStations[item.station.id]);
+    const firstUncompleted = allStations.find((item) => !isStationCompleted(item.station.id));
     const currentStationId = firstUncompleted
       ? firstUncompleted.station.id
       : (allStations[0] && allStations[0].station.id);
@@ -297,7 +453,6 @@
       const sectionEl = document.createElement('div');
       sectionEl.className = 'path-section';
 
-      // Section header card
       const banner = document.createElement('div');
       banner.className = 'path-banner';
       banner.innerHTML = `
@@ -307,7 +462,6 @@
       `;
       sectionEl.appendChild(banner);
 
-      // Section winding path stage
       const stage = document.createElement('div');
       stage.className = 'path-stage';
 
@@ -331,7 +485,8 @@
         stationWrap.className = 'station station--lesson';
         stationWrap.style.setProperty('--offset-x', `${offsetX}px`);
 
-        const isDone = Boolean(state.completedStations[station.id]);
+        const isDone = isStationCompleted(station.id);
+        const earnedStars = getStationStars(station.id);
         const isCurrent = station.id === currentStationId;
 
         const nodeWrap = document.createElement('div');
@@ -350,7 +505,7 @@
         btn.className = 'lesson-node-btn';
         if (isDone) btn.classList.add('lesson-node-btn--done');
         if (isCurrent) btn.classList.add('lesson-node-btn--current');
-        btn.setAttribute('aria-label', `${station.title}${station.badgeLabel ? ' (' + station.badgeLabel + ')' : ''}`);
+        btn.setAttribute('aria-label', `${station.code ? station.code + ': ' : ''}${station.title}`);
 
         if (isDone) {
           btn.innerHTML = `
@@ -374,7 +529,6 @@
 
         nodeWrap.appendChild(btn);
 
-        // Small turtle badge pinned to the corner of the station node for slow exercises
         if (station.badge === 'turtle') {
           const turtleBadge = document.createElement('span');
           turtleBadge.className = 'station-turtle-badge';
@@ -388,12 +542,16 @@
 
         const caption = document.createElement('div');
         caption.className = 'lesson-node-caption';
-        const metaMarkup = station.badge === 'turtle'
-          ? `<span class="lesson-node-caption__meta lesson-node-caption__meta--turtle">Wolne tempo</span>`
+        const codeMarkup = station.code
+          ? `<span class="lesson-node-caption__code">${station.code}</span>`
+          : '';
+        const starsMarkup = earnedStars > 0
+          ? `<span class="station-earned-stars" aria-label="${earnedStars} z 3 gwiazdek">${STAR_SVG.repeat(earnedStars)}</span>`
           : '';
         caption.innerHTML = `
+          ${codeMarkup}
           <span class="lesson-node-caption__title">${station.title}</span>
-          ${metaMarkup}
+          ${starsMarkup}
         `;
         stationWrap.appendChild(caption);
         row.appendChild(stationWrap);
@@ -407,7 +565,6 @@
         nodesHost.appendChild(row);
       });
 
-      // Next station teaser implying more exercises to come
       if (section.hasMoreComing) {
         const nextIndex = section.stations.length;
         const dir = nextIndex % 2 === 0 ? -1 : 1;
@@ -531,6 +688,222 @@
     });
   }
 
+  // ==================== FULL-TEXT KARAOKE LYRICS (REPEATED 3×) ====================
+  function createLyricsController(lyricsModel) {
+    els.lyricsBody.innerHTML = '';
+    els.lyricsPassDots.innerHTML = '';
+
+    const passCount = Math.max(1, lyricsModel.passCount || 3);
+    const dotEls = [];
+    for (let p = 0; p < passCount; p++) {
+      const dot = document.createElement('span');
+      dot.className = 'lyrics-pass-dot';
+      if (p === 0) dot.classList.add('is-current');
+      els.lyricsPassDots.appendChild(dot);
+      dotEls.push(dot);
+    }
+    els.lyricsPassCounter.textContent = `1 / ${passCount}`;
+
+    const syllableRefs = [];
+
+    lyricsModel.lines.forEach((words) => {
+      const lineEl = document.createElement('p');
+      lineEl.className = 'lyrics-line';
+
+      words.forEach((word, wIdx) => {
+        const wordEl = document.createElement('span');
+        wordEl.className = 'lyrics-word';
+        if (word.hasScoop) wordEl.classList.add('lyrics-word--scoop');
+
+        word.syllables.forEach((syl) => {
+          if (syl.hasScoop && syl.text.length > 1) {
+            // Place the scoop strictly under the first letter ("Y" in "Yes!")
+            const firstChar = syl.text.charAt(0);
+            const restChars = syl.text.slice(1);
+
+            const letterWrap = document.createElement('span');
+            letterWrap.className = 'lyrics-scoop-letter';
+
+            const firstEl = document.createElement('span');
+            firstEl.className = 'lyrics-syl';
+            firstEl.textContent = firstChar;
+            letterWrap.appendChild(firstEl);
+
+            const scoopWrap = document.createElement('span');
+            scoopWrap.className = 'lyrics-scoop';
+            scoopWrap.innerHTML = LYRIC_SCOOP_SVG;
+            letterWrap.appendChild(scoopWrap);
+
+            const restEl = document.createElement('span');
+            restEl.className = 'lyrics-syl';
+            restEl.textContent = restChars;
+
+            wordEl.appendChild(letterWrap);
+            wordEl.appendChild(restEl);
+
+            syllableRefs.push({
+              timings: syl.timings,
+              firstEl,
+              restEl,
+              scoopEl: scoopWrap,
+              splitRatio: 1 / syl.text.length
+            });
+          } else {
+            const sylEl = document.createElement('span');
+            sylEl.className = 'lyrics-syl';
+            sylEl.textContent = syl.text;
+            wordEl.appendChild(sylEl);
+
+            syllableRefs.push({
+              timings: syl.timings,
+              el: sylEl,
+              scoopEl: null
+            });
+          }
+        });
+
+        lineEl.appendChild(wordEl);
+        if (wIdx < words.length - 1) {
+          lineEl.appendChild(document.createTextNode(' '));
+        }
+      });
+
+      els.lyricsBody.appendChild(lineEl);
+    });
+
+    function getActivePassIndex(beat) {
+      const ranges = lyricsModel.passRanges || [];
+      if (!ranges.length) return 0;
+      for (let i = ranges.length - 1; i >= 0; i--) {
+        if (beat >= ranges[i].startBeat) {
+          return i;
+        }
+      }
+      return 0;
+    }
+
+    function updateProgress(beat) {
+      const activePass = beat < 0 ? 0 : getActivePassIndex(beat);
+
+      els.lyricsPassCounter.textContent = `${activePass + 1} / ${passCount}`;
+      els.lyricsPassDots.setAttribute('aria-label', `Powtórzenie ${activePass + 1} z ${passCount}`);
+      dotEls.forEach((dot, idx) => {
+        dot.classList.toggle('is-done', idx < activePass);
+        dot.classList.toggle('is-current', idx === activePass);
+      });
+
+      for (const ref of syllableRefs) {
+        const timing = ref.timings[activePass];
+        let progress = 0;
+        let isPassed = false;
+
+        if (timing && beat >= timing.startBeat) {
+          isPassed = true;
+          const dur = Math.max(0.05, timing.endBeat - timing.startBeat);
+          progress = Math.min(1, Math.max(0, (beat - timing.startBeat) / dur));
+        }
+
+        if (ref.firstEl && ref.restEl) {
+          const split = ref.splitRatio || 0.3;
+          const firstPct = Math.min(100, (progress / split) * 100);
+          const restPct = progress <= split ? 0 : Math.min(100, ((progress - split) / (1 - split)) * 100);
+          ref.firstEl.style.setProperty('--fill', `${firstPct.toFixed(1)}%`);
+          ref.firstEl.classList.toggle('is-passed', isPassed);
+          ref.restEl.style.setProperty('--fill', `${restPct.toFixed(1)}%`);
+          ref.restEl.classList.toggle('is-passed', progress > split);
+          if (ref.scoopEl) {
+            ref.scoopEl.classList.toggle('is-passed', isPassed);
+          }
+        } else if (ref.el) {
+          ref.el.style.setProperty('--fill', `${(progress * 100).toFixed(1)}%`);
+          ref.el.classList.toggle('is-passed', isPassed);
+        }
+      }
+    }
+
+    function reset() {
+      updateProgress(-1);
+    }
+
+    reset();
+    return {
+      updateProgress,
+      reset
+    };
+  }
+
+  // ==================== SEEKER & BPM STEPPER ====================
+  function formatTimeSec(totalSeconds) {
+    const clamped = Math.max(0, Math.floor(totalSeconds));
+    const mins = Math.floor(clamped / 60);
+    const secs = clamped % 60;
+    return `${mins}:${String(secs).padStart(2, '0')}`;
+  }
+
+  function updateSeekerUI(currentBeat, totalBeats, bpm) {
+    const safeTotal = Math.max(0.001, totalBeats || 1);
+    const clampedBeat = Math.min(safeTotal, Math.max(0, currentBeat || 0));
+    const ratio = clampedBeat / safeTotal;
+    const pct = (ratio * 100).toFixed(2);
+
+    els.scoreSeeker.value = String(Math.round(ratio * 1000));
+    els.scoreSeeker.style.setProperty('--seek-pct', `${pct}%`);
+
+    const bps = (bpm || state.currentTempo || 40) / 60;
+    els.seekerTimeCurrent.textContent = formatTimeSec(clampedBeat / bps);
+    els.seekerTimeTotal.textContent = formatTimeSec(safeTotal / bps);
+  }
+
+  function updateBpmUI() {
+    const bpm = state.currentTempo;
+    const opts = state.tempoOptions;
+    const idx = opts.indexOf(bpm);
+
+    els.exerciseTempoText.textContent = `${bpm} BPM`;
+
+    let iconMarkup;
+    let speedMode;
+    if (bpm >= 70) {
+      iconMarkup = RABBIT_SVG;
+      speedMode = 'fast';
+    } else if (bpm <= 40) {
+      iconMarkup = TURTLE_SVG;
+      speedMode = 'slow';
+    } else {
+      iconMarkup = METRONOME_SVG;
+      speedMode = 'medium';
+    }
+
+    els.bpmSpeedIcon.innerHTML = iconMarkup;
+    els.bpmStepper.dataset.speed = speedMode;
+    const isFixedTempo = opts.length <= 1;
+    els.btnBpmDown.hidden = isFixedTempo;
+    els.btnBpmUp.hidden = isFixedTempo;
+    els.btnBpmDown.disabled = isFixedTempo || idx <= 0;
+    els.btnBpmUp.disabled = isFixedTempo || idx < 0 || idx >= opts.length - 1;
+
+    if (state.activePlayer) {
+      updateSeekerUI(
+        state.activePlayer.getCurrentBeat(),
+        state.activePlayer.getTotalBeats(),
+        bpm
+      );
+    }
+  }
+
+  function stepTempo(delta) {
+    const opts = state.tempoOptions;
+    const curIdx = opts.indexOf(state.currentTempo);
+    const nextIdx = Math.min(opts.length - 1, Math.max(0, curIdx + delta));
+    if (nextIdx === curIdx) return;
+
+    state.currentTempo = opts[nextIdx];
+    if (state.activePlayer) {
+      state.activePlayer.setTempo(state.currentTempo);
+    }
+    updateBpmUI();
+  }
+
   // ==================== SINGLE EXERCISE RUNNER ====================
   function updatePlayButtonUI(isPlaying) {
     els.iconPlay.hidden = isPlaying;
@@ -548,6 +921,18 @@
     }
   }
 
+  function showIntroModal(station) {
+    els.introModalCode.textContent = station.code || '';
+    els.introModalCode.hidden = !station.code;
+    els.introModalTitle.textContent = station.title;
+    els.introModalText.textContent = station.instruction || '';
+    els.introModal.hidden = false;
+  }
+
+  function hideIntroModal() {
+    els.introModal.hidden = true;
+  }
+
   async function startExercise(sectionId, stationId) {
     const voice = getVoice();
     if (!voice) return;
@@ -563,66 +948,85 @@
     teardownActivePlayer();
     hideRatingModal();
 
-    els.exerciseSectionLabel.textContent = section.title;
+    state.tempoOptions = Array.isArray(station.tempoOptions) && station.tempoOptions.length
+      ? station.tempoOptions
+      : DEFAULT_TEMPO_OPTIONS;
+    state.currentTempo = station.tempo || 40;
+    updateBpmUI();
+
+    els.exerciseSectionLabel.textContent = station.code
+      ? `${station.code} · ${section.title}`
+      : section.title;
     els.exerciseTopbarTitle.textContent = station.title;
     els.exerciseVoiceTag.textContent = voice.name;
-    els.exerciseInstruction.textContent = station.instruction || '';
-    els.livePhasePill.textContent = 'Gotowe';
-    els.livePhasePill.classList.remove('is-countin', 'is-singing');
-
-    if (station.badge === 'turtle') {
-      els.exerciseTurtlePill.hidden = false;
-      els.exerciseTempoText.textContent = `${station.badgeLabel || 'Wolno'} · ${station.tempo || 70} BPM`;
-    } else {
-      els.exerciseTurtlePill.hidden = true;
-    }
 
     updateRetryBadge();
     updatePlayButtonUI(false);
     els.btnScorePlay.disabled = true;
-    els.scoreCanvasHost.innerHTML = '<div class="score-loading">Ładowanie nut...</div>';
+    els.btnIntroPlay.disabled = true;
+    els.scoreSeeker.disabled = true;
+    els.scoreSeeker.value = '0';
+    els.scoreSeeker.style.setProperty('--seek-pct', '0%');
+    els.seekerTimeCurrent.textContent = '0:00';
+    els.seekerTimeTotal.textContent = '--:--';
+    els.scoreCanvasHost.innerHTML = `<div class="score-loading">${station.audioUrl ? 'Ładowanie nut i nagrania...' : 'Ładowanie nut...'}</div>`;
+    els.lyricsBody.innerHTML = '';
 
     showView('exercise');
+    showIntroModal(station);
     els.scoreViewport.scrollLeft = 0;
 
     try {
-      const score = await global.ChoirMusicXML.loadScore(station.scoreUrl, station.countInMeasures || 2);
-      // Bail if user navigated away while loading
+      const scorePromise = global.ChoirMusicXML.loadScore(station.scoreUrl, station.countInMeasures || 2);
+      const audioPromise = station.audioUrl
+        ? fetch(station.audioUrl).then((res) => {
+            if (!res.ok) throw new Error(`Błąd ładowania nagrania (${res.status})`);
+            return res.arrayBuffer();
+          }).then((arrayBuf) => {
+            const ctx = global.ChoirAudio.getContext();
+            if (!ctx) throw new Error('Brak obsługi Web Audio API');
+            return ctx.decodeAudioData(arrayBuf);
+          })
+        : Promise.resolve(null);
+
+      const [score, audioBuffer] = await Promise.all([scorePromise, audioPromise]);
       if (state.currentView !== 'exercise' || state.stationId !== station.id) return;
 
       const renderer = global.ChoirScoreRenderer.renderScore(els.scoreCanvasHost, score);
       state.activeScoreRenderer = renderer;
 
+      const lyricsController = createLyricsController(score.lyricsModel);
+      state.activeLyricsController = lyricsController;
+
       const player = global.ChoirRhythmPlayer.createPlayer({
         score,
-        tempo: station.tempo || score.tempo || 70,
-        onProgress: (beat, phase) => {
-          renderer.updateProgress(beat, true);
-          if (phase.isCountIn) {
-            els.livePhasePill.textContent = `Odliczanie: takt ${phase.countInMeasure} · ${phase.beatInMeasure}`;
-            els.livePhasePill.classList.add('is-countin');
-            els.livePhasePill.classList.remove('is-singing');
-          } else {
-            els.livePhasePill.textContent = `Sekcja ${phase.activeLineLabel} · ${phase.beatInMeasure}/${score.beatsPerMeasure}`;
-            els.livePhasePill.classList.remove('is-countin');
-            els.livePhasePill.classList.add('is-singing');
-          }
+        tempo: state.currentTempo,
+        baseTempo: station.tempo || 40,
+        audioBuffer,
+        playRhythmHits: !audioBuffer,
+        onProgress: (beat, _phase, isSeek) => {
+          renderer.updateProgress(beat, true, Boolean(isSeek));
+          lyricsController.updateProgress(beat);
+          updateSeekerUI(beat, score.totalBeats, state.currentTempo);
         },
         onStateChange: (isPlaying) => {
           updatePlayButtonUI(isPlaying);
         },
         onComplete: () => {
           updatePlayButtonUI(false);
-          els.livePhasePill.textContent = 'Koniec!';
-          els.livePhasePill.classList.remove('is-countin', 'is-singing');
+          updateSeekerUI(score.totalBeats, score.totalBeats, state.currentTempo);
           showRatingModal();
         }
       });
 
       state.activePlayer = player;
       els.btnScorePlay.disabled = false;
+      els.btnIntroPlay.disabled = false;
+      els.scoreSeeker.disabled = false;
+      updateSeekerUI(0, score.totalBeats, state.currentTempo);
     } catch (err) {
       console.error(err);
+      hideIntroModal();
       els.scoreCanvasHost.innerHTML = `<div class="score-loading score-loading--error">Nie udało się wczytać nut (${err.message || 'błąd'}).</div>`;
     }
   }
@@ -630,13 +1034,15 @@
   function resetCurrentExercisePlayback() {
     if (state.activePlayer) {
       state.activePlayer.stop();
+      updateSeekerUI(0, state.activePlayer.getTotalBeats(), state.currentTempo);
     }
     if (state.activeScoreRenderer) {
       state.activeScoreRenderer.resetVisuals();
     }
+    if (state.activeLyricsController) {
+      state.activeLyricsController.reset();
+    }
     updatePlayButtonUI(false);
-    els.livePhasePill.textContent = 'Gotowe';
-    els.livePhasePill.classList.remove('is-countin', 'is-singing');
   }
 
   function showRatingModal() {
@@ -651,7 +1057,8 @@
     global.ChoirAudio.unlock();
     hideRatingModal();
 
-    if (choice === 'retry') {
+    // 1 star ("Teraz") -> retry immediately!
+    if (choice === '1') {
       state.retryCount += 1;
       global.ChoirAudio.playRetry();
       updateRetryBadge();
@@ -659,12 +1066,14 @@
       return;
     }
 
-    state.lastRating = choice;
-    if (choice === 'super') {
+    if (choice === '3') {
+      state.lastStars = 3;
       global.ChoirAudio.playStepDone('super');
-    } else if (choice === 'ok') {
+    } else if (choice === '2') {
+      state.lastStars = 2;
       global.ChoirAudio.playStepDone('ok');
     } else {
+      state.lastStars = 0;
       global.ChoirAudio.playTap();
     }
 
@@ -675,21 +1084,31 @@
     const voice = getVoice();
     const entry = getStationEntry();
     if (!voice || !entry) return;
-    const { section, station } = entry;
+    const { station } = entry;
 
-    state.completedStations[station.id] = true;
+    const prevStars = getStationStars(station.id);
+    const savedStars = state.lastStars > 0 ? state.lastStars : prevStars;
+    state.completedStations[station.id] = {
+      stars: savedStars,
+      completedAt: new Date().toISOString()
+    };
     saveCompletedStations();
     updateVoiceBadges();
 
+    const streakInfo = recordPracticeForToday();
+
     const ratingLabels = {
-      super: 'Super!',
-      ok: 'Okej',
-      next: 'Zrobione'
+      3: 'Już jest dobrze',
+      2: 'Za parę dni',
+      0: 'Ukończono'
     };
 
-    els.celebrationSubtitle.textContent = `${voice.name} · ${section.title} · ${station.title}`;
-    els.statRating.textContent = ratingLabels[state.lastRating] || 'Zrobione';
-    els.statAttempts.textContent = String(state.retryCount + 1);
+    const codePrefix = station.code ? `${station.code} · ` : '';
+    els.celebrationSubtitle.textContent = `${voice.name} · ${codePrefix}${station.title}`;
+    els.statRating.textContent = ratingLabels[state.lastStars] || 'Ukończono';
+    els.statRatingStars.innerHTML = state.lastStars > 0 ? STAR_SVG.repeat(state.lastStars) : '';
+    els.statRatingStars.hidden = state.lastStars <= 0;
+    els.statStreak.textContent = formatStreakDays(streakInfo.count);
 
     showView('celebration');
     global.ChoirAudio.playFanfare();
@@ -708,17 +1127,47 @@
   els.btnBackVoices.addEventListener('click', () => {
     global.ChoirAudio.playTap();
     updateVoiceBadges();
+    updateStreakUI();
     showView('voices');
   });
 
   els.btnCloseExercise.addEventListener('click', () => {
     global.ChoirAudio.playTap();
+    hideIntroModal();
     hideRatingModal();
     teardownActivePlayer();
     if (state.voiceId) {
       openVoicePath(state.voiceId);
     } else {
       showView('voices');
+    }
+  });
+
+  els.btnBpmDown.addEventListener('click', () => {
+    global.ChoirAudio.unlock();
+    global.ChoirAudio.playTap();
+    stepTempo(-1);
+  });
+
+  els.btnBpmUp.addEventListener('click', () => {
+    global.ChoirAudio.unlock();
+    global.ChoirAudio.playTap();
+    stepTempo(1);
+  });
+
+  els.scoreSeeker.addEventListener('input', () => {
+    if (!state.activePlayer) return;
+    global.ChoirAudio.unlock();
+    const ratio = parseFloat(els.scoreSeeker.value) / 1000;
+    const targetBeat = ratio * state.activePlayer.getTotalBeats();
+    state.activePlayer.seekToBeat(targetBeat);
+  });
+
+  els.btnIntroPlay.addEventListener('click', () => {
+    global.ChoirAudio.unlock();
+    hideIntroModal();
+    if (state.activePlayer) {
+      state.activePlayer.play();
     }
   });
 
@@ -783,4 +1232,5 @@
   });
 
   updateVoiceBadges();
+  updateStreakUI();
 })(window);

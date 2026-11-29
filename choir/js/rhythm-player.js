@@ -1,8 +1,8 @@
 (function (global) {
   'use strict';
 
-  function scheduleMetronomeTick(ctx, time, isDownbeat) {
-    // Dry, light, constant wood-tick metronome (clearly softer than the note rhythm)
+  function scheduleMetronomeTick(ctx, time, isDownbeat, gainScale) {
+    const scale = typeof gainScale === 'number' ? gainScale : 1;
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
 
@@ -10,7 +10,7 @@
     osc.frequency.setValueAtTime(isDownbeat ? 1180 : 860, time);
     osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 920 : 700, time + 0.028);
 
-    const peak = isDownbeat ? 0.13 : 0.085;
+    const peak = (isDownbeat ? 0.13 : 0.085) * scale;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peak, time + 0.003);
     gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.036);
@@ -23,8 +23,6 @@
   }
 
   function scheduleRhythmHit(ctx, time, isAccent) {
-    // Stronger, punchy, pitch-neutral rhythmic drum/claves strike for the sung note rhythm
-    // Layer 1: Warm resonant body
     const bodyOsc = ctx.createOscillator();
     const bodyFilter = ctx.createBiquadFilter();
     const bodyGain = ctx.createGain();
@@ -49,7 +47,6 @@
     bodyOsc.start(time);
     bodyOsc.stop(time + 0.098);
 
-    // Layer 2: Crisp percussive snap so 16th notes articulate clearly
     const snapOsc = ctx.createOscillator();
     const snapGain = ctx.createGain();
     snapOsc.type = 'square';
@@ -69,38 +66,45 @@
 
   function createPlayer(options) {
     const score = options.score;
-    const tempo = options.tempo || score.tempo || 72;
+    let tempo = options.tempo || score.tempo || 40;
+    const baseTempo = options.baseTempo || tempo;
+    const audioBuffer = options.audioBuffer || null;
+    const playRhythmHits = options.playRhythmHits !== undefined ? options.playRhythmHits : !audioBuffer;
     const onProgress = options.onProgress || function () {};
     const onStateChange = options.onStateChange || function () {};
     const onComplete = options.onComplete || function () {};
 
-    const beatsPerSec = tempo / 60;
+    let beatsPerSec = tempo / 60;
+    const baseBeatsPerSec = baseTempo / 60;
     const totalBeats = score.totalBeats;
     const countInBeats = score.countInMeasures * score.beatsPerMeasure;
 
-    // Build sorted metronome beat events (including the 2 empty count-in measures)
+    // Constant metronome events across count-in AND music
     const metronomeBeats = [];
     for (let b = 0; b < totalBeats; b += 1) {
       metronomeBeats.push({
         beat: b,
-        isDownbeat: (b % score.beatsPerMeasure) === 0
+        isDownbeat: (b % score.beatsPerMeasure) === 0,
+        isCountIn: b < countInBeats
       });
     }
 
-    // Build sorted rhythm note attack events (ignoring pitch; skip tied continuations)
+    // Rhythm hit events (used in rhythm-only exercises without an audio track)
     const noteEvents = [];
-    score.measures.forEach((m) => {
-      if (m.isCountIn) return;
-      m.notes.forEach((n) => {
-        if (n.isRest) return;
-        if (n.ties && n.ties.includes('stop')) return;
-        const isOnBeat = Math.abs(n.offsetBeats - Math.round(n.offsetBeats)) < 0.001;
-        noteEvents.push({
-          beat: n.startBeat,
-          isAccent: isOnBeat && n.offsetBeats === 0
+    if (playRhythmHits) {
+      score.measures.forEach((m) => {
+        if (m.isCountIn) return;
+        m.notes.forEach((n) => {
+          if (n.isRest) return;
+          if (n.ties && n.ties.includes('stop')) return;
+          const isOnBeat = Math.abs(n.offsetBeats - Math.round(n.offsetBeats)) < 0.001;
+          noteEvents.push({
+            beat: n.startBeat,
+            isAccent: isOnBeat && n.offsetBeats === 0
+          });
         });
       });
-    });
+    }
 
     let isPlaying = false;
     let isDestroyed = false;
@@ -110,9 +114,57 @@
     let nextNoteIdx = 0;
     let schedulerId = null;
     let rafId = null;
+    let activeAudioSource = null;
 
     const SCHEDULE_AHEAD_SEC = 0.14;
     const LOOKAHEAD_MS = 25;
+
+    function stopAudioSource() {
+      if (activeAudioSource) {
+        try {
+          activeAudioSource.stop();
+        } catch (_) {
+          // Already stopped
+        }
+        try {
+          activeAudioSource.disconnect();
+        } catch (_) {
+          // Already disconnected
+        }
+        activeAudioSource = null;
+      }
+    }
+
+    function startAudioSourceFromBeat(ctx, beat) {
+      stopAudioSource();
+      if (!audioBuffer || !ctx) return;
+
+      const source = ctx.createBufferSource();
+      source.buffer = audioBuffer;
+      source.playbackRate.value = tempo / baseTempo;
+
+      const gainNode = ctx.createGain();
+      gainNode.gain.value = 0.95;
+
+      source.connect(gainNode);
+      gainNode.connect(ctx.destination);
+
+      if (beat <= countInBeats) {
+        // Schedule audio to begin at the exact sample when beat === countInBeats (Measure 1, beat 0)
+        const when = Math.max(ctx.currentTime, startAudioTime + countInBeats / beatsPerSec);
+        source.start(when, 0);
+      } else {
+        // Seek into the recorded audio at exact offset corresponding to (beat - countInBeats)
+        const audioOffsetSec = (beat - countInBeats) / baseBeatsPerSec;
+        if (audioOffsetSec >= audioBuffer.duration - 0.02) {
+          return;
+        }
+        const when = Math.max(ctx.currentTime, startAudioTime + beat / beatsPerSec);
+        source.start(when, audioOffsetSec);
+      }
+
+      activeAudioSource = source;
+    }
 
     function getCurrentBeat(ctx) {
       if (!isPlaying || !ctx) return pausedAtBeat;
@@ -131,7 +183,9 @@
         const evTime = startAudioTime + ev.beat / beatsPerSec;
         if (evTime > horizonTime) break;
         if (evTime >= ctx.currentTime - 0.03) {
-          scheduleMetronomeTick(ctx, Math.max(ctx.currentTime, evTime), ev.isDownbeat);
+          // Keep full metronome clarity during count-in; softer supportive click under sung vocals
+          const gainScale = (audioBuffer && !ev.isCountIn) ? 0.55 : 1.0;
+          scheduleMetronomeTick(ctx, Math.max(ctx.currentTime, evTime), ev.isDownbeat, gainScale);
         }
         nextMetroIdx += 1;
       }
@@ -154,13 +208,10 @@
         Math.max(0, Math.floor(beat / score.beatsPerMeasure))
       );
       const beatInMeasure = Math.floor(beat % score.beatsPerMeasure) + 1;
-      const activeMeasure = score.measures[measureIdx];
-      const activeLineLabel = (activeMeasure && activeMeasure.sectionLabel) ? activeMeasure.sectionLabel : 'C';
       return {
         isCountIn,
         countInMeasure: isCountIn ? Math.min(score.countInMeasures, measureIdx + 1) : 0,
         beatInMeasure,
-        activeLineLabel,
         progressRatio: Math.min(1, Math.max(0, beat / totalBeats))
       };
     }
@@ -172,14 +223,14 @@
 
       const beat = getCurrentBeat(ctx);
       if (beat >= totalBeats) {
-        onProgress(totalBeats, buildPhaseInfo(totalBeats));
+        onProgress(totalBeats, buildPhaseInfo(totalBeats), false);
         pauseInternal(true);
         pausedAtBeat = 0;
         onComplete();
         return;
       }
 
-      onProgress(beat, buildPhaseInfo(beat));
+      onProgress(beat, buildPhaseInfo(beat), false);
       rafId = global.requestAnimationFrame(visualLoop);
     }
 
@@ -189,6 +240,7 @@
         pausedAtBeat = Math.min(totalBeats, getCurrentBeat(ctx));
       }
       isPlaying = false;
+      stopAudioSource();
       if (schedulerId !== null) {
         global.clearInterval(schedulerId);
         schedulerId = null;
@@ -214,7 +266,6 @@
         pausedAtBeat = 0;
       }
 
-      // Small 50ms lead-in so first beat schedules cleanly without clipping
       const startDelay = 0.05;
       startAudioTime = ctx.currentTime + startDelay - pausedAtBeat / beatsPerSec;
 
@@ -227,6 +278,7 @@
       isPlaying = true;
       onStateChange(true);
 
+      startAudioSourceFromBeat(ctx, pausedAtBeat);
       schedulerTick();
       schedulerId = global.setInterval(schedulerTick, LOOKAHEAD_MS);
       rafId = global.requestAnimationFrame(visualLoop);
@@ -250,6 +302,42 @@
       }
     }
 
+    function seekToBeat(targetBeat) {
+      const clamped = Math.min(totalBeats, Math.max(0, targetBeat));
+      pausedAtBeat = clamped;
+
+      const ctx = global.ChoirAudio.getContext();
+      if (isPlaying && ctx) {
+        startAudioTime = ctx.currentTime + 0.02 - clamped / beatsPerSec;
+        startAudioSourceFromBeat(ctx, clamped);
+      }
+
+      nextMetroIdx = metronomeBeats.findIndex((e) => e.beat >= clamped - 0.001);
+      if (nextMetroIdx < 0) nextMetroIdx = metronomeBeats.length;
+
+      nextNoteIdx = noteEvents.findIndex((e) => e.beat >= clamped - 0.001);
+      if (nextNoteIdx < 0) nextNoteIdx = noteEvents.length;
+
+      onProgress(clamped, buildPhaseInfo(clamped), true);
+    }
+
+    function setTempo(newTempo) {
+      if (!newTempo || newTempo <= 0 || newTempo === tempo) return;
+      const ctx = global.ChoirAudio.getContext();
+      if (isPlaying && ctx) {
+        const currentBeat = getCurrentBeat(ctx);
+        tempo = newTempo;
+        beatsPerSec = tempo / 60;
+        startAudioTime = ctx.currentTime - currentBeat / beatsPerSec;
+        if (audioBuffer) {
+          startAudioSourceFromBeat(ctx, currentBeat);
+        }
+      } else {
+        tempo = newTempo;
+        beatsPerSec = tempo / 60;
+      }
+    }
+
     function destroy() {
       isDestroyed = true;
       pauseInternal(true);
@@ -260,9 +348,13 @@
       pause,
       stop,
       toggle,
+      seekToBeat,
+      setTempo,
       destroy,
       isPlaying: () => isPlaying,
-      getTempo: () => tempo
+      getTempo: () => tempo,
+      getTotalBeats: () => totalBeats,
+      getCurrentBeat: () => getCurrentBeat(global.ChoirAudio.getContext())
     };
   }
 
