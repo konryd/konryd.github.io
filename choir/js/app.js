@@ -120,6 +120,7 @@
     btnIntroPlay: document.getElementById('btn-intro-play'),
 
     ratingModal: document.getElementById('rating-modal'),
+    btnCloseRatingModal: document.getElementById('btn-close-rating-modal'),
     ratingButtons: document.querySelectorAll('[data-rating]'),
 
     confettiCanvas: document.getElementById('confetti-canvas'),
@@ -1190,6 +1191,11 @@
       state.activePlayer.pause();
     }
     showRatingModal();
+  });
+
+  els.btnCloseRatingModal.addEventListener('click', () => {
+    global.ChoirAudio.playTap();
+    hideRatingModal();
   });
 
   els.ratingButtons.forEach((btn) => {
