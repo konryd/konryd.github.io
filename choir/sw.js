@@ -12,6 +12,23 @@ function resolveUrl(relPath) {
   return new URL(relPath, self.registration.scope).href;
 }
 
+function calcManifestStats(manifest) {
+  if (!manifest || !manifest.files || typeof manifest.files !== 'object') {
+    return { totalFiles: 0, totalBytes: 0 };
+  }
+  const entries = Object.values(manifest.files);
+  let totalBytes = 0;
+  for (const item of entries) {
+    if (item && typeof item.size === 'number') {
+      totalBytes += item.size;
+    }
+  }
+  return {
+    totalFiles: entries.length,
+    totalBytes
+  };
+}
+
 async function readLocalManifest() {
   const metaCache = await caches.open(META_CACHE);
   const res = await metaCache.match(resolveUrl(LOCAL_MANIFEST_KEY));
@@ -70,11 +87,19 @@ async function syncAssets(reason) {
   }
 
   activeSyncPromise = (async () => {
-    await broadcast({ type: 'SYNC_START', reason });
-
     const localManifest = await readLocalManifest();
     const isInitialInstall = !localManifest;
+    const localStats = calcManifestStats(localManifest);
+    const localVersion = localManifest ? localManifest.version : null;
     const localFiles = (localManifest && localManifest.files) ? { ...localManifest.files } : {};
+
+    await broadcast({
+      type: 'SYNC_START',
+      reason,
+      localVersion,
+      totalFiles: localStats.totalFiles,
+      totalBytes: localStats.totalBytes
+    });
 
     let remoteManifest;
     try {
@@ -84,10 +109,14 @@ async function syncAssets(reason) {
         type: 'SYNC_RESULT',
         status: 'offline',
         reason,
-        version: localManifest ? localManifest.version : null,
+        localVersion,
+        remoteVersion: null,
+        version: localVersion,
         downloaded: [],
+        downloadedBytes: 0,
         deleted: [],
-        totalFiles: Object.keys(localFiles).length,
+        totalFiles: localStats.totalFiles,
+        totalBytes: localStats.totalBytes,
         isInitialInstall,
         error: String(err && err.message ? err.message : err)
       };
@@ -98,6 +127,7 @@ async function syncAssets(reason) {
     const assetsCache = await caches.open(ASSETS_CACHE);
     const remoteFiles = remoteManifest.files;
     const remotePaths = Object.keys(remoteFiles);
+    const remoteStats = calcManifestStats(remoteManifest);
 
     // 1. Determine which files are new, have changed hashes, or are missing from cache
     const toDownload = [];
@@ -109,7 +139,6 @@ async function syncAssets(reason) {
       if (hashChanged) {
         toDownload.push(relPath);
       } else {
-        // Self-heal if cache entry was evicted
         const cached = await assetsCache.match(resolveUrl(relPath));
         if (!cached) {
           toDownload.push(relPath);
@@ -117,35 +146,65 @@ async function syncAssets(reason) {
       }
     }
 
-    // 2. Determine which previously cached files were removed from the app
+    const bytesToDownload = toDownload.reduce((sum, relPath) => {
+      const entry = remoteFiles[relPath];
+      return sum + (entry && typeof entry.size === 'number' ? entry.size : 0);
+    }, 0);
+
+    // 2. Determine obsolete files removed from remote manifest
     const toDelete = Object.keys(localFiles).filter((relPath) => !remoteFiles[relPath]);
 
     const downloaded = [];
     const failed = [];
+    let bytesDownloaded = 0;
 
-    // 3. Download ONLY changed/missing files in small parallel batches
-    for (let i = 0; i < toDownload.length; i += CONCURRENCY) {
-      const batch = toDownload.slice(i, i + CONCURRENCY);
-      const settled = await Promise.allSettled(
-        batch.map(async (relPath) => {
-          await downloadFile(assetsCache, relPath);
-          return relPath;
-        })
-      );
-
-      for (let j = 0; j < settled.length; j++) {
-        const outcome = settled[j];
-        const relPath = batch[j];
-        if (outcome.status === 'fulfilled') {
-          downloaded.push(relPath);
-          localFiles[relPath] = remoteFiles[relPath];
-        } else {
-          failed.push(relPath);
-        }
-      }
+    if (toDownload.length > 0) {
+      await broadcast({
+        type: 'SYNC_PROGRESS',
+        localVersion,
+        remoteVersion: remoteManifest.version,
+        totalFiles: remoteStats.totalFiles,
+        totalBytes: remoteStats.totalBytes,
+        filesToDownload: toDownload.length,
+        filesDownloaded: 0,
+        bytesToDownload,
+        bytesDownloaded: 0,
+        currentFile: toDownload[0]
+      });
     }
 
-    // 4. Delete obsolete files that are no longer in the remote manifest
+    // 3. Download ONLY changed/missing files in small parallel batches, reporting progress per file
+    for (let i = 0; i < toDownload.length; i += CONCURRENCY) {
+      const batch = toDownload.slice(i, i + CONCURRENCY);
+      await Promise.allSettled(
+        batch.map(async (relPath) => {
+          try {
+            await downloadFile(assetsCache, relPath);
+            downloaded.push(relPath);
+            localFiles[relPath] = remoteFiles[relPath];
+            const entry = remoteFiles[relPath];
+            bytesDownloaded += (entry && typeof entry.size === 'number') ? entry.size : 0;
+
+            await broadcast({
+              type: 'SYNC_PROGRESS',
+              localVersion,
+              remoteVersion: remoteManifest.version,
+              totalFiles: remoteStats.totalFiles,
+              totalBytes: remoteStats.totalBytes,
+              filesToDownload: toDownload.length,
+              filesDownloaded: downloaded.length,
+              bytesToDownload,
+              bytesDownloaded,
+              currentFile: relPath
+            });
+          } catch (_) {
+            failed.push(relPath);
+          }
+        })
+      );
+    }
+
+    // 4. Delete obsolete files
     const deleted = [];
     for (const relPath of toDelete) {
       await assetsCache.delete(resolveUrl(relPath));
@@ -153,7 +212,7 @@ async function syncAssets(reason) {
       deleted.push(relPath);
     }
 
-    // 5. Persist updated local manifest (only recording hashes for files actually cached!)
+    // 5. Persist updated local manifest
     const allSucceeded = failed.length === 0;
     const updatedLocalManifest = {
       version: allSucceeded
@@ -164,6 +223,7 @@ async function syncAssets(reason) {
     };
     await writeLocalManifest(updatedLocalManifest);
 
+    const syncedStats = calcManifestStats(updatedLocalManifest);
     const hasChanges = downloaded.length > 0 || deleted.length > 0;
     const status = !allSucceeded
       ? 'partial'
@@ -173,11 +233,15 @@ async function syncAssets(reason) {
       type: 'SYNC_RESULT',
       status,
       reason,
+      localVersion: updatedLocalManifest.version,
+      remoteVersion: remoteManifest.version,
       version: updatedLocalManifest.version,
       downloaded,
+      downloadedBytes: bytesDownloaded,
       deleted,
       failed,
-      totalFiles: remotePaths.length,
+      totalFiles: syncedStats.totalFiles,
+      totalBytes: syncedStats.totalBytes,
       isInitialInstall
     };
 
@@ -201,7 +265,6 @@ self.addEventListener('install', (event) => {
 self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
-      // Clean up any legacy cache names if ever renamed
       const names = await caches.keys();
       await Promise.all(
         names
@@ -223,11 +286,14 @@ self.addEventListener('message', (event) => {
     event.waitUntil(
       (async () => {
         const local = await readLocalManifest();
+        const stats = calcManifestStats(local);
         if (event.source) {
           event.source.postMessage({
             type: 'SYNC_INFO',
             version: local ? local.version : null,
-            totalFiles: local && local.files ? Object.keys(local.files).length : 0
+            localVersion: local ? local.version : null,
+            totalFiles: stats.totalFiles,
+            totalBytes: stats.totalBytes
           });
         }
       })()
@@ -242,7 +308,6 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(req.url);
   if (url.origin !== self.location.origin) return;
 
-  // Never serve asset-manifest.json from cache
   if (url.pathname.endsWith(`/${MANIFEST_PATH}`) || url.pathname === `/${MANIFEST_PATH}`) {
     event.respondWith(fetch(req, { cache: 'no-store' }));
     return;
@@ -252,7 +317,6 @@ self.addEventListener('fetch', (event) => {
     (async () => {
       const assetsCache = await caches.open(ASSETS_CACHE);
 
-      // Map navigation requests or scope root to cached index.html
       const scopeUrl = new URL(self.registration.scope);
       const isRootRequest =
         req.mode === 'navigate' ||
@@ -264,7 +328,6 @@ self.addEventListener('fetch', (event) => {
         if (indexCached) return indexCached;
       }
 
-      // Match exact URL or canonical URL without query params
       const exactMatch = await assetsCache.match(req);
       if (exactMatch) return exactMatch;
 
@@ -272,7 +335,6 @@ self.addEventListener('fetch', (event) => {
       const cleanMatch = await assetsCache.match(cleanUrl);
       if (cleanMatch) return cleanMatch;
 
-      // Fallback to network (and cache if same-scope)
       try {
         const networkResponse = await fetch(req);
         return networkResponse;

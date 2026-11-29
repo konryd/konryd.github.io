@@ -411,13 +411,24 @@ button:focus-visible {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  padding: 7px 14px;
+  padding: 8px 15px;
   border-radius: var(--radius-pill);
   background: var(--surface);
-  border: 1.5px solid var(--border);
-  font-size: 12px;
-  font-weight: 700;
+  border: 2px solid var(--border);
+  box-shadow: 0 3px 0 rgba(226, 232, 240, 0.8);
+  font-size: 12.5px;
+  font-weight: 800;
   color: var(--text-muted);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, border-color 0.15s ease;
+}
+
+.pwa-status-pill:hover {
+  border-color: var(--border-strong);
+}
+
+.pwa-status-pill:active {
+  transform: translateY(2px);
+  box-shadow: 0 1px 0 rgba(226, 232, 240, 0.8);
 }
 
 .pwa-status-dot {
@@ -1104,6 +1115,24 @@ button:focus-visible {
   color: var(--duo-coral-dark);
 }
 
+.exercise-status-right {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  justify-content: flex-end;
+}
+
+.exercise-mix-pill {
+  padding: 5px 11px;
+  border-radius: var(--radius-pill);
+  background: var(--voice-accent-light);
+  color: var(--voice-accent-dark);
+  font-size: 12px;
+  font-weight: 900;
+  white-space: nowrap;
+}
+
 .exercise-retry-pill {
   padding: 5px 11px;
   border-radius: var(--radius-pill);
@@ -1704,6 +1733,115 @@ button:focus-visible {
   margin-top: 1px;
   flex-shrink: 0;
   opacity: 0.75;
+}
+
+/* ==================== MODAL: PWA VERSION & DOWNLOAD STATUS ==================== */
+.modal-header--compact {
+  margin-bottom: 16px;
+}
+
+.modal-title--sm {
+  font-size: 24px;
+}
+
+.pwa-version-grid {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 10px;
+  margin-bottom: 12px;
+}
+
+.pwa-version-card {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 12px 10px;
+  border-radius: 16px;
+  background: var(--surface-muted);
+  border: 1.5px solid var(--border);
+}
+
+.pwa-version-card__label {
+  font-size: 10.5px;
+  font-weight: 900;
+  letter-spacing: 0.07em;
+  color: var(--text-muted);
+}
+
+.pwa-version-card__value {
+  font-size: 17px;
+  font-weight: 900;
+  font-variant-numeric: tabular-nums;
+  color: var(--text);
+}
+
+.pwa-size-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 10px 14px;
+  border-radius: 14px;
+  background: #F8FAFC;
+  border: 1.5px solid var(--border);
+  margin-bottom: 14px;
+  font-size: 13px;
+}
+
+.pwa-size-row__label {
+  font-weight: 700;
+  color: var(--text-muted);
+}
+
+.pwa-size-row__value {
+  font-weight: 900;
+  color: var(--text);
+}
+
+.pwa-progress-block {
+  margin-bottom: 18px;
+}
+
+.pwa-progress-track {
+  width: 100%;
+  height: 12px;
+  border-radius: var(--radius-pill);
+  background: var(--surface-muted);
+  border: 1.5px solid var(--border);
+  overflow: hidden;
+}
+
+.pwa-progress-fill {
+  height: 100%;
+  width: 100%;
+  border-radius: var(--radius-pill);
+  background: var(--duo-turquoise);
+  transition: width 0.25s ease;
+}
+
+.pwa-progress-fill.is-indeterminate {
+  background: linear-gradient(90deg, var(--duo-turquoise) 0%, #5EEAD4 50%, var(--duo-turquoise) 100%);
+  background-size: 200% 100%;
+  animation: pwaShimmer 1.1s linear infinite;
+}
+
+.pwa-progress-caption {
+  margin: 8px 0 0;
+  font-size: 12.5px;
+  font-weight: 700;
+  color: var(--text-muted);
+  text-align: center;
+}
+
+.pwa-modal-actions {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+@keyframes pwaShimmer {
+  0% { background-position: 200% 0; }
+  100% { background-position: -200% 0; }
 }
 
 /* ==================== VIEW 4: CELEBRATION ==================== */

@@ -97,6 +97,7 @@
     btnBpmUp: document.getElementById('btn-bpm-up'),
     bpmSpeedIcon: document.getElementById('bpm-speed-icon'),
     exerciseTempoText: document.getElementById('exercise-tempo-text'),
+    exerciseMixPill: document.getElementById('exercise-mix-pill'),
     exerciseRetryPill: document.getElementById('exercise-retry-pill'),
     scoreViewport: document.getElementById('score-viewport'),
     scoreCanvasHost: document.getElementById('score-canvas-host'),
@@ -961,6 +962,19 @@
     els.exerciseTopbarTitle.textContent = station.title;
     els.exerciseVoiceTag.textContent = voice.name;
 
+    if (station.mixBadge) {
+      els.exerciseMixPill.textContent = station.mixBadge;
+      els.exerciseMixPill.hidden = false;
+    } else {
+      els.exerciseMixPill.hidden = true;
+    }
+
+    const trackConfigs = Array.isArray(station.audioTracks) && station.audioTracks.length
+      ? station.audioTracks
+      : (station.audioUrl
+          ? [{ url: station.audioUrl, gain: 0.95, startBeatOffset: 0, bufferOffsetBeats: 0 }]
+          : []);
+
     updateRetryBadge();
     updatePlayButtonUI(false);
     els.btnScorePlay.disabled = true;
@@ -970,7 +984,7 @@
     els.scoreSeeker.style.setProperty('--seek-pct', '0%');
     els.seekerTimeCurrent.textContent = '0:00';
     els.seekerTimeTotal.textContent = '--:--';
-    els.scoreCanvasHost.innerHTML = `<div class="score-loading">${station.audioUrl ? 'Ładowanie nut i nagrania...' : 'Ładowanie nut...'}</div>`;
+    els.scoreCanvasHost.innerHTML = `<div class="score-loading">${trackConfigs.length ? 'Ładowanie nut i nagrania...' : 'Ładowanie nut...'}</div>`;
     els.lyricsBody.innerHTML = '';
 
     showView('exercise');
@@ -978,19 +992,34 @@
     els.scoreViewport.scrollLeft = 0;
 
     try {
-      const scorePromise = global.ChoirMusicXML.loadScore(station.scoreUrl, station.countInMeasures || 2);
-      const audioPromise = station.audioUrl
-        ? fetch(station.audioUrl).then((res) => {
-            if (!res.ok) throw new Error(`Błąd ładowania nagrania (${res.status})`);
-            return res.arrayBuffer();
-          }).then((arrayBuf) => {
-            const ctx = global.ChoirAudio.getContext();
-            if (!ctx) throw new Error('Brak obsługi Web Audio API');
-            return ctx.decodeAudioData(arrayBuf);
-          })
-        : Promise.resolve(null);
+      const scorePromise = global.ChoirMusicXML.loadScore(
+        station.scoreUrl,
+        station.countInMeasures || 2,
+        {
+          partId: station.partId || null,
+          trimLeadingRests: Boolean(station.trimLeadingRests)
+        }
+      );
 
-      const [score, audioBuffer] = await Promise.all([scorePromise, audioPromise]);
+      const tracksPromise = Promise.all(
+        trackConfigs.map(async (tc) => {
+          const res = await fetch(tc.url);
+          if (!res.ok) throw new Error(`Błąd ładowania nagrania (${res.status})`);
+          const arrayBuf = await res.arrayBuffer();
+          const ctx = global.ChoirAudio.getContext();
+          if (!ctx) throw new Error('Brak obsługi Web Audio API');
+          const buffer = await ctx.decodeAudioData(arrayBuf);
+          return {
+            buffer,
+            gain: tc.gain,
+            startBeatOffset: tc.startBeatOffset || 0,
+            bufferOffsetBeats: tc.bufferOffsetBeats || 0,
+            baseTempo: tc.baseTempo || station.tempo || 40
+          };
+        })
+      );
+
+      const [score, decodedTracks] = await Promise.all([scorePromise, tracksPromise]);
       if (state.currentView !== 'exercise' || state.stationId !== station.id) return;
 
       const renderer = global.ChoirScoreRenderer.renderScore(els.scoreCanvasHost, score);
@@ -1003,8 +1032,8 @@
         score,
         tempo: state.currentTempo,
         baseTempo: station.tempo || 40,
-        audioBuffer,
-        playRhythmHits: !audioBuffer,
+        audioTracks: decodedTracks,
+        playRhythmHits: decodedTracks.length === 0,
         onProgress: (beat, _phase, isSeek) => {
           renderer.updateProgress(beat, true, Boolean(isSeek));
           lyricsController.updateProgress(beat);

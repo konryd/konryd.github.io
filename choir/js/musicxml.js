@@ -9,13 +9,13 @@
   }
 
   function pitchToStaffSteps(step, octave) {
-    // Reference: E4 (bottom line of treble clef) = 0; each step = 1 half-space
     const diatonic = octave * 7 + (STEP_TO_DIATONIC[step] || 0);
     const e4 = 4 * 7 + STEP_TO_DIATONIC.E;
     return diatonic - e4;
   }
 
-  function parseMusicXML(xmlString) {
+  function parseMusicXML(xmlString, options) {
+    const opts = options || {};
     const parser = new DOMParser();
     const doc = parser.parseFromString(xmlString, 'application/xml');
     const parseError = doc.querySelector('parsererror');
@@ -23,9 +23,11 @@
       throw new Error('Nie udało się odczytać pliku MusicXML.');
     }
 
-    const part = doc.querySelector('part');
+    const part = opts.partId
+      ? doc.querySelector(`part[id="${opts.partId}"]`)
+      : doc.querySelector('part');
     if (!part) {
-      throw new Error('Brak partii w pliku MusicXML.');
+      throw new Error(`Brak partii${opts.partId ? ' ' + opts.partId : ''} w pliku MusicXML.`);
     }
 
     let divisions = 4;
@@ -33,6 +35,13 @@
     let beatType = 4;
     let keyFifths = 0;
     let tempo = 80;
+
+    // Also inspect P1 for global tempo if this part doesn't specify one
+    const firstPartSound = doc.querySelector('part sound[tempo]');
+    if (firstPartSound && firstPartSound.getAttribute('tempo')) {
+      const t = parseFloat(firstPartSound.getAttribute('tempo'));
+      if (!Number.isNaN(t) && t > 0) tempo = t;
+    }
 
     const rawMeasures = [];
     const measureEls = Array.from(part.querySelectorAll(':scope > measure'));
@@ -158,7 +167,16 @@
     while (lastActiveIdx > 0 && !rawMeasures[lastActiveIdx].hasSoundingNote) {
       lastActiveIdx -= 1;
     }
-    const measures = rawMeasures.slice(0, lastActiveIdx + 1);
+
+    // Optionally trim leading all-rest measures (e.g. Soprano P1 resting M1..M9 before Section D)
+    let firstActiveIdx = 0;
+    if (opts.trimLeadingRests) {
+      while (firstActiveIdx < lastActiveIdx && !rawMeasures[firstActiveIdx].hasSoundingNote) {
+        firstActiveIdx += 1;
+      }
+    }
+
+    const measures = rawMeasures.slice(firstActiveIdx, lastActiveIdx + 1);
 
     return {
       divisions,
@@ -166,12 +184,12 @@
       beatType,
       keyFifths,
       tempo,
+      trimmedLeadingMeasures: firstActiveIdx,
       measures
     };
   }
 
   function buildLyricsModel(allMeasures) {
-    // Collect all lyric-bearing notes in chronological order
     const rawTokens = [];
     allMeasures.forEach((m) => {
       if (m.isCountIn) return;
@@ -184,6 +202,9 @@
             endBeat: n.endBeat,
             hasScoop: n.hasScoop
           });
+        } else if (!n.isRest && !n.lyric && rawTokens.length > 0) {
+          // Melisma continuation note without its own lyric extends the previous syllable's endBeat
+          rawTokens[rawTokens.length - 1].endBeat = n.endBeat;
         }
       });
     });
@@ -200,23 +221,31 @@
       }
     }
 
-    // Split into repeated passes whenever the opening phrase ("And" + "the") recurs
+    // Detect repeated verse passes by matching the opening 4-syllable signature of Pass 1
+    // (works for Alto "And the rhy thm" AND Soprano "To feel the rhy"!)
+    const sigLen = Math.min(4, mergedTokens.length);
+    const openingSig = mergedTokens.slice(0, sigLen).map((t) => t.text.toLowerCase());
+
     const passes = [];
     let currentPass = [];
     for (let i = 0; i < mergedTokens.length; i++) {
-      const tok = mergedTokens[i];
-      const next = mergedTokens[i + 1];
-      const isNewPass =
-        currentPass.length >= 20 &&
-        tok.text === 'And' &&
-        next &&
-        next.text === 'the';
+      let isNewPass = false;
+      if (currentPass.length >= 16 && sigLen >= 3 && i + sigLen <= mergedTokens.length) {
+        let matches = true;
+        for (let k = 0; k < sigLen; k++) {
+          if (mergedTokens[i + k].text.toLowerCase() !== openingSig[k]) {
+            matches = false;
+            break;
+          }
+        }
+        isNewPass = matches;
+      }
 
       if (isNewPass) {
         passes.push(currentPass);
         currentPass = [];
       }
-      currentPass.push(tok);
+      currentPass.push(mergedTokens[i]);
     }
     if (currentPass.length > 0) {
       passes.push(currentPass);
@@ -224,7 +253,6 @@
 
     const templatePass = passes[0] || [];
 
-    // Group template pass into readable words (preserving per-syllable timing across all passes!)
     const lines = [];
     let currentLine = [];
     let currentWord = null;
@@ -259,7 +287,6 @@
         currentLine.push({ syllables: [sylObj], hasScoop: sylObj.hasScoop });
       }
 
-      // Break cleanly into poetic lines after clause-ending punctuation (keeping "Yes!" inline)
       const isLineEndPunct =
         (/[.,!]$/.test(tok.text) && tok.text !== 'Yes!') &&
         idx < templatePass.length - 1;
@@ -323,16 +350,17 @@
       });
     }
 
-    parsed.measures.forEach((m, idx) => {
+    parsed.measures.forEach((m) => {
       let rehearsal = m.rehearsal;
-      if (parsed.measures.length === 25) {
-        if (idx === 17 && !rehearsal) rehearsal = 'E';
-        else if (idx === 9 && !rehearsal) rehearsal = 'D';
+      // Ensure C/D/E rehearsal badges show clearly on M2/M10/M18 even when omitted in Alto part
+      if (!rehearsal) {
+        if (m.number === 2) rehearsal = 'C';
+        else if (m.number === 10) rehearsal = 'D';
+        else if (m.number === 18) rehearsal = 'E';
       }
       allMeasures.push(Object.assign({ isCountIn: false }, m, { rehearsal }));
     });
 
-    // Assign global beat timeline across every measure and note
     let globalBeat = 0;
     let noteUid = 0;
 
@@ -367,6 +395,7 @@
       keyFifths: parsed.keyFifths,
       tempo: parsed.tempo,
       countInMeasures: emptyCount,
+      trimmedLeadingMeasures: parsed.trimmedLeadingMeasures || 0,
       totalBeats: globalBeat,
       measures: allMeasures,
       lines,
@@ -374,13 +403,13 @@
     };
   }
 
-  async function loadScore(url, countInMeasures) {
+  async function loadScore(url, countInMeasures, options) {
     const res = await fetch(url);
     if (!res.ok) {
       throw new Error(`Błąd ładowania nut (${res.status})`);
     }
     const xmlText = await res.text();
-    const parsed = parseMusicXML(xmlText);
+    const parsed = parseMusicXML(xmlText, options);
     return buildSingleLineScore(parsed, countInMeasures);
   }
 

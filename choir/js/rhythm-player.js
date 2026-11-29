@@ -68,8 +68,16 @@
     const score = options.score;
     let tempo = options.tempo || score.tempo || 40;
     const baseTempo = options.baseTempo || tempo;
-    const audioBuffer = options.audioBuffer || null;
-    const playRhythmHits = options.playRhythmHits !== undefined ? options.playRhythmHits : !audioBuffer;
+
+    // Support one or multiple synchronized audio tracks with independent GainNode volumes
+    const audioTracks = Array.isArray(options.audioTracks)
+      ? options.audioTracks.filter((t) => t && t.buffer)
+      : (options.audioBuffer
+          ? [{ buffer: options.audioBuffer, gain: 0.95, startBeatOffset: 0, bufferOffsetBeats: 0 }]
+          : []);
+
+    const hasAudio = audioTracks.length > 0;
+    const playRhythmHits = options.playRhythmHits !== undefined ? options.playRhythmHits : !hasAudio;
     const onProgress = options.onProgress || function () {};
     const onStateChange = options.onStateChange || function () {};
     const onComplete = options.onComplete || function () {};
@@ -79,7 +87,6 @@
     const totalBeats = score.totalBeats;
     const countInBeats = score.countInMeasures * score.beatsPerMeasure;
 
-    // Constant metronome events across count-in AND music
     const metronomeBeats = [];
     for (let b = 0; b < totalBeats; b += 1) {
       metronomeBeats.push({
@@ -89,7 +96,6 @@
       });
     }
 
-    // Rhythm hit events (used in rhythm-only exercises without an audio track)
     const noteEvents = [];
     if (playRhythmHits) {
       score.measures.forEach((m) => {
@@ -114,56 +120,66 @@
     let nextNoteIdx = 0;
     let schedulerId = null;
     let rafId = null;
-    let activeAudioSource = null;
+    let activeSources = [];
 
     const SCHEDULE_AHEAD_SEC = 0.14;
     const LOOKAHEAD_MS = 25;
 
-    function stopAudioSource() {
-      if (activeAudioSource) {
+    function stopAllAudioSources() {
+      for (const node of activeSources) {
         try {
-          activeAudioSource.stop();
+          node.source.stop();
         } catch (_) {
           // Already stopped
         }
         try {
-          activeAudioSource.disconnect();
+          node.source.disconnect();
+          node.gain.disconnect();
         } catch (_) {
           // Already disconnected
         }
-        activeAudioSource = null;
       }
+      activeSources = [];
     }
 
-    function startAudioSourceFromBeat(ctx, beat) {
-      stopAudioSource();
-      if (!audioBuffer || !ctx) return;
+    function startAudioTracksFromBeat(ctx, beat) {
+      stopAllAudioSources();
+      if (!hasAudio || !ctx) return;
 
-      const source = ctx.createBufferSource();
-      source.buffer = audioBuffer;
-      source.playbackRate.value = tempo / baseTempo;
+      for (const track of audioTracks) {
+        const trackBaseBps = (track.baseTempo || baseTempo) / 60;
+        const trackScoreStartBeat = countInBeats + (track.startBeatOffset || 0);
+        const bufBaseOffsetSec = (track.bufferOffsetBeats || 0) / trackBaseBps;
 
-      const gainNode = ctx.createGain();
-      gainNode.gain.value = 0.95;
+        let when;
+        let audioOffsetSec;
 
-      source.connect(gainNode);
-      gainNode.connect(ctx.destination);
-
-      if (beat <= countInBeats) {
-        // Schedule audio to begin at the exact sample when beat === countInBeats (Measure 1, beat 0)
-        const when = Math.max(ctx.currentTime, startAudioTime + countInBeats / beatsPerSec);
-        source.start(when, 0);
-      } else {
-        // Seek into the recorded audio at exact offset corresponding to (beat - countInBeats)
-        const audioOffsetSec = (beat - countInBeats) / baseBeatsPerSec;
-        if (audioOffsetSec >= audioBuffer.duration - 0.02) {
-          return;
+        if (beat <= trackScoreStartBeat) {
+          when = Math.max(ctx.currentTime, startAudioTime + trackScoreStartBeat / beatsPerSec);
+          audioOffsetSec = bufBaseOffsetSec;
+        } else {
+          const elapsedBeats = beat - trackScoreStartBeat;
+          audioOffsetSec = bufBaseOffsetSec + elapsedBeats / trackBaseBps;
+          when = Math.max(ctx.currentTime, startAudioTime + beat / beatsPerSec);
         }
-        const when = Math.max(ctx.currentTime, startAudioTime + beat / beatsPerSec);
-        source.start(when, audioOffsetSec);
-      }
 
-      activeAudioSource = source;
+        if (audioOffsetSec < 0 || audioOffsetSec >= track.buffer.duration - 0.02) {
+          continue;
+        }
+
+        const source = ctx.createBufferSource();
+        source.buffer = track.buffer;
+        source.playbackRate.value = tempo / (track.baseTempo || baseTempo);
+
+        const gainNode = ctx.createGain();
+        gainNode.gain.value = typeof track.gain === 'number' ? track.gain : 0.95;
+
+        source.connect(gainNode);
+        gainNode.connect(ctx.destination);
+        source.start(when, audioOffsetSec);
+
+        activeSources.push({ source, gain: gainNode });
+      }
     }
 
     function getCurrentBeat(ctx) {
@@ -183,8 +199,7 @@
         const evTime = startAudioTime + ev.beat / beatsPerSec;
         if (evTime > horizonTime) break;
         if (evTime >= ctx.currentTime - 0.03) {
-          // Keep full metronome clarity during count-in; softer supportive click under sung vocals
-          const gainScale = (audioBuffer && !ev.isCountIn) ? 0.55 : 1.0;
+          const gainScale = (hasAudio && !ev.isCountIn) ? 0.50 : 1.0;
           scheduleMetronomeTick(ctx, Math.max(ctx.currentTime, evTime), ev.isDownbeat, gainScale);
         }
         nextMetroIdx += 1;
@@ -240,7 +255,7 @@
         pausedAtBeat = Math.min(totalBeats, getCurrentBeat(ctx));
       }
       isPlaying = false;
-      stopAudioSource();
+      stopAllAudioSources();
       if (schedulerId !== null) {
         global.clearInterval(schedulerId);
         schedulerId = null;
@@ -278,7 +293,7 @@
       isPlaying = true;
       onStateChange(true);
 
-      startAudioSourceFromBeat(ctx, pausedAtBeat);
+      startAudioTracksFromBeat(ctx, pausedAtBeat);
       schedulerTick();
       schedulerId = global.setInterval(schedulerTick, LOOKAHEAD_MS);
       rafId = global.requestAnimationFrame(visualLoop);
@@ -309,7 +324,7 @@
       const ctx = global.ChoirAudio.getContext();
       if (isPlaying && ctx) {
         startAudioTime = ctx.currentTime + 0.02 - clamped / beatsPerSec;
-        startAudioSourceFromBeat(ctx, clamped);
+        startAudioTracksFromBeat(ctx, clamped);
       }
 
       nextMetroIdx = metronomeBeats.findIndex((e) => e.beat >= clamped - 0.001);
@@ -329,8 +344,8 @@
         tempo = newTempo;
         beatsPerSec = tempo / 60;
         startAudioTime = ctx.currentTime - currentBeat / beatsPerSec;
-        if (audioBuffer) {
-          startAudioSourceFromBeat(ctx, currentBeat);
+        if (hasAudio) {
+          startAudioTracksFromBeat(ctx, currentBeat);
         }
       } else {
         tempo = newTempo;

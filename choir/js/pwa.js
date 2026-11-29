@@ -8,23 +8,108 @@
   const updateToastMsg = document.getElementById('update-toast-msg');
   const updateToastReload = document.getElementById('update-toast-reload');
 
+  const pwaModal = document.getElementById('pwa-modal');
+  const btnClosePwaModal = document.getElementById('btn-close-pwa-modal');
+  const pwaModalStatus = document.getElementById('pwa-modal-status');
+  const pwaLocalVersionEl = document.getElementById('pwa-local-version');
+  const pwaRemoteVersionEl = document.getElementById('pwa-remote-version');
+  const pwaTotalSizeEl = document.getElementById('pwa-total-size');
+  const pwaProgressBar = document.getElementById('pwa-progressbar');
+  const pwaProgressFill = document.getElementById('pwa-progress-fill');
+  const pwaProgressCaption = document.getElementById('pwa-progress-caption');
+  const btnPwaCheck = document.getElementById('btn-pwa-check');
+  const btnPwaReload = document.getElementById('btn-pwa-reload');
+
   let swRegistration = null;
   let lastCheckTime = 0;
 
-  function setStatus(mode, text) {
+  const pwaState = {
+    mode: 'ready', // 'ready' | 'syncing' | 'downloading' | 'updated' | 'offline' | 'unsupported'
+    localVersion: null,
+    remoteVersion: null,
+    totalFiles: 0,
+    totalBytes: 0,
+    progressPct: 100,
+    progressText: 'Gotowe offline',
+    statusLabel: 'Sprawdzanie wersji...',
+    pendingReload: false
+  };
+
+  function formatVersion(ver) {
+    if (!ver) return '—';
+    return `v${String(ver).slice(0, 6)}`;
+  }
+
+  function formatBytes(bytes) {
+    if (!bytes || bytes <= 0) return '0 B';
+    if (bytes < 1024) return `${bytes} B`;
+    const kb = bytes / 1024;
+    if (kb < 1024) return `${Math.round(kb)} KB`;
+    return `${(kb / 1024).toFixed(2).replace('.', ',')} MB`;
+  }
+
+  function formatFileCount(count) {
+    if (count === 1) return '1 plik';
+    const mod10 = count % 10;
+    const mod100 = count % 100;
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
+      return `${count} pliki`;
+    }
+    return `${count} plików`;
+  }
+
+  function setStatusPill(mode, text) {
     if (!statusDot || !statusText) return;
     statusDot.className = 'pwa-status-dot';
-    if (mode === 'syncing') statusDot.classList.add('pwa-status-dot--syncing');
-    if (mode === 'offline') statusDot.classList.add('pwa-status-dot--offline');
+    if (mode === 'syncing' || mode === 'downloading') {
+      statusDot.classList.add('pwa-status-dot--syncing');
+    } else if (mode === 'offline') {
+      statusDot.classList.add('pwa-status-dot--offline');
+    }
     statusText.textContent = text;
+  }
+
+  function renderPwaModal() {
+    if (!pwaModal) return;
+
+    pwaModalStatus.textContent = pwaState.statusLabel;
+    pwaLocalVersionEl.textContent = formatVersion(pwaState.localVersion);
+    pwaRemoteVersionEl.textContent = pwaState.mode === 'offline'
+      ? 'Offline'
+      : formatVersion(pwaState.remoteVersion || pwaState.localVersion);
+
+    if (pwaState.totalFiles > 0) {
+      pwaTotalSizeEl.textContent = `${formatBytes(pwaState.totalBytes)} (${formatFileCount(pwaState.totalFiles)})`;
+    } else {
+      pwaTotalSizeEl.textContent = '—';
+    }
+
+    const clampedPct = Math.min(100, Math.max(0, Math.round(pwaState.progressPct)));
+    pwaProgressFill.style.width = `${clampedPct}%`;
+    pwaProgressFill.classList.toggle('is-indeterminate', pwaState.mode === 'syncing');
+    pwaProgressBar.setAttribute('aria-valuenow', String(clampedPct));
+    pwaProgressCaption.textContent = pwaState.progressText;
+
+    btnPwaCheck.disabled = pwaState.mode === 'syncing' || pwaState.mode === 'downloading';
+    btnPwaReload.hidden = !pwaState.pendingReload;
+    btnPwaCheck.hidden = pwaState.pendingReload;
+  }
+
+  function openPwaModal() {
+    if (!pwaModal) return;
+    renderPwaModal();
+    pwaModal.hidden = false;
+    triggerUpdateCheck('manual', true);
+  }
+
+  function closePwaModal() {
+    if (!pwaModal) return;
+    pwaModal.hidden = true;
   }
 
   function showUpdateToast(downloadedCount) {
     if (!updateToast || !updateToastMsg) return;
-    const fileLabel = downloadedCount === 1
-      ? '1 plik'
-      : (downloadedCount >= 2 && downloadedCount <= 4 ? `${downloadedCount} pliki` : `${downloadedCount} plików`);
-    updateToastMsg.textContent = `Zaktualizowano (${fileLabel}) — odśwież`;
+    updateToastMsg.textContent = `Zaktualizowano (${formatFileCount(downloadedCount)}) — odśwież`;
     updateToast.hidden = false;
   }
 
@@ -36,7 +121,12 @@
     lastCheckTime = now;
 
     if (!navigator.onLine) {
-      setStatus('offline', 'Tryb offline');
+      pwaState.mode = 'offline';
+      pwaState.statusLabel = 'Tryb offline';
+      pwaState.progressPct = 100;
+      pwaState.progressText = 'Brak sieci — aplikacja korzysta z zapisanych plików.';
+      setStatusPill('offline', `Tryb offline${pwaState.localVersion ? ' · ' + formatVersion(pwaState.localVersion) : ''}`);
+      renderPwaModal();
       return;
     }
 
@@ -59,38 +149,105 @@
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'SYNC_START') {
-      setStatus('syncing', 'Sprawdzanie aktualizacji...');
+      pwaState.mode = 'syncing';
+      if (msg.localVersion) pwaState.localVersion = msg.localVersion;
+      if (msg.totalFiles) pwaState.totalFiles = msg.totalFiles;
+      if (msg.totalBytes) pwaState.totalBytes = msg.totalBytes;
+      pwaState.statusLabel = 'Sprawdzanie aktualizacji...';
+      pwaState.progressPct = 100;
+      pwaState.progressText = 'Porównywanie skrótów plików z serwerem...';
+      setStatusPill('syncing', 'Sprawdzanie aktualizacji...');
+      renderPwaModal();
+      return;
+    }
+
+    if (msg.type === 'SYNC_PROGRESS') {
+      pwaState.mode = 'downloading';
+      if (msg.localVersion) pwaState.localVersion = msg.localVersion;
+      if (msg.remoteVersion) pwaState.remoteVersion = msg.remoteVersion;
+      if (msg.totalFiles) pwaState.totalFiles = msg.totalFiles;
+      if (msg.totalBytes) pwaState.totalBytes = msg.totalBytes;
+
+      const pct = msg.bytesToDownload > 0
+        ? (msg.bytesDownloaded / msg.bytesToDownload) * 100
+        : (msg.filesToDownload > 0 ? (msg.filesDownloaded / msg.filesToDownload) * 100 : 100);
+
+      pwaState.progressPct = pct;
+      pwaState.statusLabel = 'Pobieranie aktualizacji...';
+      pwaState.progressText = `Pobrano ${msg.filesDownloaded} / ${msg.filesToDownload} (${formatBytes(msg.bytesDownloaded)} / ${formatBytes(msg.bytesToDownload)})`;
+      setStatusPill('downloading', `Pobieranie ${Math.round(pct)}%...`);
+      renderPwaModal();
       return;
     }
 
     if (msg.type === 'SYNC_INFO') {
       if (msg.version) {
-        setStatus('ready', `Gotowe offline · v${msg.version.slice(0, 6)}`);
+        pwaState.localVersion = msg.version;
+        pwaState.totalFiles = msg.totalFiles || 0;
+        pwaState.totalBytes = msg.totalBytes || 0;
+        pwaState.statusLabel = 'Zapisane offline';
+        pwaState.progressPct = 100;
+        pwaState.progressText = 'Wszystkie pliki zapisane lokalnie.';
+        setStatusPill('ready', `Gotowe offline · ${formatVersion(msg.version)}`);
+        renderPwaModal();
       }
       return;
     }
 
     if (msg.type === 'SYNC_RESULT') {
-      const shortVer = msg.version ? ` · v${msg.version.slice(0, 6)}` : '';
+      if (msg.version) pwaState.localVersion = msg.version;
+      if (msg.remoteVersion) pwaState.remoteVersion = msg.remoteVersion;
+      if (typeof msg.totalFiles === 'number') pwaState.totalFiles = msg.totalFiles;
+      if (typeof msg.totalBytes === 'number') pwaState.totalBytes = msg.totalBytes;
+
+      const shortVer = msg.version ? ` · ${formatVersion(msg.version)}` : '';
+
       if (msg.status === 'offline') {
-        setStatus('offline', `Tryb offline${shortVer}`);
+        pwaState.mode = 'offline';
+        pwaState.statusLabel = 'Tryb offline';
+        pwaState.progressPct = 100;
+        pwaState.progressText = 'Nie udało się połączyć z serwerem — działasz offline.';
+        setStatusPill('offline', `Tryb offline${shortVer}`);
+        renderPwaModal();
         return;
       }
 
       if (msg.status === 'updated') {
-        setStatus('ready', `Zaktualizowano${shortVer}`);
-        if (!msg.isInitialInstall && Array.isArray(msg.downloaded) && msg.downloaded.length > 0) {
-          showUpdateToast(msg.downloaded.length);
+        const dlCount = Array.isArray(msg.downloaded) ? msg.downloaded.length : 0;
+        const dlBytes = msg.downloadedBytes || 0;
+        pwaState.mode = 'updated';
+        pwaState.progressPct = 100;
+        setStatusPill('ready', `Zaktualizowano${shortVer}`);
+
+        if (!msg.isInitialInstall && dlCount > 0) {
+          pwaState.pendingReload = true;
+          pwaState.statusLabel = 'Pobrano nową wersję!';
+          pwaState.progressText = `Pobrano ${formatFileCount(dlCount)} (${formatBytes(dlBytes)}). Odśwież, aby zastosować.`;
+          showUpdateToast(dlCount);
+        } else {
+          pwaState.statusLabel = 'Aplikacja gotowa offline';
+          pwaState.progressText = `Zapisano wszystkie pliki (${formatBytes(pwaState.totalBytes)}).`;
         }
+        renderPwaModal();
         return;
       }
 
       if (msg.status === 'partial') {
-        setStatus('offline', `Częściowo zapisano${shortVer}`);
+        pwaState.mode = 'offline';
+        pwaState.statusLabel = 'Częściowo pobrano';
+        pwaState.progressPct = 60;
+        pwaState.progressText = 'Część plików nie mogła zostać pobrana. Spróbuj ponownie.';
+        setStatusPill('offline', `Częściowo zapisano${shortVer}`);
+        renderPwaModal();
         return;
       }
 
-      setStatus('ready', `Gotowe offline${shortVer}`);
+      pwaState.mode = 'ready';
+      pwaState.statusLabel = 'Masz najnowszą wersję';
+      pwaState.progressPct = 100;
+      pwaState.progressText = `Wszystkie ${formatFileCount(pwaState.totalFiles)} są aktualne (100%).`;
+      setStatusPill('ready', `Gotowe offline${shortVer}`);
+      renderPwaModal();
     }
   }
 
@@ -100,9 +257,37 @@
     });
   }
 
+  if (btnPwaReload) {
+    btnPwaReload.addEventListener('click', () => {
+      global.location.reload();
+    });
+  }
+
+  if (btnPwaCheck) {
+    btnPwaCheck.addEventListener('click', () => {
+      triggerUpdateCheck('manual', true);
+    });
+  }
+
+  if (btnClosePwaModal) {
+    btnClosePwaModal.addEventListener('click', () => {
+      if (global.ChoirAudio) global.ChoirAudio.playTap();
+      closePwaModal();
+    });
+  }
+
+  if (pwaModal) {
+    pwaModal.addEventListener('click', (e) => {
+      if (e.target === pwaModal) {
+        closePwaModal();
+      }
+    });
+  }
+
   if (statusBtn) {
     statusBtn.addEventListener('click', () => {
-      triggerUpdateCheck('manual', true);
+      if (global.ChoirAudio) global.ChoirAudio.playTap();
+      openPwaModal();
     });
   }
 
@@ -113,21 +298,22 @@
       try {
         swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
 
-        // Query current cached version right away
         const readyReg = await navigator.serviceWorker.ready;
         if (readyReg.active) {
           readyReg.active.postMessage({ type: 'GET_STATUS' });
         }
 
-        // Kick off background hash-diff sync on bootstrap
         triggerUpdateCheck('bootstrap', true);
       } catch (err) {
         console.error('Service Worker registration failed:', err);
-        setStatus('offline', 'Bez zapisu offline');
+        pwaState.mode = 'unsupported';
+        pwaState.statusLabel = 'Bez trybu offline';
+        pwaState.progressText = 'Rejestracja Service Workera nie powiodła się.';
+        setStatusPill('offline', 'Bez zapisu offline');
+        renderPwaModal();
       }
     });
 
-    // Check for hash changes when returning to the installed PWA
     document.addEventListener('visibilitychange', () => {
       if (document.visibilityState === 'visible') {
         triggerUpdateCheck('resume', false);
@@ -139,9 +325,15 @@
     });
 
     global.addEventListener('offline', () => {
-      setStatus('offline', 'Tryb offline');
+      pwaState.mode = 'offline';
+      pwaState.statusLabel = 'Tryb offline';
+      pwaState.progressText = 'Brak połączenia — działasz na zapisanych plikach.';
+      setStatusPill('offline', 'Tryb offline');
+      renderPwaModal();
     });
   } else {
-    setStatus('offline', 'Przeglądarka bez PWA');
+    pwaState.mode = 'unsupported';
+    pwaState.statusLabel = 'Przeglądarka bez PWA';
+    setStatusPill('offline', 'Przeglądarka bez PWA');
   }
 })(window);

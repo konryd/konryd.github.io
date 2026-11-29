@@ -43,6 +43,10 @@
     }
   ];
 
+  const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
+  const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
+  const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
+
   const VOICES = {
     alt: {
       id: 'alt',
@@ -66,7 +70,9 @@
               badge: 'turtle',
               badgeLabel: 'Wolno',
               type: 'rhythm-score',
-              scoreUrl: './musicxml/alt-cde.musicxml',
+              scoreUrl: ALT_SOP_SCORE,
+              partId: 'P2',
+              trimLeadingRests: false,
               tempo: 40,
               tempoOptions: [30, 40, 50, 60],
               countInMeasures: 2,
@@ -80,12 +86,52 @@
               badge: 'turtle',
               badgeLabel: 'Wolno',
               type: 'audio-score',
-              scoreUrl: './musicxml/alt-cde.musicxml',
-              audioUrl: './assets/audio/alt_ex_1_2_bpm40.m4a',
+              scoreUrl: ALT_SOP_SCORE,
+              partId: 'P2',
+              trimLeadingRests: false,
+              audioTracks: [
+                {
+                  url: ALT_AUDIO_40,
+                  gain: 0.95,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0
+                }
+              ],
               tempo: 40,
               tempoOptions: [40],
               countInMeasures: 2,
               instruction: 'Naciśnij Odtwórz — po 2 pustych taktach metronomu usłyszysz melodię i możesz śpiewać razem z nagraniem.'
+            },
+            {
+              id: 'alt-s1-e3',
+              code: 'Ćwiczenie 1.3',
+              number: 3,
+              title: 'Śpiewanie z drugim głosem',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              mixBadge: 'Alt + cichy Sopran',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_SCORE,
+              partId: 'P2',
+              trimLeadingRests: false,
+              audioTracks: [
+                {
+                  url: ALT_AUDIO_40,
+                  gain: 0.95,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0
+                },
+                {
+                  url: SOP_AUDIO_40,
+                  gain: 0.25,
+                  startBeatOffset: 18, // Soprano enters cleanly at Measure 10 (Section D)
+                  bufferOffsetBeats: 0
+                }
+              ],
+              tempo: 40,
+              tempoOptions: [40],
+              countInMeasures: 2,
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj alt; w sekcjach D i E usłyszysz w tle ciszej sopran.'
             }
           ]
         }
@@ -96,11 +142,90 @@
       id: 'sopran',
       name: 'Sopran',
       themeClass: 'theme-sopran',
-      description: 'Wkrótce...',
-      comingSoon: true,
-      placeholderTitle: 'Wkrótce...',
-      placeholderMessage: 'Próby dla sopranu są jeszcze w przygotowaniu. Zajrzyj tu niedługo!',
-      sections: []
+      description: 'Jasna, wysoka linia melodyczna',
+      comingSoon: false,
+      sections: [
+        {
+          id: 'sop-sec-1',
+          number: 1,
+          title: 'Pierwsza próba',
+          subtitle: 'Sekcje D i E: 2 razy "To feel the rhythm of life..."',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'sop-s1-e1',
+              code: 'Ćwiczenie 1.1',
+              number: 1,
+              title: 'Rytmiczne czytanie na głos',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALT_SOP_SCORE,
+              partId: 'P1',
+              trimLeadingRests: true,
+              tempo: 40,
+              tempoOptions: [30, 40, 50, 60],
+              countInMeasures: 2,
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach metronomu czytaj tekst rytmicznie na głos.'
+            },
+            {
+              id: 'sop-s1-e2',
+              code: 'Ćwiczenie 1.2',
+              number: 2,
+              title: 'Śpiewanie z nagraniem',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_SCORE,
+              partId: 'P1',
+              trimLeadingRests: true,
+              audioTracks: [
+                {
+                  url: SOP_AUDIO_40,
+                  gain: 0.95,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0
+                }
+              ],
+              tempo: 40,
+              tempoOptions: [40],
+              countInMeasures: 2,
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach metronomu usłyszysz melodię i możesz śpiewać razem z nagraniem.'
+            },
+            {
+              id: 'sop-s1-e3',
+              code: 'Ćwiczenie 1.3',
+              number: 3,
+              title: 'Śpiewanie z drugim głosem',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              mixBadge: 'Sopran + cichy Alt',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_SCORE,
+              partId: 'P1',
+              trimLeadingRests: true,
+              audioTracks: [
+                {
+                  url: SOP_AUDIO_40,
+                  gain: 0.95,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0
+                },
+                {
+                  url: ALT_AUDIO_40,
+                  gain: 0.25,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 18 // Aligns Alto M10 (27.0s) directly with Soprano M10 (Section D)
+                }
+              ],
+              tempo: 40,
+              tempoOptions: [40],
+              countInMeasures: 2,
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj sopran; w tle usłyszysz ciszej alt.'
+            }
+          ]
+        }
+      ]
     }
   };
 
