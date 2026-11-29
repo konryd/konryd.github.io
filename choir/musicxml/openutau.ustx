@@ -301,7 +301,7 @@ time_signatures:
   beat_unit: 4
 tempos:
 - position: 0
-  bpm: 80
+  bpm: 40
 tracks:
 - singer: Albus_Korde_v170/configs
   phonemizer: OpenUtau.Core.DiffSinger.DiffSingerEnglishPhonemizer

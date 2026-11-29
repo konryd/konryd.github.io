@@ -1,10 +1,62 @@
 {
-  "version": "0fb8deab757e",
-  "generatedAt": "2026-11-29T10:24:17Z",
+  "version": "e0d686672e04",
+  "generatedAt": "2026-11-29T21:47:33Z",
   "files": {
+    "assets/audio/alt_bpm100.m4a": {
+      "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
+      "size": 249775
+    },
+    "assets/audio/alt_bpm70.m4a": {
+      "hash": "9a8c7a58563e97553532c6f732330f2846de46211b196d8dafc9e991c1301865",
+      "size": 354891
+    },
+    "assets/audio/alt_bpm80.m4a": {
+      "hash": "bca32fd9b89fe91a136768e75dad8a20070409268ca71820f394768d4e99d0cd",
+      "size": 315054
+    },
+    "assets/audio/alt_bpm90.m4a": {
+      "hash": "05f8c731576876769626ab19660853bd85802d6cdfcc381a32558c3d351ff59d",
+      "size": 277209
+    },
     "assets/audio/alt_ex_1_2_bpm40.m4a": {
       "hash": "2fa349d741b07c5378ed192dcae10bcb069905c242b2ca02b6d6d31846f362b6",
       "size": 903682
+    },
+    "assets/audio/bas_bpm100.m4a": {
+      "hash": "9072994f1b94a3c2e229be6e1f4841d9c7bb920a072e606a8e1edc4b74cbcf36",
+      "size": 84039
+    },
+    "assets/audio/bas_bpm40.m4a": {
+      "hash": "2fb06f8b184994fb8d49d65547943928be9c720e4f986d85135779c9ba736343",
+      "size": 293477
+    },
+    "assets/audio/bas_bpm70.m4a": {
+      "hash": "f344fd069cd84649384741688b25f2f74378090dfa29f7610e4f461f293070b5",
+      "size": 121241
+    },
+    "assets/audio/bas_bpm80.m4a": {
+      "hash": "b6a2cbb3fbac30e636fb4652488f0a41b4559b4ba82d7bf1c692adfdeacd7853",
+      "size": 103114
+    },
+    "assets/audio/bas_bpm90.m4a": {
+      "hash": "5d3a8fee9fe482baaaf9942cc9ee7f276220c85601f0a24e0401700b24418fa2",
+      "size": 92465
+    },
+    "assets/audio/sop_bpm100.m4a": {
+      "hash": "b68aafbdbdd705cdd5293834a2ebd24a45d11904b2666f7e73b6c8b37b2f6d50",
+      "size": 159992
+    },
+    "assets/audio/sop_bpm70.m4a": {
+      "hash": "d82fbf424c900c315d406911b34ceaec36456089deedb1fedd2196e7ce58ee98",
+      "size": 223858
+    },
+    "assets/audio/sop_bpm80.m4a": {
+      "hash": "661cca2a757b23ae316305d263382d7882f29f1b33bf8da97065ef71573d45cb",
+      "size": 194647
+    },
+    "assets/audio/sop_bpm90.m4a": {
+      "hash": "29a9af127a91a655e684d82051e41eba3b112d2d63800766597a45e3fc3a29ed",
+      "size": 176803
     },
     "assets/audio/sop_ex_1_2_bpm40.m4a": {
       "hash": "8391510a2cf00c2523dbcbfa7ed278e80f901e4de380c8a7c9e75d4a81898931",
@@ -35,8 +87,8 @@
       "size": 2856
     },
     "css/styles.css": {
-      "hash": "a482d339c398531275ce9d64dfc359b82a464fbdd165f2e3490710030dbc7c06",
-      "size": 41116
+      "hash": "e1721bb08a2b5503d94cefef8b869273e0f701c694b1c6c9e92c866bb6b3bd1f",
+      "size": 54480
     },
     "icons/icon-180.png": {
       "hash": "365d569a5f11b7c3224221f3421cb0a9b28e1f337cb6037a6c8d16848f48fd27",
@@ -55,12 +107,12 @@
       "size": 159304
     },
     "index.html": {
-      "hash": "5a455cb9d4841dad9cb1a9632ad9548c9539415b50b98f355fa98f3eec1c561e",
-      "size": 21827
+      "hash": "b1965df4097990cb09eddbbe753f3dd55785030f8e19ea65b575edea9a51eb41",
+      "size": 26656
     },
     "js/app.js": {
-      "hash": "7ea8c74d098a1c0f03736e745719558402577916787295678e74471eec8f90e5",
-      "size": 45526
+      "hash": "4ea1cecfbcc6b1966ad290248ed5b261cfb0faf96836a8a25c5a84c3b2339c44",
+      "size": 79708
     },
     "js/audio.js": {
       "hash": "cac96512fbceb22a833c6734461cea00acbe18de24e3eacf5a002dcb5350be5a",
@@ -71,24 +123,28 @@
       "size": 3792
     },
     "js/data.js": {
-      "hash": "4670258198cd14ab9e7571a9ffb96a8fea90d6a41d7a77b02b8b95d5a45bb692",
-      "size": 7725
+      "hash": "f353ede975c437aa1b8486f3d23ef1aeb70841ffef7efcef08a539f8ba26bee0",
+      "size": 27871
     },
     "js/musicxml.js": {
-      "hash": "534054825db665bc435ed9bc5ef31923e112fbb44e2b86f3d4a609e508047903",
-      "size": 12946
+      "hash": "78b747453737636fec1917c998e0fabe23c17538bab602688bd1e910256e0654",
+      "size": 16655
     },
     "js/pwa.js": {
-      "hash": "598ba9828ebfc34cfa79d98c02d77f41cd416da80c27b99173232a086d4b2b21",
-      "size": 12062
+      "hash": "60da8644e23e624e9f5aa0970040853fd4274c86d654a35ad47647ebd135b97b",
+      "size": 13844
     },
     "js/rhythm-player.js": {
-      "hash": "4669622f3593728cee298f56fbda87c09df1db5fa496fd793bd3a63f8d0c5fc4",
-      "size": 11829
+      "hash": "ef831b6a02ce8a532c82c4a62f0f7a6d78730ab506b62fed6e422c6b43d95644",
+      "size": 23419
     },
     "js/score-renderer.js": {
-      "hash": "105feba596d95c71344f7c64439642701bae79d4c756f2f78500f28b6f2c6938",
-      "size": 25256
+      "hash": "48a26a05f6a6ccbaf25bfb72b990c8e07998081c649c1bc80db7bbbb572bf5b6",
+      "size": 28873
+    },
+    "js/version.js": {
+      "hash": "5dfc0d218217e4904f821609c83080fc1f54bba9652752d376ecb5c5a61aa940",
+      "size": 47
     },
     "manifest.json": {
       "hash": "e7c268aa8fbd26bc23d272e7dbeae20281272497af050d02f37674b10d10ad43",
@@ -98,17 +154,33 @@
       "hash": "be41417a6bda10f45cd2c4bb55c9d00dec83e781f355fb7c031c378072e24f56",
       "size": 90591
     },
+    "musicxml/alt-sop-bas-cde-Alto.musicxml": {
+      "hash": "b63bdfc76625599f36c0d8f12d0b06c158cbe7a304b8c2180a21d57f646f147d",
+      "size": 90599
+    },
+    "musicxml/alt-sop-bas-cde-Basso.musicxml": {
+      "hash": "9839eee48326657e7f41fac4ea11ccfc5d8921a06f412878b1379bb2b40b59ae",
+      "size": 24266
+    },
+    "musicxml/alt-sop-bas-cde-Soprano.musicxml": {
+      "hash": "0af886f49d6e028bd7592c90e719251c2b9ccea94110a2767cfc14958d37addd",
+      "size": 48658
+    },
+    "musicxml/alt-sop-bas-cde.musicxml": {
+      "hash": "22269d6bc2d0daa81ae1bf2520b51b9eb8c7d47040143f0e08bd0033b74e3c82",
+      "size": 175605
+    },
     "musicxml/alt-sop-cde-Alto.musicxml": {
       "hash": "b63bdfc76625599f36c0d8f12d0b06c158cbe7a304b8c2180a21d57f646f147d",
       "size": 90599
     },
     "musicxml/alt-sop-cde-Soprano.musicxml": {
-      "hash": "9a5b3d3b80d5194b0d928cb2cd06e2721abb2e68dad987edf908bf563ac2970f",
-      "size": 48366
+      "hash": "0af886f49d6e028bd7592c90e719251c2b9ccea94110a2767cfc14958d37addd",
+      "size": 48658
     },
     "musicxml/alt-sop-cde.musicxml": {
-      "hash": "1a3e62db79af96c8a02e3e7bd67ae8da1288abba4da7dfbef95ea94be119d86d",
-      "size": 170245
+      "hash": "2f9fa311a60f4881f007f870b8d38c38772aafad38b3cb9aa826dc7458ae697b",
+      "size": 170538
     }
   }
 }

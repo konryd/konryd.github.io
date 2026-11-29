@@ -1071,7 +1071,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="22" width="301.77">
+    <measure number="22" width="304.63">
       <print new-page="yes" page-number="3">
         <system-layout>
           <system-margins>
@@ -1237,7 +1237,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="24" width="196.91">
+    <measure number="24" width="201.67">
       <note default-x="15.84" default-y="-20">
         <rest/>
         <duration>2</duration>
@@ -1258,7 +1258,7 @@
           <text>To</text>
           </lyric>
         </note>
-      <note default-x="114.56" default-y="-30">
+      <note default-x="117.42" default-y="-30">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -1273,7 +1273,7 @@
           <text>feel</text>
           </lyric>
         </note>
-      <note default-x="147.39" default-y="-30">
+      <note default-x="150.25" default-y="-30">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -1289,7 +1289,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="25" width="214.48">
+    <measure number="25" width="206.87">
       <note default-x="15.84" default-y="-30">
         <pitch>
           <step>G</step>
@@ -1356,7 +1356,7 @@
           <text>your</text>
           </lyric>
         </note>
-      <note default-x="146.5" default-y="-25">
+      <note default-x="136.03" default-y="-25">
         <pitch>
           <step>A</step>
           <alter>-1</alter>
@@ -1367,12 +1367,16 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">begin</beam>
-        <lyric number="1" default-y="-40" relative-y="-30">
+        <notations>
+          <slur type="start" bezier-x="9.676655" bezier-y="-9.212657" number="1"/>
+          </notations>
+        <lyric number="1" default-x="0.38" default-y="-40" relative-y="-30">
           <syllabic>single</syllabic>
-          <text>feet</text>
+          <text>feet!</text>
+          <extend/>
           </lyric>
         </note>
-      <note default-x="183.11" default-y="-20">
+      <note default-x="172.64" default-y="-20">
         <pitch>
           <step>B</step>
           <alter>-1</alter>
@@ -1383,6 +1387,9 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">end</beam>
+        <notations>
+          <slur type="stop" number="1" bezier-x="-8.781362" bezier-y="-10.069676"/>
+          </notations>
         </note>
       </measure>
     <measure number="26" width="178.58">
@@ -3866,7 +3873,7 @@
         <type>eighth</type>
         </note>
       </measure>
-    <measure number="22" width="301.77">
+    <measure number="22" width="304.63">
       <print new-page="yes" page-number="3">
         <staff-layout number="1">
           <staff-distance>51.12</staff-distance>
@@ -4086,7 +4093,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="24" width="196.91">
+    <measure number="24" width="201.67">
       <note default-x="15.84" default-y="-131.12">
         <pitch>
           <step>E</step>
@@ -4135,7 +4142,7 @@
           <text>of</text>
           </lyric>
         </note>
-      <note default-x="114.56" default-y="-131.12">
+      <note default-x="117.42" default-y="-131.12">
         <pitch>
           <step>E</step>
           <octave>4</octave>
@@ -4150,7 +4157,7 @@
           <text>life</text>
           </lyric>
         </note>
-      <note default-x="147.39" default-y="-136.12">
+      <note default-x="150.25" default-y="-136.12">
         <pitch>
           <step>D</step>
           <octave>4</octave>
@@ -4167,7 +4174,7 @@
           <text>is</text>
           </lyric>
         </note>
-      <note default-x="167.11" default-y="-131.12">
+      <note default-x="171.87" default-y="-131.12">
         <pitch>
           <step>E</step>
           <octave>4</octave>
@@ -4184,7 +4191,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="25" width="214.48">
+    <measure number="25" width="206.87">
       <note default-x="15.84" default-y="-131.12">
         <pitch>
           <step>E</step>
@@ -4233,7 +4240,7 @@
           <text>ful</text>
           </lyric>
         </note>
-      <note default-x="146.5" default-y="-126.12">
+      <note default-x="136.03" default-y="-126.12">
         <pitch>
           <step>F</step>
           <octave>4</octave>
@@ -4252,7 +4259,7 @@
           <extend/>
           </lyric>
         </note>
-      <note default-x="183.11" default-y="-121.12">
+      <note default-x="172.64" default-y="-121.12">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -4761,13 +4768,13 @@
         <voice>1</voice>
         </note>
       </measure>
-    <measure number="22" width="301.77">
+    <measure number="22" width="304.63">
       <print new-page="yes" page-number="3">
         <staff-layout number="1">
           <staff-distance>55.02</staff-distance>
           </staff-layout>
         </print>
-      <note default-x="185.91" default-y="-196.14">
+      <note default-x="187.34" default-y="-196.14">
         <rest measure="yes"/>
         <duration>8</duration>
         <voice>1</voice>
@@ -4780,15 +4787,15 @@
         <voice>1</voice>
         </note>
       </measure>
-    <measure number="24" width="196.91">
-      <note default-x="91.05" default-y="-196.14">
+    <measure number="24" width="201.67">
+      <note default-x="93.43" default-y="-196.14">
         <rest measure="yes"/>
         <duration>8</duration>
         <voice>1</voice>
         </note>
       </measure>
-    <measure number="25" width="214.48">
-      <note default-x="99.84" default-y="-196.14">
+    <measure number="25" width="206.87">
+      <note default-x="96.03" default-y="-196.14">
         <rest measure="yes"/>
         <duration>8</duration>
         <voice>1</voice>
@@ -5283,13 +5290,13 @@
         <voice>1</voice>
         </note>
       </measure>
-    <measure number="22" width="301.77">
+    <measure number="22" width="304.63">
       <print new-page="yes" page-number="3">
         <staff-layout number="1">
           <staff-distance>36.52</staff-distance>
           </staff-layout>
         </print>
-      <note default-x="185.91" default-y="-272.66">
+      <note default-x="187.34" default-y="-272.66">
         <rest measure="yes"/>
         <duration>8</duration>
         <voice>1</voice>
@@ -5302,15 +5309,15 @@
         <voice>1</voice>
         </note>
       </measure>
-    <measure number="24" width="196.91">
-      <note default-x="91.05" default-y="-272.66">
+    <measure number="24" width="201.67">
+      <note default-x="93.43" default-y="-272.66">
         <rest measure="yes"/>
         <duration>8</duration>
         <voice>1</voice>
         </note>
       </measure>
-    <measure number="25" width="214.48">
-      <note default-x="99.84" default-y="-272.66">
+    <measure number="25" width="206.87">
+      <note default-x="96.03" default-y="-272.66">
         <rest measure="yes"/>
         <duration>8</duration>
         <voice>1</voice>

@@ -44,8 +44,19 @@
   ];
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
+  const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
+  const BAS_AUDIO_40 = './assets/audio/bas_bpm40.m4a';
+  const UPTEMPO_OPTIONS = [70, 80, 90, 100];
+
+  function buildTempoTracks(builder) {
+    const map = {};
+    UPTEMPO_OPTIONS.forEach((bpm) => {
+      map[bpm] = builder(bpm);
+    });
+    return map;
+  }
 
   const VOICES = {
     alt: {
@@ -60,7 +71,7 @@
           number: 1,
           title: 'Pierwsza próba',
           subtitle: 'Sekcje C, D i E: 3 razy rytmicznie "And the rhythm of life..."',
-          hasMoreComing: true,
+          hasMoreComing: false,
           stations: [
             {
               id: 'alt-s1-e1',
@@ -106,32 +117,162 @@
               id: 'alt-s1-e3',
               code: 'Ćwiczenie 1.3',
               number: 3,
-              title: 'Śpiewanie z drugim głosem',
+              title: 'Śpiewanie z innymi głosami',
               badge: 'turtle',
               badgeLabel: 'Wolno',
-              mixBadge: 'Alt + cichy Sopran',
+              mixBadge: 'Alt + cichy Sopran i Bas',
               type: 'audio-score',
-              scoreUrl: ALT_SOP_SCORE,
+              scoreUrl: ALT_SOP_BAS_SCORE,
               partId: 'P2',
               trimLeadingRests: false,
               audioTracks: [
                 {
                   url: ALT_AUDIO_40,
-                  gain: 0.95,
+                  gain: 1.0,
                   startBeatOffset: 0,
                   bufferOffsetBeats: 0
                 },
                 {
                   url: SOP_AUDIO_40,
-                  gain: 0.25,
+                  gain: 0.19,
                   startBeatOffset: 18, // Soprano enters cleanly at Measure 10 (Section D)
+                  bufferOffsetBeats: 0
+                },
+                {
+                  url: BAS_AUDIO_40,
+                  gain: 0.24,
+                  startBeatOffset: 34, // Basso enters cleanly at Measure 18 (Section E)
                   bufferOffsetBeats: 0
                 }
               ],
               tempo: 40,
               tempoOptions: [40],
               countInMeasures: 2,
-              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj alt; w sekcjach D i E usłyszysz w tle ciszej sopran.'
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj alt; w sekcjach D i E usłyszysz w tle sopran, a w sekcji E również bas.'
+            }
+          ]
+        },
+        {
+          id: 'alt-sec-2',
+          number: 2,
+          title: 'Po pierwszej próbie',
+          subtitle: 'Alternatywne zakończenia frazy na końcu sekcji',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'alt-s2-e1',
+              code: 'Ćwiczenie 2.1',
+              number: 1,
+              title: 'Dwa zakończenia: „powerful beat!”',
+              badge: 'focus',
+              badgeLabel: 'Szczegół',
+              type: 'variant-compare',
+              tempo: 60,
+              countInMeasures: 2,
+              variants: [
+                {
+                  id: 'alt-beat-v1',
+                  badge: 'Wariant 1',
+                  title: 'Sekcje C i D — przejście dalej („And the”)',
+                  captionHtml: 'powerful beat! And the…',
+                  tempo: 60,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.00, step: 'E', alter: 0, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.14 },
+                    { beat: 2.25, step: 'E', alter: 0, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.22 },
+                    { beat: 2.50, step: 'E', alter: 0, octave: 4, durationBeats: 0.50, text: '', gainScale: 0.32 },
+                    { beat: 3.00, step: 'E', alter: 0, octave: 4, durationBeats: 0.50, text: 'life', gainScale: 0.45 },
+                    { beat: 3.50, step: 'D', alter: 0, octave: 4, durationBeats: 0.25, text: 'is', gainScale: 0.56 },
+                    { beat: 3.75, step: 'E', alter: 0, octave: 4, durationBeats: 0.25, text: 'a', gainScale: 0.68 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: -4,
+                    pxPerBeat: 152,
+                    notes: [
+                      { step: 'E', alter: 0, octave: 4, accidental: 'natural', duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'pow', syllabic: 'begin' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'end' }, lyric: { text: 'er', syllabic: 'middle' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, lyric: { text: 'ful', syllabic: 'end' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, lyric: { text: 'beat!', syllabic: 'single' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'begin' }, lyric: { text: 'And', syllabic: 'single' } },
+                      { step: 'G', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'the', syllabic: 'single' } }
+                    ]
+                  }
+                },
+                {
+                  id: 'alt-beat-v2',
+                  badge: 'Wariant 2',
+                  title: 'Sekcja E — finałowe glissando w górę',
+                  captionHtml: 'powerful bea<strong>aat!</strong>',
+                  tempo: 60,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.00, step: 'E', alter: 0, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.14 },
+                    { beat: 2.25, step: 'E', alter: 0, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.22 },
+                    { beat: 2.50, step: 'E', alter: 0, octave: 4, durationBeats: 0.50, text: '', gainScale: 0.32 },
+                    { beat: 3.00, step: 'E', alter: 0, octave: 4, durationBeats: 0.50, text: 'life', gainScale: 0.45 },
+                    { beat: 3.50, step: 'D', alter: 0, octave: 4, durationBeats: 0.25, text: 'is', gainScale: 0.56 },
+                    { beat: 3.75, step: 'E', alter: 0, octave: 4, durationBeats: 0.25, text: 'a', gainScale: 0.68 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: -4,
+                    pxPerBeat: 152,
+                    notes: [
+                      { step: 'E', alter: 0, octave: 4, accidental: 'natural', duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'pow', syllabic: 'begin' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'end' }, lyric: { text: 'er', syllabic: 'middle' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, lyric: { text: 'ful', syllabic: 'end' } },
+                      { step: 'F', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, slurs: ['start'], lyric: { text: 'bea', syllabic: 'begin' } },
+                      { step: 'G', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, slurs: ['stop'], gainScale: 1.75, accentText: true, lyric: { text: 'aat!', syllabic: 'end' } }
+                    ]
+                  }
+                }
+              ],
+              instruction: 'Porównaj dwa zakończenia altu na „powerful beat!” (60 BPM z narastającym wstępem „…life is a”). W drugim wariancie (Sekcja E) śpiewasz finałowe glissando w górę: „beaaat!”.'
+            },
+            {
+              id: 'alt-s2-e2',
+              code: 'Ćwiczenie 2.2',
+              number: 2,
+              title: 'Szybciej z innymi głosami',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Alt + cichy Sopran i Bas',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_BAS_SCORE,
+              partId: 'P2',
+              trimLeadingRests: false,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              audioTracksByTempo: buildTempoTracks((bpm) => [
+                {
+                  url: `./assets/audio/alt_bpm${bpm}.m4a`,
+                  gain: 1.05,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                },
+                {
+                  url: `./assets/audio/sop_bpm${bpm}.m4a`,
+                  gain: 0.18,
+                  startBeatOffset: 18,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                },
+                {
+                  url: `./assets/audio/bas_bpm${bpm}.m4a`,
+                  gain: 0.24,
+                  startBeatOffset: 34,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                }
+              ]),
+              instruction: 'Zaśpiewaj cały fragment szybciej z innymi głosami w tle. Domyślne tempo to 70 BPM — możesz je zwiększyć aż do 100 BPM.'
             }
           ]
         }
@@ -150,7 +291,7 @@
           number: 1,
           title: 'Pierwsza próba',
           subtitle: 'Sekcje D i E: 2 razy "To feel the rhythm of life..."',
-          hasMoreComing: true,
+          hasMoreComing: false,
           stations: [
             {
               id: 'sop-s1-e1',
@@ -196,32 +337,293 @@
               id: 'sop-s1-e3',
               code: 'Ćwiczenie 1.3',
               number: 3,
-              title: 'Śpiewanie z drugim głosem',
+              title: 'Śpiewanie z innymi głosami',
               badge: 'turtle',
               badgeLabel: 'Wolno',
-              mixBadge: 'Sopran + cichy Alt',
+              mixBadge: 'Sopran + cichy Alt i Bas',
               type: 'audio-score',
-              scoreUrl: ALT_SOP_SCORE,
+              scoreUrl: ALT_SOP_BAS_SCORE,
               partId: 'P1',
               trimLeadingRests: true,
               audioTracks: [
                 {
                   url: SOP_AUDIO_40,
-                  gain: 0.95,
+                  gain: 1.15,
                   startBeatOffset: 0,
                   bufferOffsetBeats: 0
                 },
                 {
                   url: ALT_AUDIO_40,
-                  gain: 0.25,
-                  startBeatOffset: 0,
-                  bufferOffsetBeats: 18 // Aligns Alto M10 (27.0s) directly with Soprano M10 (Section D)
+                  gain: 0.10,
+                  startBeatOffset: -4, // Starts during the 2 count-in bars (M8..M9) and fades in smoothly!
+                  bufferOffsetBeats: 14, // M8 beat 0 -> reaches M10 beat 0 right at Section D
+                  fadeInBeats: 4
+                },
+                {
+                  url: BAS_AUDIO_40,
+                  gain: 0.20,
+                  startBeatOffset: 16, // Basso enters cleanly at Measure 18 (Section E)
+                  bufferOffsetBeats: 0
                 }
               ],
               tempo: 40,
               tempoOptions: [40],
               countInMeasures: 2,
-              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj sopran; w tle usłyszysz ciszej alt.'
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj sopran; w tle usłyszysz alt, a w sekcji E również bas.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-2',
+          number: 2,
+          title: 'Po pierwszej próbie',
+          subtitle: 'Szczegóły trudniejszych fraz i alternatywne zakończenia',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'sop-s2-e1',
+              code: 'Ćwiczenie 2.1',
+              number: 1,
+              title: 'Szczegół: „To feel the tingle in your fingers!”',
+              badge: 'focus',
+              badgeLabel: 'Szczegół',
+              type: 'focus-drill',
+              countInMeasures: 2,
+              referenceText: null,
+              subparts: [
+                { mode: 'step', label: 'Kroki' },
+                { mode: 'play', bpm: 60, label: '60 BPM' },
+                { mode: 'play', bpm: 80, label: '80 BPM' }
+              ],
+              tempo: 60,
+              tempoOptions: [60],
+              focusScore: {
+                divisions: 4,
+                beatsPerMeasure: 2,
+                beatType: 4,
+                keyFifths: -4,
+                pxPerBeat: 118,
+                measures: [
+                  {
+                    number: 1,
+                    notes: [
+                      { isRest: true, duration: 2, type: 'eighth' },
+                      { step: 'A', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: {}, lyric: { text: 'To', syllabic: 'single' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, lyric: { text: 'feel', syllabic: 'single' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, lyric: { text: 'the', syllabic: 'single' } }
+                    ]
+                  },
+                  {
+                    number: 2,
+                    notes: [
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'tin', syllabic: 'begin' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'gle', syllabic: 'end' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'in', syllabic: 'single' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'your', syllabic: 'single' } },
+                      { step: 'B', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, lyric: { text: 'fin', syllabic: 'begin' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, lyric: { text: 'gers!', syllabic: 'end' } }
+                    ]
+                  }
+                ]
+              },
+              instruction: 'Zaśpiewaj całą frazę ze słowami „To feel the tingle in your fingers!”: najpierw dotykaj ekranu nuta po nucie, a potem zaśpiewaj w tempie 60 i 80 BPM.'
+            },
+            {
+              id: 'sop-s2-e2',
+              code: 'Ćwiczenie 2.2',
+              number: 2,
+              title: 'Dwa zakończenia: „tingle in your feet”',
+              badge: 'focus',
+              badgeLabel: 'Szczegół',
+              type: 'variant-compare',
+              tempo: 60,
+              countInMeasures: 2,
+              variants: [
+                {
+                  id: 'feet-v1',
+                  badge: 'Wariant 1',
+                  title: 'Sekcja D — krótkie „feet”',
+                  captionHtml: 'tingle in your feet',
+                  tempo: 60,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.5, step: 'G', alter: 0, octave: 4, durationBeats: 0.5, text: 'To', gainScale: 0.16 },
+                    { beat: 3.0, step: 'G', alter: 0, octave: 4, durationBeats: 0.5, text: 'feel', gainScale: 0.36 },
+                    { beat: 3.5, step: 'G', alter: 0, octave: 4, durationBeats: 0.5, text: 'the', gainScale: 0.62 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: -4,
+                    pxPerBeat: 146,
+                    notes: [
+                      { step: 'G', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'tin', syllabic: 'begin' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'gle', syllabic: 'end' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'in', syllabic: 'single' } },
+                      { step: 'G', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'your', syllabic: 'single' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: {}, lyric: { text: 'feet', syllabic: 'single' } },
+                      { isRest: true, duration: 2, type: 'eighth' }
+                    ]
+                  }
+                },
+                {
+                  id: 'feet-v2',
+                  badge: 'Wariant 2',
+                  title: 'Sekcja E — glissando w górę',
+                  captionHtml: 'tingle in your fee<strong>eet!</strong>',
+                  tempo: 60,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.5, step: 'G', alter: 0, octave: 4, durationBeats: 0.5, text: 'To', gainScale: 0.16 },
+                    { beat: 3.0, step: 'G', alter: 0, octave: 4, durationBeats: 0.5, text: 'feel', gainScale: 0.36 },
+                    { beat: 3.5, step: 'G', alter: 0, octave: 4, durationBeats: 0.5, text: 'the', gainScale: 0.62 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: -4,
+                    pxPerBeat: 146,
+                    notes: [
+                      { step: 'G', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'tin', syllabic: 'begin' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'gle', syllabic: 'end' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'in', syllabic: 'single' } },
+                      { step: 'G', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'your', syllabic: 'single' } },
+                      { step: 'A', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, slurs: ['start'], lyric: { text: 'fee', syllabic: 'begin' } },
+                      { step: 'B', alter: -1, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, slurs: ['stop'], gainScale: 1.75, accentText: true, lyric: { text: 'eet!', syllabic: 'end' } }
+                    ]
+                  }
+                }
+              ],
+              instruction: 'Porównaj dwa zakończenia frazy „tingle in your feet” (60 BPM z narastającym wstępem „To feel the”). Zwróć uwagę na mocniejszy górny dźwięk w drugim wariancie: „feeeet!”.'
+            },
+            {
+              id: 'sop-s2-e3',
+              code: 'Ćwiczenie 2.3',
+              number: 3,
+              title: 'Szybciej z innymi głosami',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran + cichy Alt i Bas',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_BAS_SCORE,
+              partId: 'P1',
+              trimLeadingRests: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              audioTracksByTempo: buildTempoTracks((bpm) => [
+                {
+                  url: `./assets/audio/sop_bpm${bpm}.m4a`,
+                  gain: 1.15,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                },
+                {
+                  url: `./assets/audio/alt_bpm${bpm}.m4a`,
+                  gain: 0.13,
+                  startBeatOffset: -4,
+                  bufferOffsetBeats: 14,
+                  fadeInBeats: 4,
+                  baseTempo: bpm
+                },
+                {
+                  url: `./assets/audio/bas_bpm${bpm}.m4a`,
+                  gain: 0.20,
+                  startBeatOffset: 16,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                }
+              ]),
+              instruction: 'Zaśpiewaj cały fragment szybciej z altem i basem w tle. Domyślne tempo to 70 BPM — możesz je zwiększyć aż do 100 BPM.'
+            }
+          ]
+        }
+      ]
+    },
+
+    bas: {
+      id: 'bas',
+      name: 'Bas',
+      themeClass: 'theme-bas',
+      description: 'Głęboka, stabilna podstawa chóru',
+      comingSoon: false,
+      sections: [
+        {
+          id: 'bas-sec-1',
+          number: 1,
+          title: 'Pierwsza próba',
+          subtitle: 'Sekcja E: „Go, go, go! Tell them ev’rything you know!”',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'bas-s1-e1',
+              code: 'Ćwiczenie 1.1',
+              number: 1,
+              title: 'Śpiewanie z nagraniem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_BAS_SCORE,
+              partId: 'P4',
+              trimLeadingRests: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              audioTracksByTempo: buildTempoTracks((bpm) => [
+                {
+                  url: `./assets/audio/bas_bpm${bpm}.m4a`,
+                  gain: 1.05,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                }
+              ]),
+              instruction: 'Naciśnij Odtwórz — po 2 pustych taktach śpiewaj partię basu z nagraniem. Możesz zwiększyć tempo z 70 aż do 100 BPM.'
+            },
+            {
+              id: 'bas-s1-e2',
+              code: 'Ćwiczenie 1.2',
+              number: 2,
+              title: 'Śpiewanie z innymi głosami',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Bas + cichy Alt i Sopran',
+              type: 'audio-score',
+              scoreUrl: ALT_SOP_BAS_SCORE,
+              partId: 'P4',
+              trimLeadingRests: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              audioTracksByTempo: buildTempoTracks((bpm) => [
+                {
+                  url: `./assets/audio/bas_bpm${bpm}.m4a`,
+                  gain: 1.15,
+                  startBeatOffset: 0,
+                  bufferOffsetBeats: 0,
+                  baseTempo: bpm
+                },
+                {
+                  url: `./assets/audio/alt_bpm${bpm}.m4a`,
+                  gain: 0.16,
+                  startBeatOffset: -4, // Fades in smoothly over M16..M17 count-in
+                  bufferOffsetBeats: 30, // M16 beat 0 -> lands cleanly on M18 (Section E)
+                  fadeInBeats: 4,
+                  baseTempo: bpm
+                },
+                {
+                  url: `./assets/audio/sop_bpm${bpm}.m4a`,
+                  gain: 0.14,
+                  startBeatOffset: -4, // Fades in smoothly over M16..M17 count-in
+                  bufferOffsetBeats: 12, // M16 is 12 beats after M10 -> lands cleanly on M18
+                  fadeInBeats: 4,
+                  baseTempo: bpm
+                }
+              ]),
+              instruction: 'Po 2 pustych taktach śpiewaj bas — w tle usłyszysz ciszej alt i sopran wchodzące już na odliczaniu. Tempo możesz zmieniać w zakresie 70–100 BPM.'
             }
           ]
         }

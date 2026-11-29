@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT_DIR = Path(__file__).resolve().parent.parent
 OUTPUT_FILE = ROOT_DIR / "asset-manifest.json"
+VERSION_FILE = ROOT_DIR / "js" / "version.js"
 
 # Files and directories included in the offline PWA cache
 INCLUDED_FILES = [
@@ -33,6 +34,7 @@ INCLUDED_DIRS = [
 IGNORED_NAMES = {
     ".DS_Store",
     "Thumbs.db",
+    "version.js",
 }
 
 
@@ -83,8 +85,21 @@ def main() -> None:
         }
         combined_hasher.update(f"{rel_posix}:{digest}\n".encode("utf-8"))
 
+    version = combined_hasher.hexdigest()[:12]
+
+    VERSION_FILE.write_text(
+        f"window.__CHOIR_APP_VERSION__ = {json.dumps(version)};\n",
+        encoding="utf-8",
+    )
+    ver_rel = VERSION_FILE.relative_to(ROOT_DIR).as_posix()
+    files_map[ver_rel] = {
+        "hash": sha256_file(VERSION_FILE),
+        "size": VERSION_FILE.stat().st_size,
+    }
+    files_map = dict(sorted(files_map.items()))
+
     manifest = {
-        "version": combined_hasher.hexdigest()[:12],
+        "version": version,
         "generatedAt": datetime.now(timezone.utc).strftime("%Y-%m-%dT%H:%M:%SZ"),
         "files": files_map,
     }

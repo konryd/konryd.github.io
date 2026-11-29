@@ -45,6 +45,22 @@
 
   const STAR_SVG = `<svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M12 2.4l2.93 5.94 6.56.95-4.75 4.63 1.12 6.53L12 17.36l-5.86 3.09 1.12-6.53-4.75-4.63 6.56-.95L12 2.4z"/></svg>`;
 
+  const FOCUS_SVG = `
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <circle cx="12" cy="12" r="8.5" stroke="currentColor" stroke-width="2.2"/>
+      <circle cx="12" cy="12" r="4.6" stroke="currentColor" stroke-width="2.1"/>
+      <circle cx="12" cy="12" r="1.9" fill="currentColor"/>
+    </svg>
+  `;
+
+  const STEP_ICON_SVG = `
+    <svg viewBox="0 0 24 22" fill="none" aria-hidden="true">
+      <path d="M9 16.5V5.5L17.5 3.5V12" stroke="#0F86C4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
+      <circle cx="6.5" cy="16.5" r="2.7" fill="#1CB0F6" stroke="#0F86C4" stroke-width="1.6"/>
+      <path d="M14.5 16.5H20.5M18 14L20.5 16.5L18 19" stroke="#0F86C4" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+    </svg>
+  `;
+
   const DEFAULT_TEMPO_OPTIONS = [30, 40, 50, 60];
 
   const state = {
@@ -56,6 +72,16 @@
     lastStars: 3,
     currentTempo: 40,
     tempoOptions: DEFAULT_TEMPO_OPTIONS,
+    isFocusDrill: false,
+    isVariantCompare: false,
+    variantControllers: [],
+    focusSubparts: [],
+    focusSubpartIndex: 0,
+    focusPlayCounts: [],
+    focusCountInBeats: 4,
+    focusNotes: [],
+    focusStepIndex: -1,
+    focusPickupNotes: [],
     activeBystanders: [],
     activeScoreRenderer: null,
     activeLyricsController: null,
@@ -80,6 +106,7 @@
     voiceCards: document.querySelectorAll('.voice-card'),
     progressBadgeAlt: document.getElementById('progress-badge-alt'),
     progressBadgeSopran: document.getElementById('progress-badge-sopran'),
+    progressBadgeBas: document.getElementById('progress-badge-bas'),
 
     btnBackVoices: document.getElementById('btn-back-voices'),
     pathVoiceTitle: document.getElementById('path-voice-title'),
@@ -92,6 +119,8 @@
     exerciseSectionLabel: document.getElementById('exercise-section-label'),
     exerciseTopbarTitle: document.getElementById('exercise-topbar-title'),
     exerciseVoiceTag: document.getElementById('exercise-voice-tag'),
+    exerciseStatusBar: document.getElementById('exercise-status-bar'),
+    focusSubparts: document.getElementById('focus-subparts'),
     bpmStepper: document.getElementById('bpm-stepper'),
     btnBpmDown: document.getElementById('btn-bpm-down'),
     btnBpmUp: document.getElementById('btn-bpm-up'),
@@ -99,19 +128,42 @@
     exerciseTempoText: document.getElementById('exercise-tempo-text'),
     exerciseMixPill: document.getElementById('exercise-mix-pill'),
     exerciseRetryPill: document.getElementById('exercise-retry-pill'),
+    scorePanel: document.getElementById('score-panel'),
+    focusCountin: document.getElementById('focus-countin'),
+    focusCountinLabel: document.getElementById('focus-countin-label'),
+    focusPickupCue: document.getElementById('focus-pickup-cue'),
+    focusCountinBeats: document.getElementById('focus-countin-beats'),
+    focusCountinDots: document.querySelectorAll('#focus-countin-beats [data-countin-beat]'),
+    focusStepCounter: document.getElementById('focus-step-counter'),
     scoreViewport: document.getElementById('score-viewport'),
     scoreCanvasHost: document.getElementById('score-canvas-host'),
+    scoreSeekerBar: document.getElementById('score-seeker-bar'),
     scoreSeeker: document.getElementById('score-seeker'),
     seekerTimeCurrent: document.getElementById('seeker-time-current'),
     seekerTimeTotal: document.getElementById('seeker-time-total'),
+    lyricsPanel: document.getElementById('lyrics-panel'),
+    lyricsPanelHeader: document.getElementById('lyrics-panel-header'),
     lyricsPassDots: document.getElementById('lyrics-pass-dots'),
     lyricsPassCounter: document.getElementById('lyrics-pass-counter'),
     lyricsBody: document.getElementById('lyrics-body'),
+    lyricsFocusFooter: document.getElementById('lyrics-focus-footer'),
+    lyricsReference: document.getElementById('lyrics-reference'),
+    lyricsTapCue: document.getElementById('lyrics-tap-cue'),
+    lyricsTapCueText: document.getElementById('lyrics-tap-cue-text'),
+    lyricsReplayHint: document.getElementById('lyrics-replay-hint'),
+    exerciseBody: document.querySelector('#view-exercise .exercise-body'),
+    variantComparePanel: document.getElementById('variant-compare-panel'),
+    playerControlsPrimary: document.getElementById('player-controls-primary'),
     btnScorePlay: document.getElementById('btn-score-play'),
     btnScorePlayLabel: document.getElementById('btn-score-play-label'),
     iconPlay: document.getElementById('icon-play'),
     iconPause: document.getElementById('icon-pause'),
+    iconStepNext: document.getElementById('icon-step-next'),
     btnScoreRestart: document.getElementById('btn-score-restart'),
+    focusNavControls: document.getElementById('focus-nav-controls'),
+    btnFocusRedo: document.getElementById('btn-focus-redo'),
+    btnFocusNext: document.getElementById('btn-focus-next'),
+    btnFocusNextLabel: document.getElementById('btn-focus-next-label'),
     btnFinishExercise: document.getElementById('btn-finish-exercise'),
 
     introModal: document.getElementById('exercise-intro-modal'),
@@ -119,6 +171,7 @@
     introModalTitle: document.getElementById('intro-modal-title'),
     introModalText: document.getElementById('intro-modal-text'),
     btnIntroPlay: document.getElementById('btn-intro-play'),
+    btnIntroPlayLabel: document.getElementById('btn-intro-play-label'),
 
     ratingModal: document.getElementById('rating-modal'),
     btnCloseRatingModal: document.getElementById('btn-close-rating-modal'),
@@ -270,26 +323,24 @@
   }
 
   function updateVoiceBadges() {
-    const altVoice = global.ChoirData.VOICES.alt;
-    const sopranVoice = global.ChoirData.VOICES.sopran;
+    const pairs = [
+      { id: 'alt', el: els.progressBadgeAlt },
+      { id: 'sopran', el: els.progressBadgeSopran },
+      { id: 'bas', el: els.progressBadgeBas }
+    ];
 
-    const altAll = global.ChoirData.getAllStations(altVoice);
-    if (altVoice.comingSoon) {
-      els.progressBadgeAlt.textContent = 'Wkrótce...';
-      els.progressBadgeAlt.classList.add('voice-card__progress--soon');
-    } else {
-      els.progressBadgeAlt.textContent = `${countCompletedForVoice('alt')} / ${altAll.length}`;
-      els.progressBadgeAlt.classList.remove('voice-card__progress--soon');
-    }
-
-    const sopranAll = global.ChoirData.getAllStations(sopranVoice);
-    if (sopranVoice.comingSoon) {
-      els.progressBadgeSopran.textContent = 'Wkrótce...';
-      els.progressBadgeSopran.classList.add('voice-card__progress--soon');
-    } else {
-      els.progressBadgeSopran.textContent = `${countCompletedForVoice('sopran')} / ${sopranAll.length}`;
-      els.progressBadgeSopran.classList.remove('voice-card__progress--soon');
-    }
+    pairs.forEach(({ id, el }) => {
+      const voice = global.ChoirData.VOICES[id];
+      if (!voice || !el) return;
+      const all = global.ChoirData.getAllStations(voice);
+      if (voice.comingSoon) {
+        el.textContent = 'Wkrótce...';
+        el.classList.add('voice-card__progress--soon');
+      } else {
+        el.textContent = `${countCompletedForVoice(id)} / ${all.length}`;
+        el.classList.remove('voice-card__progress--soon');
+      }
+    });
   }
 
   function pickRandomBystanders(count) {
@@ -319,6 +370,15 @@
       state.activePlayer.destroy();
       state.activePlayer = null;
     }
+    if (Array.isArray(state.variantControllers) && state.variantControllers.length) {
+      state.variantControllers.forEach((vc) => {
+        if (vc && vc.player) vc.player.destroy();
+      });
+      state.variantControllers = [];
+    }
+    if (els.variantComparePanel) {
+      els.variantComparePanel.innerHTML = '';
+    }
     state.activeScoreRenderer = null;
     state.activeLyricsController = null;
   }
@@ -338,15 +398,138 @@
   }
 
   function applyVoiceTheme(voiceId) {
-    els.app.classList.remove('theme-alt', 'theme-sopran');
+    els.app.classList.remove('theme-alt', 'theme-sopran', 'theme-bas');
     const voice = global.ChoirData.VOICES[voiceId];
     if (voice && voice.themeClass) {
       els.app.classList.add(voice.themeClass);
     }
   }
 
+  // ==================== HASH DEEP-LINK ROUTING ====================
+  const VOICE_HASH_SLUGS = { alt: 'alt', sopran: 'sop', bas: 'bas' };
+  const VOICE_HASH_ALIASES = { alt: 'alt', sop: 'sopran', sopran: 'sopran', bas: 'bas', basso: 'bas' };
+
+  function buildVoiceHash(voiceId) {
+    const slug = VOICE_HASH_SLUGS[voiceId] || voiceId;
+    return slug ? `#${slug}` : '';
+  }
+
+  function buildStationHash(voiceId, section, station) {
+    const slug = VOICE_HASH_SLUGS[voiceId] || voiceId;
+    if (!slug || !section || !station) return '';
+    return `#${slug}-${section.number}-${station.number}`;
+  }
+
+  function setRouteHash(newHash, replace) {
+    const normalized = newHash || '';
+    if (global.location.hash === normalized) return;
+    try {
+      const base = `${global.location.pathname}${global.location.search}`;
+      const target = normalized ? `${base}${normalized}` : base;
+      if (replace) {
+        global.history.replaceState(null, '', target);
+      } else {
+        global.history.pushState(null, '', target);
+      }
+    } catch (_) {
+      global.location.hash = normalized;
+    }
+  }
+
+  function parseRouteHash(rawHash) {
+    const cleaned = String(rawHash || '').replace(/^#\/?/, '').trim().toLowerCase();
+    if (!cleaned) {
+      return { type: 'voices' };
+    }
+
+    // 1. Direct voice link: #alt, #sop, #sopran
+    if (VOICE_HASH_ALIASES[cleaned]) {
+      return { type: 'voice', voiceId: VOICE_HASH_ALIASES[cleaned] };
+    }
+
+    // 2. Short exercise link: #sop-2-2, #sop-2.2, #sopran-2-2, #alt-1-3, #bas-1-1, #sop-s2-e2
+    const match = cleaned.match(/^(alt|sop|sopran|bas|basso)[-/](?:s)?(\d+)[-.](?:e)?(\d+)$/);
+    if (match) {
+      const voiceId = VOICE_HASH_ALIASES[match[1]];
+      const secNum = parseInt(match[2], 10);
+      const exNum = parseInt(match[3], 10);
+      const voice = global.ChoirData.VOICES[voiceId];
+      if (voice && Array.isArray(voice.sections)) {
+        const section = voice.sections.find((s) => s.number === secNum);
+        const station = section && Array.isArray(section.stations)
+          ? section.stations.find((st) => st.number === exNum)
+          : null;
+        if (section && station) {
+          return {
+            type: 'exercise',
+            voiceId,
+            sectionId: section.id,
+            stationId: station.id
+          };
+        }
+      }
+    }
+
+    // 3. Exact station ID match: #sop-s2-e2, #alt-s1-e1
+    const voiceIds = Object.keys(global.ChoirData.VOICES);
+    for (const voiceId of voiceIds) {
+      const voice = global.ChoirData.VOICES[voiceId];
+      const all = global.ChoirData.getAllStations(voice);
+      const found = all.find((item) => item.station.id.toLowerCase() === cleaned);
+      if (found) {
+        return {
+          type: 'exercise',
+          voiceId,
+          sectionId: found.section.id,
+          stationId: found.station.id
+        };
+      }
+    }
+
+    return { type: 'voices' };
+  }
+
+  function applyRouteFromHash() {
+    const route = parseRouteHash(global.location.hash);
+
+    if (route.type === 'exercise') {
+      if (
+        state.currentView === 'exercise' &&
+        state.voiceId === route.voiceId &&
+        state.stationId === route.stationId
+      ) {
+        return;
+      }
+      state.voiceId = route.voiceId;
+      applyVoiceTheme(route.voiceId);
+      updateStreakUI();
+      startExercise(route.sectionId, route.stationId, { skipHashPush: true });
+      return;
+    }
+
+    if (route.type === 'voice') {
+      if (state.currentView === 'path' && state.voiceId === route.voiceId) {
+        return;
+      }
+      hideIntroModal();
+      hideRatingModal();
+      teardownActivePlayer();
+      openVoicePath(route.voiceId, { skipHashPush: true });
+      return;
+    }
+
+    if (state.currentView !== 'voices') {
+      hideIntroModal();
+      hideRatingModal();
+      teardownActivePlayer();
+      updateVoiceBadges();
+      updateStreakUI();
+      showView('voices');
+    }
+  }
+
   // ==================== SECTIONS & WINDING PATH ====================
-  function openVoicePath(voiceId) {
+  function openVoicePath(voiceId, opts) {
     const voice = global.ChoirData.VOICES[voiceId];
     if (!voice) return;
 
@@ -355,6 +538,10 @@
     state.stationId = null;
     applyVoiceTheme(voiceId);
     updateStreakUI();
+
+    if (!opts || !opts.skipHashPush) {
+      setRouteHash(buildVoiceHash(voiceId), false);
+    }
 
     els.pathVoiceTitle.textContent = voice.name;
 
@@ -451,9 +638,13 @@
 
     let bystanderCursor = 0;
 
-    voice.sections.forEach((section) => {
+    voice.sections.forEach((section, secIdx) => {
       const sectionEl = document.createElement('div');
-      sectionEl.className = 'path-section';
+      const themeIndex = ((secIdx) % 5) + 1;
+      sectionEl.className = `path-section path-section--theme-${themeIndex}`;
+
+      const bannerSticky = document.createElement('div');
+      bannerSticky.className = 'path-banner-sticky';
 
       const banner = document.createElement('div');
       banner.className = 'path-banner';
@@ -462,7 +653,8 @@
         <h2 class="path-banner__title">${section.title}</h2>
         <p class="path-banner__sub">${section.subtitle || ''}</p>
       `;
-      sectionEl.appendChild(banner);
+      bannerSticky.appendChild(banner);
+      sectionEl.appendChild(bannerSticky);
 
       const stage = document.createElement('div');
       stage.className = 'path-stage';
@@ -538,6 +730,20 @@
           turtleBadge.setAttribute('aria-label', 'Wolne tempo');
           turtleBadge.innerHTML = TURTLE_SVG;
           nodeWrap.appendChild(turtleBadge);
+        } else if (station.badge === 'rabbit') {
+          const rabbitBadge = document.createElement('span');
+          rabbitBadge.className = 'station-rabbit-badge';
+          rabbitBadge.title = 'Szybsze tempo';
+          rabbitBadge.setAttribute('aria-label', 'Szybsze tempo');
+          rabbitBadge.innerHTML = RABBIT_SVG;
+          nodeWrap.appendChild(rabbitBadge);
+        } else if (station.badge === 'focus') {
+          const focusBadge = document.createElement('span');
+          focusBadge.className = 'station-focus-badge';
+          focusBadge.title = 'Ćwiczenie szczegółowe';
+          focusBadge.setAttribute('aria-label', 'Ćwiczenie szczegółowe');
+          focusBadge.innerHTML = FOCUS_SVG;
+          nodeWrap.appendChild(focusBadge);
         }
 
         stationWrap.appendChild(nodeWrap);
@@ -753,7 +959,7 @@
           } else {
             const sylEl = document.createElement('span');
             sylEl.className = 'lyrics-syl';
-            sylEl.textContent = syl.text;
+            sylEl.textContent = syl.displayHyphen ? `${syl.text}-` : syl.text;
             wordEl.appendChild(sylEl);
 
             syllableRefs.push({
@@ -856,6 +1062,16 @@
     els.seekerTimeTotal.textContent = formatTimeSec(safeTotal / bps);
   }
 
+  function getSpeedMeta(bpm) {
+    if (bpm >= 70) {
+      return { iconMarkup: RABBIT_SVG, speedMode: 'fast' };
+    }
+    if (bpm <= 40) {
+      return { iconMarkup: TURTLE_SVG, speedMode: 'slow' };
+    }
+    return { iconMarkup: METRONOME_SVG, speedMode: 'medium' };
+  }
+
   function updateBpmUI() {
     const bpm = state.currentTempo;
     const opts = state.tempoOptions;
@@ -863,18 +1079,7 @@
 
     els.exerciseTempoText.textContent = `${bpm} BPM`;
 
-    let iconMarkup;
-    let speedMode;
-    if (bpm >= 70) {
-      iconMarkup = RABBIT_SVG;
-      speedMode = 'fast';
-    } else if (bpm <= 40) {
-      iconMarkup = TURTLE_SVG;
-      speedMode = 'slow';
-    } else {
-      iconMarkup = METRONOME_SVG;
-      speedMode = 'medium';
-    }
+    const { iconMarkup, speedMode } = getSpeedMeta(bpm);
 
     els.bpmSpeedIcon.innerHTML = iconMarkup;
     els.bpmStepper.dataset.speed = speedMode;
@@ -893,23 +1098,368 @@
     }
   }
 
-  function stepTempo(delta) {
+  function isCurrentFocusStepMode() {
+    if (!state.isFocusDrill) return false;
+    const sp = state.focusSubparts[state.focusSubpartIndex];
+    return Boolean(sp && sp.mode === 'step');
+  }
+
+  function renderFocusPickupCue() {
+    if (!els.focusPickupCue) return;
+    els.focusPickupCue.innerHTML = '';
+    if (!state.focusPickupNotes.length) {
+      els.focusPickupCue.hidden = true;
+      return;
+    }
+    state.focusPickupNotes.forEach((pn, idx) => {
+      const span = document.createElement('span');
+      span.className = 'focus-pickup-word';
+      span.dataset.pickupIdx = String(idx);
+      span.textContent = pn.text || '';
+      els.focusPickupCue.appendChild(span);
+    });
+  }
+
+  function updateFocusCountInUI(beat) {
+    if (!els.focusCountin || !els.focusCountinDots) return;
+
+    if (isCurrentFocusStepMode()) {
+      els.focusCountin.classList.remove('is-singing');
+      els.focusCountinLabel.textContent = 'Nuta po nucie';
+      if (els.focusCountinBeats) els.focusCountinBeats.hidden = true;
+      if (els.focusPickupCue) els.focusPickupCue.hidden = true;
+      if (els.focusStepCounter) {
+        els.focusStepCounter.hidden = false;
+        const total = state.focusNotes.length || 6;
+        const cur = state.focusStepIndex >= 0 ? state.focusStepIndex + 1 : 0;
+        els.focusStepCounter.textContent = `Nuta ${cur} / ${total}`;
+      }
+      return;
+    }
+
+    if (els.focusCountinBeats) els.focusCountinBeats.hidden = false;
+    if (els.focusStepCounter) els.focusStepCounter.hidden = true;
+    if (els.focusPickupCue) {
+      els.focusPickupCue.hidden = state.focusPickupNotes.length === 0;
+      const wordEls = els.focusPickupCue.querySelectorAll('.focus-pickup-word');
+      wordEls.forEach((el, idx) => {
+        const pn = state.focusPickupNotes[idx];
+        if (!pn || beat < 0) {
+          el.classList.remove('is-active', 'is-passed');
+          return;
+        }
+        const endBeat = pn.beat + (pn.durationBeats || 0.5);
+        el.classList.toggle('is-active', beat >= pn.beat && beat < endBeat);
+        el.classList.toggle('is-passed', beat >= endBeat);
+      });
+    }
+
+    if (beat < 0) {
+      els.focusCountin.classList.remove('is-singing');
+      els.focusCountinLabel.textContent = 'Odliczanie';
+      els.focusCountinDots.forEach((dot) => {
+        dot.classList.remove('is-active', 'is-passed');
+      });
+      return;
+    }
+
+    if (beat < state.focusCountInBeats) {
+      const activeIdx = Math.floor(beat);
+      els.focusCountin.classList.remove('is-singing');
+      els.focusCountinLabel.textContent = 'Odliczanie';
+      els.focusCountinDots.forEach((dot, idx) => {
+        dot.classList.toggle('is-active', idx === activeIdx);
+        dot.classList.toggle('is-passed', idx < activeIdx);
+      });
+    } else {
+      els.focusCountin.classList.add('is-singing');
+      els.focusCountinLabel.textContent = 'Śpiewaj!';
+      els.focusCountinDots.forEach((dot) => {
+        dot.classList.remove('is-active');
+        dot.classList.add('is-passed');
+      });
+    }
+  }
+
+  function updateFocusReplayHint() {
+    if (!els.lyricsReplayHint) return;
+
+    if (isCurrentFocusStepMode()) {
+      const total = state.focusNotes.length || 6;
+      const nextSp = state.focusSubparts[state.focusSubpartIndex + 1];
+      const nextTarget = nextSp && nextSp.bpm ? `${nextSp.bpm} BPM` : 'kolejnego etapu';
+      if (els.lyricsTapCue) {
+        els.lyricsTapCue.hidden = false;
+        els.lyricsTapCue.classList.toggle('is-subtle', state.focusStepIndex >= 0);
+      }
+      if (state.focusStepIndex < 0) {
+        if (els.lyricsTapCueText) {
+          els.lyricsTapCueText.textContent = 'Dotknij dowolnego miejsca, aby zagrać nutę';
+        }
+        els.lyricsReplayHint.textContent = '';
+        els.lyricsReplayHint.hidden = true;
+      } else if (state.focusStepIndex >= total - 1) {
+        if (els.lyricsTapCueText) {
+          els.lyricsTapCueText.textContent = 'Dotknij ponownie od początku';
+        }
+        els.lyricsReplayHint.textContent = `Koniec frazy — powtórz lub przejdź do ${nextTarget}`;
+        els.lyricsReplayHint.hidden = false;
+      } else {
+        if (els.lyricsTapCueText) {
+          els.lyricsTapCueText.textContent = `Dotknij ekranu · nuta ${state.focusStepIndex + 1} / ${total}`;
+        }
+        els.lyricsReplayHint.textContent = '';
+        els.lyricsReplayHint.hidden = true;
+      }
+      return;
+    }
+
+    if (els.lyricsTapCue) {
+      els.lyricsTapCue.hidden = true;
+    }
+    els.lyricsReplayHint.hidden = false;
+
+    const plays = state.focusPlayCounts[state.focusSubpartIndex] || 0;
+    const isLast = state.focusSubpartIndex >= state.focusSubparts.length - 1;
+    if (plays === 0) {
+      els.lyricsReplayHint.textContent = 'Możesz odtwarzać dowolną liczbę razy';
+    } else if (isLast) {
+      els.lyricsReplayHint.textContent = `Odtworzono ${plays}× — powtórz lub zakończ`;
+    } else {
+      els.lyricsReplayHint.textContent = `Odtworzono ${plays}× — powtórz lub przejdź dalej`;
+    }
+  }
+
+  function spawnTapRipple(clientX, clientY) {
+    if (!els.lyricsPanel) return;
+    const rect = els.lyricsPanel.getBoundingClientRect();
+    const x = typeof clientX === 'number' && clientX >= rect.left && clientX <= rect.right
+      ? clientX - rect.left
+      : rect.width / 2;
+    const y = typeof clientY === 'number' && clientY >= rect.top && clientY <= rect.bottom
+      ? clientY - rect.top
+      : rect.height / 2;
+
+    const ripple = document.createElement('span');
+    ripple.className = 'tap-ripple';
+    ripple.style.left = `${x.toFixed(1)}px`;
+    ripple.style.top = `${y.toFixed(1)}px`;
+    els.lyricsPanel.appendChild(ripple);
+    global.setTimeout(() => ripple.remove(), 480);
+  }
+
+  function stepFocusNote(tapCoords) {
+    if (!isCurrentFocusStepMode() || !state.focusNotes.length) return;
+    const nextIdx = (state.focusStepIndex + 1) % state.focusNotes.length;
+    state.focusStepIndex = nextIdx;
+    const note = state.focusNotes[nextIdx];
+
+    if (tapCoords) {
+      spawnTapRipple(tapCoords.x, tapCoords.y);
+    } else {
+      spawnTapRipple();
+    }
+
+    if (global.ChoirRhythmPlayer && global.ChoirRhythmPlayer.playSingleNote) {
+      const durSec = Math.max(0.38, (note.durationBeats || 0.25) * 0.9);
+      global.ChoirRhythmPlayer.playSingleNote(note.pitch, durSec, 1.0);
+    }
+
+    if (state.activeScoreRenderer) {
+      state.activeScoreRenderer.updateProgress(note.startBeat + 0.001, true, true);
+    }
+    if (state.activeLyricsController) {
+      state.activeLyricsController.updateProgress(note.endBeat - 0.001);
+    }
+    if (nextIdx === state.focusNotes.length - 1) {
+      state.focusPlayCounts[state.focusSubpartIndex] =
+        (state.focusPlayCounts[state.focusSubpartIndex] || 0) + 1;
+    }
+    updateFocusCountInUI(-1);
+    updateFocusReplayHint();
+  }
+
+  function renderFocusSubpartsUI() {
+    if (!els.focusSubparts) return;
+    els.focusSubparts.innerHTML = '';
+    const count = Math.max(1, state.focusSubparts.length);
+    els.focusSubparts.style.gridTemplateColumns = `repeat(${count}, minmax(0, 1fr))`;
+
+    state.focusSubparts.forEach((sp, idx) => {
+      const isStep = sp.mode === 'step';
+      const meta = isStep
+        ? { iconMarkup: STEP_ICON_SVG, speedMode: 'step' }
+        : getSpeedMeta(sp.bpm);
+      const labelText = isStep ? (sp.label || 'Kroki') : `${sp.bpm} BPM`;
+      const isActive = idx === state.focusSubpartIndex;
+      const isDone = idx < state.focusSubpartIndex;
+
+      const btn = document.createElement('button');
+      btn.type = 'button';
+      btn.className = 'focus-subpart-pill';
+      btn.dataset.speed = meta.speedMode;
+      btn.setAttribute('role', 'tab');
+      btn.setAttribute('aria-selected', isActive ? 'true' : 'false');
+      if (isActive) btn.classList.add('is-active');
+      if (isDone) btn.classList.add('is-done');
+      btn.innerHTML = `
+        <span class="focus-subpart-pill__icon" aria-hidden="true">${meta.iconMarkup}</span>
+        <span class="focus-subpart-pill__bpm">${labelText}</span>
+      `;
+      btn.addEventListener('click', () => {
+        if (idx === state.focusSubpartIndex) return;
+        global.ChoirAudio.unlock();
+        global.ChoirAudio.playTap();
+        selectFocusSubpart(idx, false);
+      });
+      els.focusSubparts.appendChild(btn);
+    });
+
+    const isLast = state.focusSubpartIndex >= state.focusSubparts.length - 1;
+    if (isLast) {
+      els.btnFocusNextLabel.textContent = 'Zakończ i oceń';
+    } else {
+      const nextSubpart = state.focusSubparts[state.focusSubpartIndex + 1];
+      const nextLabel = nextSubpart.bpm ? `${nextSubpart.bpm} BPM` : (nextSubpart.label || 'Dalej');
+      els.btnFocusNextLabel.textContent = `Następny (${nextLabel})`;
+    }
+  }
+
+  function selectFocusSubpart(nextIndex, autoPlay) {
+    if (!state.isFocusDrill || !state.focusSubparts.length) return;
+    const clamped = Math.max(0, Math.min(state.focusSubparts.length - 1, nextIndex));
+    state.focusSubpartIndex = clamped;
+    state.focusStepIndex = -1;
+
+    const sp = state.focusSubparts[clamped];
+    if (sp && sp.bpm) {
+      state.currentTempo = sp.bpm;
+    }
+
+    resetCurrentExercisePlayback();
+    if (state.activePlayer && sp && sp.bpm) {
+      state.activePlayer.setTempo(state.currentTempo);
+    }
+    renderFocusSubpartsUI();
+    updatePlayButtonUI(false);
+    updateFocusCountInUI(-1);
+    updateFocusReplayHint();
+
+    if (autoPlay && !isCurrentFocusStepMode() && state.activePlayer) {
+      state.activePlayer.play();
+    }
+  }
+
+  const decodedAudioBufferCache = new Map();
+
+  function fetchAndDecodeAudioBuffer(url) {
+    if (decodedAudioBufferCache.has(url)) {
+      return decodedAudioBufferCache.get(url);
+    }
+    const promise = (async () => {
+      const res = await fetch(url);
+      if (!res.ok) throw new Error(`Błąd ładowania nagrania (${res.status})`);
+      const arrayBuf = await res.arrayBuffer();
+      const ctx = global.ChoirAudio.getContext();
+      if (!ctx) throw new Error('Brak obsługi Web Audio API');
+      return ctx.decodeAudioData(arrayBuf);
+    })();
+    promise.catch(() => {
+      decodedAudioBufferCache.delete(url);
+    });
+    decodedAudioBufferCache.set(url, promise);
+    return promise;
+  }
+
+  function resolveStationTrackConfigs(station, tempo) {
+    if (station.audioTracksByTempo && station.audioTracksByTempo[tempo]) {
+      return station.audioTracksByTempo[tempo];
+    }
+    if (Array.isArray(station.audioTracks) && station.audioTracks.length) {
+      return station.audioTracks;
+    }
+    if (station.audioUrl) {
+      return [{ url: station.audioUrl, gain: 0.95, startBeatOffset: 0, bufferOffsetBeats: 0 }];
+    }
+    return [];
+  }
+
+  function loadDecodedTracks(trackConfigs, fallbackTempo) {
+    return Promise.all(
+      trackConfigs.map(async (tc) => {
+        const buffer = await fetchAndDecodeAudioBuffer(tc.url);
+        return {
+          buffer,
+          gain: tc.gain,
+          startBeatOffset: tc.startBeatOffset || 0,
+          bufferOffsetBeats: tc.bufferOffsetBeats || 0,
+          fadeInBeats: tc.fadeInBeats || 0,
+          baseTempo: tc.baseTempo || fallbackTempo || 40
+        };
+      })
+    );
+  }
+
+  async function stepTempo(delta) {
     const opts = state.tempoOptions;
     const curIdx = opts.indexOf(state.currentTempo);
     const nextIdx = Math.min(opts.length - 1, Math.max(0, curIdx + delta));
     if (nextIdx === curIdx) return;
 
-    state.currentTempo = opts[nextIdx];
+    const nextTempo = opts[nextIdx];
+    state.currentTempo = nextTempo;
+    updateBpmUI();
+
+    const entry = getStationEntry();
+    const station = entry && entry.station;
+    if (state.activePlayer && station && station.audioTracksByTempo && station.audioTracksByTempo[nextTempo]) {
+      try {
+        const decoded = await loadDecodedTracks(station.audioTracksByTempo[nextTempo], nextTempo);
+        if (state.currentTempo !== nextTempo || !state.activePlayer) return;
+        state.activePlayer.setTempo(nextTempo, decoded);
+      } catch (err) {
+        console.error('Nie udało się przełączyć tempa nagrania:', err);
+      }
+      return;
+    }
+
     if (state.activePlayer) {
       state.activePlayer.setTempo(state.currentTempo);
     }
-    updateBpmUI();
   }
 
   // ==================== SINGLE EXERCISE RUNNER ====================
+  function syncFocusStepSurfaceUI() {
+    const isStep = isCurrentFocusStepMode();
+    if (els.playerControlsPrimary) {
+      els.playerControlsPrimary.hidden = state.isVariantCompare || isStep;
+    }
+    if (els.lyricsPanel) {
+      els.lyricsPanel.classList.toggle('lyrics-panel--tap-surface', isStep);
+    }
+    if (els.scorePanel) {
+      els.scorePanel.classList.toggle('score-panel--tap-surface', isStep);
+    }
+  }
+
   function updatePlayButtonUI(isPlaying) {
-    els.iconPlay.hidden = isPlaying;
-    els.iconPause.hidden = !isPlaying;
+    syncFocusStepSurfaceUI();
+    if (isCurrentFocusStepMode()) {
+      els.iconPlay.setAttribute('hidden', '');
+      els.iconPause.setAttribute('hidden', '');
+      if (els.iconStepNext) els.iconStepNext.setAttribute('hidden', '');
+      els.btnScorePlay.classList.remove('is-playing');
+      return;
+    }
+
+    if (els.iconStepNext) els.iconStepNext.setAttribute('hidden', '');
+    if (isPlaying) {
+      els.iconPlay.setAttribute('hidden', '');
+      els.iconPause.removeAttribute('hidden');
+    } else {
+      els.iconPlay.removeAttribute('hidden');
+      els.iconPause.setAttribute('hidden', '');
+    }
     els.btnScorePlayLabel.textContent = isPlaying ? 'Pauza' : 'Odtwórz';
     els.btnScorePlay.classList.toggle('is-playing', isPlaying);
   }
@@ -928,6 +1478,11 @@
     els.introModalCode.hidden = !station.code;
     els.introModalTitle.textContent = station.title;
     els.introModalText.textContent = station.instruction || '';
+    if (els.btnIntroPlayLabel) {
+      els.btnIntroPlayLabel.textContent = (isCurrentFocusStepMode() || state.isVariantCompare)
+        ? 'Zacznij'
+        : 'Odtwórz';
+    }
     els.introModal.hidden = false;
   }
 
@@ -935,7 +1490,187 @@
     els.introModal.hidden = true;
   }
 
-  async function startExercise(sectionId, stationId) {
+  function renderVariantCompareExercise(station) {
+    if (!els.variantComparePanel) return;
+    els.variantComparePanel.innerHTML = '';
+    state.variantControllers = [];
+
+    const variants = Array.isArray(station.variants) ? station.variants : [];
+
+    variants.forEach((variant) => {
+      const tempo = variant.tempo || station.tempo || 60;
+      const countInMeasures = variant.countInMeasures || station.countInMeasures || 2;
+      const pickupNotes = Array.isArray(variant.pickupNotes) ? variant.pickupNotes : [];
+
+      const score = global.ChoirMusicXML.buildFocusPhraseScore(
+        Object.assign({}, variant.focusScore, {
+          countInMeasures,
+          tempo
+        })
+      );
+      const countInBeats = score.countInMeasures * score.beatsPerMeasure;
+
+      const card = document.createElement('div');
+      card.className = 'variant-card';
+      card.dataset.variantId = variant.id;
+
+      const pickupMarkup = pickupNotes
+        .map((pn, idx) => (pn.text
+          ? `<span class="focus-pickup-word" data-pickup-idx="${idx}">${pn.text}</span>`
+          : ''))
+        .join('');
+
+      card.innerHTML = `
+        <div class="variant-card__header">
+          <div class="variant-card__meta">
+            <span class="variant-card__badge">${variant.badge || ''}</span>
+            <span class="variant-card__title">${variant.title || ''}</span>
+          </div>
+          <button type="button" class="variant-play-btn" aria-label="Odtwórz ${variant.badge || ''}">
+            <svg class="variant-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6 4 20 12 6 20 6 4"/>
+            </svg>
+            <svg class="variant-stop-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+              <rect x="6" y="6" width="12" height="12" rx="2"/>
+            </svg>
+            <span class="variant-play-label">Odtwórz</span>
+          </button>
+        </div>
+        <div class="variant-card__countin">
+          <span class="variant-card__tempo">${tempo} BPM</span>
+          <div class="focus-pickup-cue" aria-hidden="true">${pickupMarkup}</div>
+          <div class="focus-countin__beats" aria-hidden="true">
+            <span class="focus-countin__dot" data-countin-beat="0">1</span>
+            <span class="focus-countin__dot" data-countin-beat="1">2</span>
+            <span class="focus-countin__sep">|</span>
+            <span class="focus-countin__dot" data-countin-beat="2">1</span>
+            <span class="focus-countin__dot" data-countin-beat="3">2</span>
+          </div>
+        </div>
+        <div class="variant-card__staff"></div>
+        <p class="variant-card__caption">${variant.captionHtml || ''}</p>
+      `;
+
+      const playBtn = card.querySelector('.variant-play-btn');
+      const playIcon = card.querySelector('.variant-play-icon');
+      const stopIcon = card.querySelector('.variant-stop-icon');
+      const playLabel = card.querySelector('.variant-play-label');
+      const countinRow = card.querySelector('.variant-card__countin');
+      const tempoLabel = card.querySelector('.variant-card__tempo');
+      const pickupWordEls = card.querySelectorAll('.focus-pickup-word');
+      const dotEls = card.querySelectorAll('[data-countin-beat]');
+      const staffHost = card.querySelector('.variant-card__staff');
+
+      const renderer = global.ChoirScoreRenderer.renderScore(staffHost, score, {
+        fitWidth: true,
+        hideCountInBars: true,
+        pxPerBeat: (variant.focusScore && variant.focusScore.pxPerBeat) || 120
+      });
+
+      function setButtonPlaying(isPlaying) {
+        if (isPlaying) {
+          playIcon.setAttribute('hidden', '');
+          stopIcon.removeAttribute('hidden');
+        } else {
+          playIcon.removeAttribute('hidden');
+          stopIcon.setAttribute('hidden', '');
+        }
+        playLabel.textContent = isPlaying ? 'Stop' : 'Odtwórz';
+        playBtn.classList.toggle('is-playing', isPlaying);
+        card.classList.toggle('is-playing', isPlaying);
+      }
+
+      function updateVariantCountIn(beat) {
+        pickupWordEls.forEach((el) => {
+          const idx = parseInt(el.dataset.pickupIdx, 10);
+          const pn = pickupNotes[idx];
+          if (!pn || beat < 0) {
+            el.classList.remove('is-active', 'is-passed');
+            return;
+          }
+          const endBeat = pn.beat + (pn.durationBeats || 0.5);
+          el.classList.toggle('is-active', beat >= pn.beat && beat < endBeat);
+          el.classList.toggle('is-passed', beat >= endBeat);
+        });
+
+        if (beat < 0) {
+          countinRow.classList.remove('is-singing');
+          tempoLabel.textContent = `${tempo} BPM`;
+          dotEls.forEach((dot) => dot.classList.remove('is-active', 'is-passed'));
+          return;
+        }
+
+        if (beat < countInBeats) {
+          const activeIdx = Math.floor(beat);
+          countinRow.classList.remove('is-singing');
+          tempoLabel.textContent = `${tempo} BPM`;
+          dotEls.forEach((dot, idx) => {
+            dot.classList.toggle('is-active', idx === activeIdx);
+            dot.classList.toggle('is-passed', idx < activeIdx);
+          });
+        } else {
+          countinRow.classList.add('is-singing');
+          tempoLabel.textContent = 'Śpiewaj!';
+          dotEls.forEach((dot) => {
+            dot.classList.remove('is-active');
+            dot.classList.add('is-passed');
+          });
+        }
+      }
+
+      const player = global.ChoirRhythmPlayer.createPlayer({
+        score,
+        tempo,
+        baseTempo: tempo,
+        audioTracks: [],
+        pickupNotes,
+        playPitchedNotes: true,
+        playRhythmHits: false,
+        onProgress: (beat, _phase, isSeek) => {
+          renderer.updateProgress(beat, true, Boolean(isSeek));
+          updateVariantCountIn(beat);
+        },
+        onStateChange: (isPlaying) => {
+          setButtonPlaying(isPlaying);
+        },
+        onComplete: () => {
+          setButtonPlaying(false);
+        }
+      });
+
+      const controller = {
+        id: variant.id,
+        player,
+        renderer,
+        reset: () => {
+          player.stop();
+          renderer.resetVisuals();
+          updateVariantCountIn(-1);
+          setButtonPlaying(false);
+        }
+      };
+
+      playBtn.addEventListener('click', () => {
+        global.ChoirAudio.unlock();
+        if (player.isPlaying()) {
+          controller.reset();
+          return;
+        }
+        state.variantControllers.forEach((other) => {
+          if (other !== controller) {
+            other.reset();
+          }
+        });
+        controller.reset();
+        player.play();
+      });
+
+      state.variantControllers.push(controller);
+      els.variantComparePanel.appendChild(card);
+    });
+  }
+
+  async function startExercise(sectionId, stationId, opts) {
     const voice = getVoice();
     if (!voice) return;
 
@@ -947,14 +1682,46 @@
     if (!entry) return;
     const { section, station } = entry;
 
+    if (!opts || !opts.skipHashPush) {
+      setRouteHash(buildStationHash(state.voiceId, section, station), false);
+    }
+
     teardownActivePlayer();
     hideRatingModal();
 
-    state.tempoOptions = Array.isArray(station.tempoOptions) && station.tempoOptions.length
-      ? station.tempoOptions
-      : DEFAULT_TEMPO_OPTIONS;
-    state.currentTempo = station.tempo || 40;
-    updateBpmUI();
+    state.isFocusDrill = station.type === 'focus-drill';
+    state.isVariantCompare = station.type === 'variant-compare';
+    state.focusSubparts = state.isFocusDrill && Array.isArray(station.subparts)
+      ? station.subparts
+      : [];
+    state.focusSubpartIndex = 0;
+    state.focusPlayCounts = state.focusSubparts.map(() => 0);
+    state.focusNotes = [];
+    state.focusStepIndex = -1;
+    state.focusPickupNotes = state.isFocusDrill && station.pickupCue && Array.isArray(station.pickupCue.notes)
+      ? station.pickupCue.notes
+      : [];
+
+    els.exerciseStatusBar.hidden = state.isFocusDrill || state.isVariantCompare;
+    els.focusSubparts.hidden = !state.isFocusDrill;
+    els.scorePanel.hidden = state.isVariantCompare;
+    els.lyricsPanel.hidden = state.isVariantCompare;
+    els.variantComparePanel.hidden = !state.isVariantCompare;
+    els.playerControlsPrimary.hidden = state.isVariantCompare;
+    els.focusCountin.hidden = !state.isFocusDrill;
+    els.scoreSeekerBar.hidden = state.isFocusDrill || state.isVariantCompare;
+    els.lyricsPanelHeader.hidden = state.isFocusDrill || state.isVariantCompare;
+    els.lyricsFocusFooter.hidden = !state.isFocusDrill;
+    els.btnScoreRestart.hidden = state.isFocusDrill || state.isVariantCompare;
+    els.playerControlsPrimary.classList.toggle('player-controls__primary--single', state.isFocusDrill);
+    els.focusNavControls.hidden = !state.isFocusDrill;
+    els.btnFinishExercise.hidden = state.isFocusDrill;
+
+    els.scorePanel.classList.toggle('score-panel--fit', state.isFocusDrill);
+    els.scoreViewport.classList.toggle('score-viewport--fit', state.isFocusDrill);
+    els.scoreCanvasHost.classList.toggle('score-canvas-host--fit', state.isFocusDrill);
+    els.lyricsPanel.classList.toggle('lyrics-panel--focus', state.isFocusDrill);
+    els.lyricsBody.classList.toggle('lyrics-body--focus', state.isFocusDrill);
 
     els.exerciseSectionLabel.textContent = station.code
       ? `${station.code} · ${section.title}`
@@ -962,23 +1729,49 @@
     els.exerciseTopbarTitle.textContent = station.title;
     els.exerciseVoiceTag.textContent = voice.name;
 
-    if (station.mixBadge) {
+    if (state.isVariantCompare) {
+      els.exerciseMixPill.hidden = true;
+      updateRetryBadge();
+      renderVariantCompareExercise(station);
+      els.btnIntroPlay.disabled = false;
+      showView('exercise');
+      showIntroModal(station);
+      return;
+    }
+
+    if (state.isFocusDrill) {
+      const bpmSubparts = state.focusSubparts.filter((sp) => typeof sp.bpm === 'number');
+      state.tempoOptions = bpmSubparts.map((sp) => sp.bpm);
+      state.currentTempo = bpmSubparts[0] ? bpmSubparts[0].bpm : (station.tempo || 40);
+      els.lyricsReference.textContent = station.referenceText ? `„${station.referenceText}”` : '';
+      els.lyricsReference.hidden = !station.referenceText;
+      renderFocusPickupCue();
+      renderFocusSubpartsUI();
+      updateFocusReplayHint();
+      updateFocusCountInUI(-1);
+    } else {
+      state.tempoOptions = Array.isArray(station.tempoOptions) && station.tempoOptions.length
+        ? station.tempoOptions
+        : DEFAULT_TEMPO_OPTIONS;
+      state.currentTempo = station.tempo || 40;
+      updateBpmUI();
+    }
+
+    if (station.mixBadge && !state.isFocusDrill) {
       els.exerciseMixPill.textContent = station.mixBadge;
       els.exerciseMixPill.hidden = false;
     } else {
       els.exerciseMixPill.hidden = true;
     }
 
-    const trackConfigs = Array.isArray(station.audioTracks) && station.audioTracks.length
-      ? station.audioTracks
-      : (station.audioUrl
-          ? [{ url: station.audioUrl, gain: 0.95, startBeatOffset: 0, bufferOffsetBeats: 0 }]
-          : []);
+    const trackConfigs = resolveStationTrackConfigs(station, state.currentTempo);
 
     updateRetryBadge();
     updatePlayButtonUI(false);
     els.btnScorePlay.disabled = true;
     els.btnIntroPlay.disabled = true;
+    els.btnFocusRedo.disabled = true;
+    els.btnFocusNext.disabled = true;
     els.scoreSeeker.disabled = true;
     els.scoreSeeker.value = '0';
     els.scoreSeeker.style.setProperty('--seek-pct', '0%');
@@ -992,37 +1785,64 @@
     els.scoreViewport.scrollLeft = 0;
 
     try {
-      const scorePromise = global.ChoirMusicXML.loadScore(
-        station.scoreUrl,
-        station.countInMeasures || 2,
-        {
-          partId: station.partId || null,
-          trimLeadingRests: Boolean(station.trimLeadingRests)
-        }
-      );
+      const scorePromise = state.isFocusDrill
+        ? Promise.resolve(
+            global.ChoirMusicXML.buildFocusPhraseScore(
+              Object.assign({}, station.focusScore, {
+                countInMeasures: station.countInMeasures || 2,
+                tempo: state.currentTempo
+              })
+            )
+          )
+        : global.ChoirMusicXML.loadScore(
+            station.scoreUrl,
+            station.countInMeasures || 2,
+            {
+              partId: station.partId || null,
+              trimLeadingRests: Boolean(station.trimLeadingRests)
+            }
+          );
 
-      const tracksPromise = Promise.all(
-        trackConfigs.map(async (tc) => {
-          const res = await fetch(tc.url);
-          if (!res.ok) throw new Error(`Błąd ładowania nagrania (${res.status})`);
-          const arrayBuf = await res.arrayBuffer();
-          const ctx = global.ChoirAudio.getContext();
-          if (!ctx) throw new Error('Brak obsługi Web Audio API');
-          const buffer = await ctx.decodeAudioData(arrayBuf);
-          return {
-            buffer,
-            gain: tc.gain,
-            startBeatOffset: tc.startBeatOffset || 0,
-            bufferOffsetBeats: tc.bufferOffsetBeats || 0,
-            baseTempo: tc.baseTempo || station.tempo || 40
-          };
-        })
-      );
+      const tracksPromise = loadDecodedTracks(trackConfigs, state.currentTempo);
 
       const [score, decodedTracks] = await Promise.all([scorePromise, tracksPromise]);
       if (state.currentView !== 'exercise' || state.stationId !== station.id) return;
 
-      const renderer = global.ChoirScoreRenderer.renderScore(els.scoreCanvasHost, score);
+      // Quietly pre-warm other tempo buffers in the background so BPM stepping is instant
+      if (station.audioTracksByTempo) {
+        Object.keys(station.audioTracksByTempo).forEach((bpmKey) => {
+          const bpmNum = parseInt(bpmKey, 10);
+          if (bpmNum !== state.currentTempo) {
+            loadDecodedTracks(station.audioTracksByTempo[bpmKey], bpmNum).catch(() => {});
+          }
+        });
+      }
+
+      state.focusCountInBeats = score.countInMeasures * score.beatsPerMeasure;
+      if (state.isFocusDrill) {
+        const musicNotes = [];
+        score.measures.forEach((m) => {
+          if (m.isCountIn) return;
+          m.notes.forEach((n) => {
+            if (!n.isRest) musicNotes.push(n);
+          });
+        });
+        state.focusNotes = musicNotes;
+        updateFocusCountInUI(-1);
+        updateFocusReplayHint();
+      }
+
+      const renderer = global.ChoirScoreRenderer.renderScore(
+        els.scoreCanvasHost,
+        score,
+        state.isFocusDrill
+          ? {
+              fitWidth: true,
+              hideCountInBars: true,
+              pxPerBeat: (station.focusScore && station.focusScore.pxPerBeat) || 120
+            }
+          : undefined
+      );
       state.activeScoreRenderer = renderer;
 
       const lyricsController = createLyricsController(score.lyricsModel);
@@ -1033,27 +1853,43 @@
         tempo: state.currentTempo,
         baseTempo: station.tempo || 40,
         audioTracks: decodedTracks,
-        playRhythmHits: decodedTracks.length === 0,
+        pickupNotes: state.isFocusDrill ? state.focusPickupNotes : [],
+        playPitchedNotes: state.isFocusDrill,
+        playRhythmHits: !state.isFocusDrill && decodedTracks.length === 0,
         onProgress: (beat, _phase, isSeek) => {
           renderer.updateProgress(beat, true, Boolean(isSeek));
           lyricsController.updateProgress(beat);
-          updateSeekerUI(beat, score.totalBeats, state.currentTempo);
+          if (state.isFocusDrill) {
+            updateFocusCountInUI(beat);
+          } else {
+            updateSeekerUI(beat, score.totalBeats, state.currentTempo);
+          }
         },
         onStateChange: (isPlaying) => {
           updatePlayButtonUI(isPlaying);
         },
         onComplete: () => {
           updatePlayButtonUI(false);
-          updateSeekerUI(score.totalBeats, score.totalBeats, state.currentTempo);
-          showRatingModal();
+          if (state.isFocusDrill) {
+            state.focusPlayCounts[state.focusSubpartIndex] =
+              (state.focusPlayCounts[state.focusSubpartIndex] || 0) + 1;
+            updateFocusReplayHint();
+          } else {
+            updateSeekerUI(score.totalBeats, score.totalBeats, state.currentTempo);
+            showRatingModal();
+          }
         }
       });
 
       state.activePlayer = player;
       els.btnScorePlay.disabled = false;
       els.btnIntroPlay.disabled = false;
+      els.btnFocusRedo.disabled = false;
+      els.btnFocusNext.disabled = false;
       els.scoreSeeker.disabled = false;
-      updateSeekerUI(0, score.totalBeats, state.currentTempo);
+      if (!state.isFocusDrill) {
+        updateSeekerUI(0, score.totalBeats, state.currentTempo);
+      }
     } catch (err) {
       console.error(err);
       hideIntroModal();
@@ -1064,13 +1900,18 @@
   function resetCurrentExercisePlayback() {
     if (state.activePlayer) {
       state.activePlayer.stop();
-      updateSeekerUI(0, state.activePlayer.getTotalBeats(), state.currentTempo);
+      if (!state.isFocusDrill) {
+        updateSeekerUI(0, state.activePlayer.getTotalBeats(), state.currentTempo);
+      }
     }
     if (state.activeScoreRenderer) {
       state.activeScoreRenderer.resetVisuals();
     }
     if (state.activeLyricsController) {
       state.activeLyricsController.reset();
+    }
+    if (state.isFocusDrill) {
+      updateFocusCountInUI(-1);
     }
     updatePlayButtonUI(false);
   }
@@ -1092,7 +1933,13 @@
       state.retryCount += 1;
       global.ChoirAudio.playRetry();
       updateRetryBadge();
-      resetCurrentExercisePlayback();
+      if (state.isVariantCompare) {
+        state.variantControllers.forEach((vc) => vc.reset());
+      } else if (state.isFocusDrill) {
+        selectFocusSubpart(0, false);
+      } else {
+        resetCurrentExercisePlayback();
+      }
       return;
     }
 
@@ -1158,6 +2005,7 @@
     global.ChoirAudio.playTap();
     updateVoiceBadges();
     updateStreakUI();
+    setRouteHash('', false);
     showView('voices');
   });
 
@@ -1169,6 +2017,7 @@
     if (state.voiceId) {
       openVoicePath(state.voiceId);
     } else {
+      setRouteHash('', false);
       showView('voices');
     }
   });
@@ -1196,13 +2045,40 @@
   els.btnIntroPlay.addEventListener('click', () => {
     global.ChoirAudio.unlock();
     hideIntroModal();
+    if (isCurrentFocusStepMode() || state.isVariantCompare) {
+      return;
+    }
     if (state.activePlayer) {
       state.activePlayer.play();
     }
   });
 
+  if (els.exerciseBody) {
+    els.exerciseBody.addEventListener('click', (e) => {
+      if (state.currentView !== 'exercise' || !isCurrentFocusStepMode()) return;
+      if (!els.introModal.hidden || !els.ratingModal.hidden) return;
+      if (e.target.closest('button, input, a, .focus-subparts, .player-controls')) return;
+      global.ChoirAudio.unlock();
+      stepFocusNote({ x: e.clientX, y: e.clientY });
+    });
+  }
+
+  document.addEventListener('keydown', (e) => {
+    if (state.currentView !== 'exercise' || !isCurrentFocusStepMode()) return;
+    if (!els.introModal.hidden || !els.ratingModal.hidden) return;
+    if (e.code === 'Space' || e.code === 'ArrowRight') {
+      e.preventDefault();
+      global.ChoirAudio.unlock();
+      stepFocusNote();
+    }
+  });
+
   els.btnScorePlay.addEventListener('click', () => {
     global.ChoirAudio.unlock();
+    if (isCurrentFocusStepMode()) {
+      stepFocusNote();
+      return;
+    }
     if (!state.activePlayer) return;
     state.activePlayer.toggle();
   });
@@ -1213,12 +2089,40 @@
     resetCurrentExercisePlayback();
   });
 
+  els.btnFocusRedo.addEventListener('click', () => {
+    global.ChoirAudio.unlock();
+    if (isCurrentFocusStepMode()) {
+      state.focusStepIndex = -1;
+      resetCurrentExercisePlayback();
+      stepFocusNote();
+      return;
+    }
+    if (!state.activePlayer) return;
+    resetCurrentExercisePlayback();
+    state.activePlayer.play();
+  });
+
+  els.btnFocusNext.addEventListener('click', () => {
+    global.ChoirAudio.unlock();
+    global.ChoirAudio.playTap();
+    if (!state.isFocusDrill) return;
+    if (state.focusSubpartIndex < state.focusSubparts.length - 1) {
+      selectFocusSubpart(state.focusSubpartIndex + 1, false);
+    } else {
+      if (state.activePlayer && state.activePlayer.isPlaying()) {
+        state.activePlayer.pause();
+      }
+      showRatingModal();
+    }
+  });
+
   els.btnFinishExercise.addEventListener('click', () => {
     global.ChoirAudio.unlock();
     global.ChoirAudio.playTap();
     if (state.activePlayer && state.activePlayer.isPlaying()) {
       state.activePlayer.pause();
     }
+    state.variantControllers.forEach((vc) => vc.reset());
     showRatingModal();
   });
 
@@ -1266,6 +2170,12 @@
     }
   });
 
+  global.addEventListener('hashchange', applyRouteFromHash);
+  global.addEventListener('popstate', applyRouteFromHash);
+
   updateVoiceBadges();
   updateStreakUI();
+  if (global.location.hash) {
+    applyRouteFromHash();
+  }
 })(window);

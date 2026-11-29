@@ -877,7 +877,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="20" width="224.84">
+    <measure number="20" width="226.74">
       <print new-system="yes">
         <system-layout>
           <system-margins>
@@ -893,7 +893,7 @@
         <voice>1</voice>
         <type>eighth</type>
         </note>
-      <note default-x="133" default-y="-20">
+      <note default-x="134.9" default-y="-20">
         <pitch>
           <step>B</step>
           <alter>-1</alter>
@@ -908,7 +908,7 @@
           <text>To</text>
           </lyric>
         </note>
-      <note default-x="162.2" default-y="-20">
+      <note default-x="164.11" default-y="-20">
         <pitch>
           <step>B</step>
           <alter>-1</alter>
@@ -924,7 +924,7 @@
           <text>feel</text>
           </lyric>
         </note>
-      <note default-x="195.03" default-y="-20">
+      <note default-x="196.94" default-y="-20">
         <pitch>
           <step>B</step>
           <alter>-1</alter>
@@ -941,7 +941,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="21" width="146.35">
+    <measure number="21" width="149.2">
       <note default-x="12.5" default-y="-20">
         <pitch>
           <step>B</step>
@@ -1005,14 +1005,14 @@
           </lyric>
         </note>
       </measure>
-    <measure number="22" width="130.25">
+    <measure number="22" width="132.15">
       <note default-x="12.5" default-y="-20">
         <rest/>
         <duration>2</duration>
         <voice>1</voice>
         <type>eighth</type>
         </note>
-      <note default-x="38.41" default-y="-25">
+      <note default-x="40.32" default-y="-25">
         <pitch>
           <step>A</step>
           <alter>-1</alter>
@@ -1027,7 +1027,7 @@
           <text>To</text>
           </lyric>
         </note>
-      <note default-x="67.62" default-y="-25">
+      <note default-x="69.52" default-y="-25">
         <pitch>
           <step>A</step>
           <alter>-1</alter>
@@ -1043,7 +1043,7 @@
           <text>feel</text>
           </lyric>
         </note>
-      <note default-x="100.45" default-y="-25">
+      <note default-x="102.35" default-y="-25">
         <pitch>
           <step>A</step>
           <alter>-1</alter>
@@ -1162,14 +1162,14 @@
           </lyric>
         </note>
       </measure>
-    <measure number="24" width="130.25">
+    <measure number="24" width="132.15">
       <note default-x="12.5" default-y="-20">
         <rest/>
         <duration>2</duration>
         <voice>1</voice>
         <type>eighth</type>
         </note>
-      <note default-x="38.41" default-y="-30">
+      <note default-x="40.32" default-y="-30">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -1183,7 +1183,7 @@
           <text>To</text>
           </lyric>
         </note>
-      <note default-x="67.62" default-y="-30">
+      <note default-x="69.52" default-y="-30">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -1198,7 +1198,7 @@
           <text>feel</text>
           </lyric>
         </note>
-      <note default-x="100.45" default-y="-30">
+      <note default-x="102.35" default-y="-30">
         <pitch>
           <step>G</step>
           <octave>4</octave>
@@ -1214,7 +1214,7 @@
           </lyric>
         </note>
       </measure>
-    <measure number="25" width="195.82">
+    <measure number="25" width="187.25">
       <note default-x="12.5" default-y="-30">
         <pitch>
           <step>G</step>
@@ -1281,7 +1281,7 @@
           <text>your</text>
           </lyric>
         </note>
-      <note default-x="140.11" default-y="-25">
+      <note default-x="129.64" default-y="-25">
         <pitch>
           <step>A</step>
           <alter>-1</alter>
@@ -1292,12 +1292,16 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">begin</beam>
-        <lyric number="1" default-y="-47.56" relative-y="-30">
+        <notations>
+          <slur type="start" bezier-x="7.524737" bezier-y="-7.971543" number="1"/>
+          </notations>
+        <lyric number="1" default-x="0.38" default-y="-47.56" relative-y="-30">
           <syllabic>single</syllabic>
-          <text>feet</text>
+          <text>feet!</text>
+          <extend/>
           </lyric>
         </note>
-      <note default-x="166.02" default-y="-20">
+      <note default-x="157.45" default-y="-20">
         <pitch>
           <step>B</step>
           <alter>-1</alter>
@@ -1308,6 +1312,9 @@
         <type>eighth</type>
         <stem>up</stem>
         <beam number="1">end</beam>
+        <notations>
+          <slur type="stop" number="1" bezier-x="-6.497972" bezier-y="-8.828563"/>
+          </notations>
         </note>
       </measure>
     <measure number="26" width="0">

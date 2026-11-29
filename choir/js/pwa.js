@@ -20,12 +20,13 @@
   const btnPwaCheck = document.getElementById('btn-pwa-check');
   const btnPwaReload = document.getElementById('btn-pwa-reload');
 
+  const RUNNING_VERSION = global.__CHOIR_APP_VERSION__ || null;
   let swRegistration = null;
   let lastCheckTime = 0;
 
   const pwaState = {
     mode: 'ready', // 'ready' | 'syncing' | 'downloading' | 'updated' | 'offline' | 'unsupported'
-    localVersion: null,
+    localVersion: RUNNING_VERSION,
     remoteVersion: null,
     totalFiles: 0,
     totalBytes: 0,
@@ -34,6 +35,10 @@
     statusLabel: 'Sprawdzanie wersji...',
     pendingReload: false
   };
+
+  function isNewerCachedVersion(cachedVer) {
+    return Boolean(RUNNING_VERSION && cachedVer && RUNNING_VERSION !== cachedVer);
+  }
 
   function formatVersion(ver) {
     if (!ver) return '—';
@@ -73,7 +78,7 @@
     if (!pwaModal) return;
 
     pwaModalStatus.textContent = pwaState.statusLabel;
-    pwaLocalVersionEl.textContent = formatVersion(pwaState.localVersion);
+    pwaLocalVersionEl.textContent = formatVersion(RUNNING_VERSION || pwaState.localVersion);
     pwaRemoteVersionEl.textContent = pwaState.mode === 'offline'
       ? 'Offline'
       : formatVersion(pwaState.remoteVersion || pwaState.localVersion);
@@ -99,7 +104,9 @@
     if (!pwaModal) return;
     renderPwaModal();
     pwaModal.hidden = false;
-    triggerUpdateCheck('manual', true);
+    if (!pwaState.pendingReload) {
+      triggerUpdateCheck('manual', true);
+    }
   }
 
   function closePwaModal() {
@@ -107,9 +114,15 @@
     pwaModal.hidden = true;
   }
 
-  function showUpdateToast(downloadedCount) {
+  function showUpdateToast(downloadedCount, version) {
     if (!updateToast || !updateToastMsg) return;
-    updateToastMsg.textContent = `Zaktualizowano (${formatFileCount(downloadedCount)}) — odśwież`;
+    if (downloadedCount > 0) {
+      updateToastMsg.textContent = `Zaktualizowano (${formatFileCount(downloadedCount)}) — odśwież`;
+    } else if (version) {
+      updateToastMsg.textContent = `Nowa wersja (${formatVersion(version)}) — odśwież`;
+    } else {
+      updateToastMsg.textContent = 'Dostępna nowa wersja aplikacji — odśwież';
+    }
     updateToast.hidden = false;
   }
 
@@ -185,10 +198,21 @@
         pwaState.localVersion = msg.version;
         pwaState.totalFiles = msg.totalFiles || 0;
         pwaState.totalBytes = msg.totalBytes || 0;
-        pwaState.statusLabel = 'Zapisane offline';
         pwaState.progressPct = 100;
-        pwaState.progressText = 'Wszystkie pliki zapisane lokalnie.';
-        setStatusPill('ready', `Gotowe offline · ${formatVersion(msg.version)}`);
+
+        if (isNewerCachedVersion(msg.version)) {
+          pwaState.pendingReload = true;
+          pwaState.mode = 'updated';
+          pwaState.remoteVersion = msg.version;
+          pwaState.statusLabel = 'Nowa wersja gotowa!';
+          pwaState.progressText = `Pobrano ${formatVersion(msg.version)}. Kliknij Odśwież, aby uruchomić.`;
+          setStatusPill('ready', `Odśwież · ${formatVersion(msg.version)}`);
+          showUpdateToast(0, msg.version);
+        } else {
+          pwaState.statusLabel = 'Zapisane offline';
+          pwaState.progressText = 'Wszystkie pliki zapisane lokalnie.';
+          setStatusPill('ready', `Gotowe offline · ${formatVersion(RUNNING_VERSION || msg.version)}`);
+        }
         renderPwaModal();
       }
       return;
@@ -201,6 +225,7 @@
       if (typeof msg.totalBytes === 'number') pwaState.totalBytes = msg.totalBytes;
 
       const shortVer = msg.version ? ` · ${formatVersion(msg.version)}` : '';
+      const needsReload = pwaState.pendingReload || isNewerCachedVersion(msg.version);
 
       if (msg.status === 'offline') {
         pwaState.mode = 'offline';
@@ -217,16 +242,19 @@
         const dlBytes = msg.downloadedBytes || 0;
         pwaState.mode = 'updated';
         pwaState.progressPct = 100;
-        setStatusPill('ready', `Zaktualizowano${shortVer}`);
 
-        if (!msg.isInitialInstall && dlCount > 0) {
+        if ((!msg.isInitialInstall && dlCount > 0) || needsReload) {
           pwaState.pendingReload = true;
           pwaState.statusLabel = 'Pobrano nową wersję!';
-          pwaState.progressText = `Pobrano ${formatFileCount(dlCount)} (${formatBytes(dlBytes)}). Odśwież, aby zastosować.`;
-          showUpdateToast(dlCount);
+          pwaState.progressText = dlCount > 0
+            ? `Pobrano ${formatFileCount(dlCount)} (${formatBytes(dlBytes)}). Odśwież, aby zastosować.`
+            : `Pobrano ${formatVersion(msg.version)}. Odśwież, aby uruchomić.`;
+          setStatusPill('ready', `Odśwież${shortVer}`);
+          showUpdateToast(dlCount, msg.version);
         } else {
           pwaState.statusLabel = 'Aplikacja gotowa offline';
           pwaState.progressText = `Zapisano wszystkie pliki (${formatBytes(pwaState.totalBytes)}).`;
+          setStatusPill('ready', `Gotowe offline${shortVer}`);
         }
         renderPwaModal();
         return;
@@ -238,6 +266,18 @@
         pwaState.progressPct = 60;
         pwaState.progressText = 'Część plików nie mogła zostać pobrana. Spróbuj ponownie.';
         setStatusPill('offline', `Częściowo zapisano${shortVer}`);
+        renderPwaModal();
+        return;
+      }
+
+      if (needsReload) {
+        pwaState.pendingReload = true;
+        pwaState.mode = 'updated';
+        pwaState.statusLabel = 'Nowa wersja gotowa!';
+        pwaState.progressPct = 100;
+        pwaState.progressText = `Pobrano ${formatVersion(msg.version)}. Kliknij Odśwież, aby uruchomić.`;
+        setStatusPill('ready', `Odśwież${shortVer}`);
+        showUpdateToast(0, msg.version);
         renderPwaModal();
         return;
       }

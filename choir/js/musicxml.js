@@ -8,10 +8,13 @@
     return el ? (el.textContent || '').trim() : '';
   }
 
-  function pitchToStaffSteps(step, octave) {
+  function pitchToStaffSteps(step, octave, clefSign) {
     const diatonic = octave * 7 + (STEP_TO_DIATONIC[step] || 0);
-    const e4 = 4 * 7 + STEP_TO_DIATONIC.E;
-    return diatonic - e4;
+    // Treble (G2): bottom line = E4; Bass (F4): bottom line = G2
+    const refLine = clefSign === 'F'
+      ? (2 * 7 + STEP_TO_DIATONIC.G)
+      : (4 * 7 + STEP_TO_DIATONIC.E);
+    return diatonic - refLine;
   }
 
   function parseMusicXML(xmlString, options) {
@@ -34,6 +37,7 @@
     let beatsPerMeasure = 2;
     let beatType = 4;
     let keyFifths = 0;
+    let clefSign = 'G';
     let tempo = 80;
 
     // Also inspect P1 for global tempo if this part doesn't specify one
@@ -59,6 +63,9 @@
         const btText = getText(attrs, 'time > beat-type');
         if (bText) beatsPerMeasure = parseInt(bText, 10) || beatsPerMeasure;
         if (btText) beatType = parseInt(btText, 10) || beatType;
+
+        const signText = getText(attrs, 'clef > sign');
+        if (signText) clefSign = signText;
       }
 
       const soundEl = mEl.querySelector('direction > sound[tempo], sound[tempo]');
@@ -96,7 +103,7 @@
             step,
             alter: alterText === '' ? 0 : parseInt(alterText, 10),
             octave,
-            staffStep: pitchToStaffSteps(step, octave)
+            staffStep: pitchToStaffSteps(step, octave, clefSign)
           };
         }
 
@@ -123,7 +130,7 @@
         let lyric = null;
         const lyricEl = nEl.querySelector(':scope > lyric');
         if (lyricEl) {
-          const text = getText(lyricEl, 'text');
+          const text = getText(lyricEl, 'text').replace(/`/g, '\u2019');
           const syllabic = getText(lyricEl, 'syllabic') || 'single';
           if (text) {
             lyric = { text, syllabic };
@@ -183,6 +190,7 @@
       beatsPerMeasure,
       beatType,
       keyFifths,
+      clefSign,
       tempo,
       trimmedLeadingMeasures: firstActiveIdx,
       measures
@@ -198,6 +206,7 @@
           rawTokens.push({
             text: n.lyric.text,
             syllabic: n.lyric.syllabic,
+            displayHyphen: Boolean(n.lyric.displayHyphen),
             startBeat: n.startBeat,
             endBeat: n.endBeat,
             hasScoop: n.hasScoop
@@ -269,6 +278,7 @@
         index: idx,
         text: tok.text,
         syllabic: tok.syllabic,
+        displayHyphen: Boolean(tok.displayHyphen),
         hasScoop: Boolean(tok.hasScoop),
         timings
       };
@@ -288,7 +298,8 @@
       }
 
       const isLineEndPunct =
-        (/[.,!]$/.test(tok.text) && tok.text !== 'Yes!') &&
+        ((/[.!]$/.test(tok.text) && tok.text !== 'Yes!') ||
+          (/,$/.test(tok.text) && currentLine.length >= 3)) &&
         idx < templatePass.length - 1;
 
       if (isLineEndPunct) {
@@ -353,7 +364,7 @@
     parsed.measures.forEach((m) => {
       let rehearsal = m.rehearsal;
       // Ensure C/D/E rehearsal badges show clearly on M2/M10/M18 even when omitted in Alto part
-      if (!rehearsal) {
+      if (!rehearsal && !parsed.suppressAutoRehearsal) {
         if (m.number === 2) rehearsal = 'C';
         else if (m.number === 10) rehearsal = 'D';
         else if (m.number === 18) rehearsal = 'E';
@@ -393,6 +404,7 @@
       beatsPerMeasure: parsed.beatsPerMeasure,
       beatType: parsed.beatType,
       keyFifths: parsed.keyFifths,
+      clefSign: parsed.clefSign || 'G',
       tempo: parsed.tempo,
       countInMeasures: emptyCount,
       trimmedLeadingMeasures: parsed.trimmedLeadingMeasures || 0,
@@ -401,6 +413,111 @@
       lines,
       lyricsModel
     };
+  }
+
+  function buildFocusPhraseScore(config) {
+    const cfg = config || {};
+    const divisions = cfg.divisions || 4;
+    const beatsPerMeasure = cfg.beatsPerMeasure || 2;
+    const beatType = cfg.beatType || 4;
+    const keyFifths = typeof cfg.keyFifths === 'number' ? cfg.keyFifths : -4;
+    const tempo = cfg.tempo || 40;
+    const countInMeasures = typeof cfg.countInMeasures === 'number' ? cfg.countInMeasures : 2;
+
+    function buildNoteList(rawNotes) {
+      let cursor = 0;
+      return (rawNotes || []).map((item) => {
+        const duration = item.duration || 1;
+        const durationBeats = duration / divisions;
+        const offsetBeats = cursor;
+        cursor += durationBeats;
+
+        if (item.isRest) {
+          return {
+            isRest: true,
+            pitch: null,
+            duration,
+            durationBeats,
+            offsetBeats,
+            type: item.type || 'eighth',
+            dots: 0,
+            accidental: null,
+            stem: 'up',
+            beams: {},
+            ties: [],
+            slurs: [],
+            hasStaccato: false,
+            hasScoop: false,
+            lyric: null
+          };
+        }
+
+        const step = item.step || 'G';
+        const alter = typeof item.alter === 'number' ? item.alter : 0;
+        const octave = typeof item.octave === 'number' ? item.octave : 4;
+        const lyric = item.lyric
+          ? {
+              text: item.lyric.text,
+              syllabic: item.lyric.syllabic || 'single',
+              displayHyphen: Boolean(item.lyric.displayHyphen)
+            }
+          : null;
+
+        return {
+          isRest: false,
+          pitch: {
+            step,
+            alter,
+            octave,
+            staffStep: pitchToStaffSteps(step, octave)
+          },
+          duration,
+          durationBeats,
+          offsetBeats,
+          type: item.type || '16th',
+          dots: item.dots || 0,
+          accidental: item.accidental || null,
+          stem: item.stem || 'up',
+          beams: item.beams || {},
+          ties: item.ties || [],
+          slurs: item.slurs || [],
+          hasStaccato: Boolean(item.hasStaccato),
+          hasScoop: Boolean(item.hasScoop),
+          gainScale: typeof item.gainScale === 'number' ? item.gainScale : 1.0,
+          accentText: Boolean(item.accentText),
+          lyric
+        };
+      });
+    }
+
+    const measureDefs = Array.isArray(cfg.measures) && cfg.measures.length
+      ? cfg.measures
+      : [{ number: cfg.measureNumber || 1, notes: cfg.notes || [] }];
+
+    const builtMeasures = measureDefs.map((mDef, idx) => {
+      const notes = buildNoteList(mDef.notes);
+      return {
+        number: mDef.number || (idx + 1),
+        beatsPerMeasure,
+        beatType,
+        rehearsal: null,
+        hasSoundingNote: notes.some((n) => !n.isRest),
+        notes
+      };
+    });
+
+    const parsed = {
+      divisions,
+      beatsPerMeasure,
+      beatType,
+      keyFifths,
+      tempo,
+      trimmedLeadingMeasures: 0,
+      suppressAutoRehearsal: true,
+      measures: builtMeasures
+    };
+
+    return buildSingleLineScore(parsed, countInMeasures);
   }
 
   async function loadScore(url, countInMeasures, options) {
@@ -416,6 +533,7 @@
   global.ChoirMusicXML = {
     parseMusicXML,
     buildSingleLineScore,
+    buildFocusPhraseScore,
     loadScore
   };
 })(window);

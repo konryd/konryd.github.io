@@ -64,26 +64,234 @@
     snapOsc.stop(time + 0.03);
   }
 
+  const STEP_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+
+  function pitchToFreq(pitch) {
+    if (!pitch) return 440;
+    const semi = (STEP_SEMITONES[pitch.step] || 0) + (pitch.alter || 0);
+    const midi = (pitch.octave + 1) * 12 + semi;
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function buildEaseCurve(startVal, endVal, steps, isLog, biasPower) {
+    const arr = new Float32Array(steps);
+    const p = biasPower || 1.0;
+    for (let i = 0; i < steps; i++) {
+      const u = i / (steps - 1);
+      const s = 0.5 - 0.5 * Math.cos(Math.PI * u);
+      const e = p === 1.0 ? s : Math.pow(s, p);
+      arr[i] = isLog
+        ? startVal * Math.pow(endVal / startVal, e)
+        : startVal + (endVal - startVal) * e;
+    }
+    return arr;
+  }
+
+  // Saitou/Sundberg underdamped 2nd-order vocal portamento trajectory in log-frequency space
+  // with subtle preparation dip (~-12c), brisk S-curve rise across the beat, and natural overshoot (~+24c).
+  function buildVocalPortamentoCurve(startFreq, endFreq, steps) {
+    const arr = new Float32Array(steps);
+    const wn = 9.2;
+    const zeta = 0.55;
+    const sqrtTerm = Math.sqrt(1 - zeta * zeta);
+    const wd = wn * sqrtTerm;
+    const alpha = zeta / sqrtTerm;
+    const ratio = endFreq / startFreq;
+
+    for (let i = 0; i < steps; i++) {
+      const u = i / (steps - 1);
+      const prep = -0.06 * Math.exp(-Math.pow((u - 0.16) / 0.08, 2));
+      const tau = Math.max(0, (u - 0.18) / 0.82);
+      const step2 = tau <= 0
+        ? 0
+        : 1 - Math.exp(-zeta * wn * tau) * (Math.cos(wd * tau) + alpha * Math.sin(wd * tau));
+
+      let val = prep + step2;
+      if (u > 0.88) {
+        const blend = (u - 0.88) / 0.12;
+        val = val * (1 - blend) + 1.0 * blend;
+      }
+      if (i === 0) val = 0;
+      if (i === steps - 1) val = 1;
+      arr[i] = startFreq * Math.pow(ratio, val);
+    }
+    return arr;
+  }
+
+  function schedulePitchedNote(ctx, time, freq, durationSec, gainScale, glissandoSpec) {
+    const scale = typeof gainScale === 'number' ? gainScale : 1.0;
+
+    // Glottal-inspired source (warm sawtooth with spectral tilt + clean fundamental sine)
+    const osc = ctx.createOscillator();
+    const subOsc = ctx.createOscillator();
+    const tiltFilter = ctx.createBiquadFilter();
+    const subGain = ctx.createGain();
+    const masterGain = ctx.createGain();
+
+    osc.type = 'sawtooth';
+    subOsc.type = 'sine';
+    subGain.gain.setValueAtTime(0.32, time);
+
+    tiltFilter.type = 'lowpass';
+    tiltFilter.Q.setValueAtTime(0.7, time);
+
+    // Stationary vocal-tract formant resonators (fixed frequencies so pitch glides THROUGH the vocal tract!)
+    const formants = [
+      { freq: 440, q: 4.2, gain: 0.92 },
+      { freq: 1950, q: 5.5, gain: 0.44 },
+      { freq: 2900, q: 6.5, gain: 0.22 }
+    ];
+
+    osc.connect(tiltFilter);
+    for (const fm of formants) {
+      const bp = ctx.createBiquadFilter();
+      bp.type = 'bandpass';
+      bp.frequency.setValueAtTime(fm.freq, time);
+      bp.Q.setValueAtTime(fm.q, time);
+
+      const fg = ctx.createGain();
+      fg.gain.setValueAtTime(fm.gain, time);
+
+      tiltFilter.connect(bp);
+      bp.connect(fg);
+      fg.connect(masterGain);
+    }
+
+    subOsc.connect(subGain);
+    subGain.connect(masterGain);
+    masterGain.connect(ctx.destination);
+
+    let stopTime;
+    let vibOsc = null;
+
+    if (glissandoSpec && glissandoSpec.freq > 0) {
+      const firstDur = Math.max(0.16, durationSec);
+      const secondDur = Math.max(0.18, glissandoSpec.durationSec || firstDur);
+      const targetScale = typeof glissandoSpec.gainScale === 'number' ? glissandoSpec.gainScale : scale;
+
+      // Center the crisp vocal crossing across the beat boundary (firstDur)
+      const curveDur = Math.min(0.38, firstDur * 0.76);
+      const preLead = curveDur * 0.37; // ~140ms before beat -> crosses midpoint right on the beat!
+      const glideStart = Math.max(time + 0.04, time + firstDur - preLead);
+      const glideEnd = glideStart + curveDur;
+      const endTime = Math.max(glideEnd + 0.14, time + firstDur + secondDur * 0.95);
+      const releaseStart = Math.max(glideEnd + 0.02, endTime - 0.10);
+      const curveSteps = 128;
+
+      const portamentoCurve = buildVocalPortamentoCurve(freq, glissandoSpec.freq, curveSteps);
+
+      osc.frequency.setValueAtTime(freq, time);
+      osc.frequency.setValueCurveAtTime(portamentoCurve, glideStart, curveDur);
+
+      subOsc.frequency.setValueAtTime(freq, time);
+      subOsc.frequency.setValueCurveAtTime(portamentoCurve, glideStart, curveDur);
+
+      // Gentle 5.4 Hz vocal vibrato blooming organically after the overshoot settles on the target pitch
+      vibOsc = ctx.createOscillator();
+      const vibGain = ctx.createGain();
+      vibOsc.type = 'sine';
+      vibOsc.frequency.setValueAtTime(5.4, time);
+      const vibStart = glideStart + curveDur * 0.58;
+      const vibDepthHz = glissandoSpec.freq * 0.008; // ~±14 cents
+      vibGain.gain.setValueAtTime(0.0001, time);
+      vibGain.gain.setValueAtTime(0.0001, vibStart);
+      vibGain.gain.linearRampToValueAtTime(vibDepthHz, Math.min(releaseStart, vibStart + 0.16));
+      vibGain.gain.linearRampToValueAtTime(vibDepthHz * 0.5, endTime);
+      vibOsc.connect(vibGain);
+      vibGain.connect(osc.frequency);
+      vibGain.connect(subOsc.frequency);
+
+      // Glottal brightness opens smoothly as the singer blooms into the louder target note
+      const startTilt = scale < 0.6 ? 1100 : 1550;
+      const targetTilt = targetScale > 1.2 ? 3200 : 2100;
+      const tiltCurve = buildEaseCurve(startTilt, targetTilt, 64, true, 1.1);
+      tiltFilter.frequency.setValueAtTime(startTilt, time);
+      tiltFilter.frequency.setValueCurveAtTime(tiltCurve, glideStart, curveDur);
+
+      // Expressive vocal amplitude: warm hold -> brief mid-crossing dip -> louder bloom on target
+      const firstPeak = Math.min(0.85, Math.max(0.001, 0.34 * scale));
+      const firstHold = Math.min(0.85, Math.max(0.001, 0.28 * scale));
+      const crossDip = Math.max(0.001, firstHold * 0.78);
+      const targetPeak = Math.min(0.95, Math.max(0.001, 0.42 * targetScale));
+      const targetHold = Math.min(0.90, Math.max(0.001, targetPeak * 0.86));
+
+      const dipEnd = glideStart + curveDur * 0.28;
+      const bloomDur = Math.max(0.05, curveDur * 0.56);
+      const bloomEnd = dipEnd + bloomDur;
+      const bloomCurve = buildEaseCurve(crossDip, targetPeak, 48, false, 1.0);
+
+      masterGain.gain.setValueAtTime(0.0001, time);
+      masterGain.gain.linearRampToValueAtTime(firstPeak, time + 0.024);
+      masterGain.gain.exponentialRampToValueAtTime(firstHold, Math.max(time + 0.03, glideStart - 0.004));
+      masterGain.gain.exponentialRampToValueAtTime(crossDip, dipEnd - 0.002);
+      masterGain.gain.setValueCurveAtTime(bloomCurve, dipEnd, bloomDur);
+      masterGain.gain.setValueAtTime(targetPeak, bloomEnd + 0.002);
+      masterGain.gain.exponentialRampToValueAtTime(targetHold, Math.max(bloomEnd + 0.01, releaseStart));
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+      stopTime = endTime + 0.04;
+    } else {
+      const dur = Math.max(0.08, Math.min(durationSec * 0.92, 0.9));
+
+      osc.frequency.setValueAtTime(freq, time);
+      subOsc.frequency.setValueAtTime(freq, time);
+
+      tiltFilter.frequency.setValueAtTime(
+        scale < 0.6 ? 1150 : (scale > 1.2 ? 3000 : 1750),
+        time
+      );
+
+      const peak = Math.min(0.88, Math.max(0.001, 0.38 * scale));
+      const sustain = Math.min(0.60, Math.max(0.0005, 0.23 * scale));
+      masterGain.gain.setValueAtTime(0.0001, time);
+      masterGain.gain.linearRampToValueAtTime(peak, time + 0.016);
+      masterGain.gain.exponentialRampToValueAtTime(sustain, time + dur * 0.58);
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
+
+      stopTime = time + dur + 0.03;
+    }
+
+    osc.start(time);
+    subOsc.start(time);
+    if (vibOsc) vibOsc.start(time);
+    osc.stop(stopTime);
+    subOsc.stop(stopTime);
+    if (vibOsc) vibOsc.stop(stopTime);
+  }
+
+  function playSingleNote(pitch, durationSec, gainScale) {
+    const ctx = global.ChoirAudio && global.ChoirAudio.getContext();
+    if (!ctx || !pitch) return;
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
+    const freq = pitchToFreq(pitch);
+    schedulePitchedNote(ctx, ctx.currentTime + 0.01, freq, durationSec || 0.42, gainScale);
+  }
+
   function createPlayer(options) {
     const score = options.score;
     let tempo = options.tempo || score.tempo || 40;
-    const baseTempo = options.baseTempo || tempo;
+    let baseTempo = options.baseTempo || tempo;
 
     // Support one or multiple synchronized audio tracks with independent GainNode volumes
-    const audioTracks = Array.isArray(options.audioTracks)
+    let audioTracks = Array.isArray(options.audioTracks)
       ? options.audioTracks.filter((t) => t && t.buffer)
       : (options.audioBuffer
           ? [{ buffer: options.audioBuffer, gain: 0.95, startBeatOffset: 0, bufferOffsetBeats: 0 }]
           : []);
 
-    const hasAudio = audioTracks.length > 0;
-    const playRhythmHits = options.playRhythmHits !== undefined ? options.playRhythmHits : !hasAudio;
+    let hasAudio = audioTracks.length > 0;
+    const playPitchedNotes = Boolean(options.playPitchedNotes);
+    const playRhythmHits = options.playRhythmHits !== undefined
+      ? options.playRhythmHits
+      : (!hasAudio && !playPitchedNotes);
     const onProgress = options.onProgress || function () {};
     const onStateChange = options.onStateChange || function () {};
     const onComplete = options.onComplete || function () {};
 
     let beatsPerSec = tempo / 60;
-    const baseBeatsPerSec = baseTempo / 60;
+    let baseBeatsPerSec = baseTempo / 60;
     const totalBeats = score.totalBeats;
     const countInBeats = score.countInMeasures * score.beatsPerMeasure;
 
@@ -97,20 +305,62 @@
     }
 
     const noteEvents = [];
-    if (playRhythmHits) {
+    if (playPitchedNotes && Array.isArray(options.pickupNotes)) {
+      options.pickupNotes.forEach((pn) => {
+        noteEvents.push({
+          beat: pn.beat,
+          durationBeats: pn.durationBeats || 0.5,
+          freq: pitchToFreq(pn),
+          gainScale: typeof pn.gainScale === 'number' ? pn.gainScale : 0.35,
+          isAccent: false
+        });
+      });
+    }
+    if (playRhythmHits || playPitchedNotes) {
+      const musicNotes = [];
       score.measures.forEach((m) => {
         if (m.isCountIn) return;
         m.notes.forEach((n) => {
           if (n.isRest) return;
           if (n.ties && n.ties.includes('stop')) return;
-          const isOnBeat = Math.abs(n.offsetBeats - Math.round(n.offsetBeats)) < 0.001;
-          noteEvents.push({
-            beat: n.startBeat,
-            isAccent: isOnBeat && n.offsetBeats === 0
-          });
+          musicNotes.push(n);
         });
       });
+
+      for (let i = 0; i < musicNotes.length; i++) {
+        const n = musicNotes[i];
+        const nextN = musicNotes[i + 1];
+        const isSlurGliss =
+          playPitchedNotes &&
+          Array.isArray(n.slurs) &&
+          n.slurs.includes('start') &&
+          nextN &&
+          Array.isArray(nextN.slurs) &&
+          nextN.slurs.includes('stop');
+
+        const isOnBeat = Math.abs(n.offsetBeats - Math.round(n.offsetBeats)) < 0.001;
+        const ev = {
+          beat: n.startBeat,
+          durationBeats: n.durationBeats,
+          freq: pitchToFreq(n.pitch),
+          gainScale: typeof n.gainScale === 'number' ? n.gainScale : 1.0,
+          isAccent: isOnBeat && n.offsetBeats === 0,
+          glissandoTo: null
+        };
+
+        if (isSlurGliss) {
+          ev.glissandoTo = {
+            freq: pitchToFreq(nextN.pitch),
+            durationBeats: nextN.durationBeats,
+            gainScale: typeof nextN.gainScale === 'number' ? nextN.gainScale : 1.0
+          };
+          i += 1; // Consumed by the continuous glissando voice
+        }
+
+        noteEvents.push(ev);
+      }
     }
+    noteEvents.sort((a, b) => a.beat - b.beat);
 
     let isPlaying = false;
     let isDestroyed = false;
@@ -171,8 +421,27 @@
         source.buffer = track.buffer;
         source.playbackRate.value = tempo / (track.baseTempo || baseTempo);
 
+        const targetGain = typeof track.gain === 'number' ? track.gain : 0.95;
+        const fadeInBeats = track.fadeInBeats || 0;
         const gainNode = ctx.createGain();
-        gainNode.gain.value = typeof track.gain === 'number' ? track.gain : 0.95;
+
+        if (fadeInBeats > 0) {
+          const fadeStartBeat = trackScoreStartBeat;
+          const fadeEndBeat = trackScoreStartBeat + fadeInBeats;
+          const playBeat = Math.max(beat, trackScoreStartBeat);
+
+          if (playBeat < fadeEndBeat) {
+            const frac = Math.max(0, (playBeat - fadeStartBeat) / fadeInBeats);
+            const startGain = Math.max(0.0001, targetGain * frac);
+            const remainingFadeSec = (fadeEndBeat - playBeat) / beatsPerSec;
+            gainNode.gain.setValueAtTime(startGain, when);
+            gainNode.gain.linearRampToValueAtTime(targetGain, when + remainingFadeSec);
+          } else {
+            gainNode.gain.setValueAtTime(targetGain, when);
+          }
+        } else {
+          gainNode.gain.setValueAtTime(targetGain, when);
+        }
 
         source.connect(gainNode);
         gainNode.connect(ctx.destination);
@@ -210,7 +479,26 @@
         const evTime = startAudioTime + ev.beat / beatsPerSec;
         if (evTime > horizonTime) break;
         if (evTime >= ctx.currentTime - 0.03) {
-          scheduleRhythmHit(ctx, Math.max(ctx.currentTime, evTime), ev.isAccent);
+          const t = Math.max(ctx.currentTime, evTime);
+          if (playPitchedNotes) {
+            const glissSpec = ev.glissandoTo
+              ? {
+                  freq: ev.glissandoTo.freq,
+                  durationSec: (ev.glissandoTo.durationBeats || 0.5) / beatsPerSec,
+                  gainScale: ev.glissandoTo.gainScale
+                }
+              : null;
+            schedulePitchedNote(
+              ctx,
+              t,
+              ev.freq,
+              (ev.durationBeats || 0.25) / beatsPerSec,
+              ev.gainScale,
+              glissSpec
+            );
+          } else {
+            scheduleRhythmHit(ctx, t, ev.isAccent);
+          }
         }
         nextNoteIdx += 1;
       }
@@ -336,20 +624,29 @@
       onProgress(clamped, buildPhaseInfo(clamped), true);
     }
 
-    function setTempo(newTempo) {
-      if (!newTempo || newTempo <= 0 || newTempo === tempo) return;
+    function setTempo(newTempo, newTracks) {
       const ctx = global.ChoirAudio.getContext();
-      if (isPlaying && ctx) {
-        const currentBeat = getCurrentBeat(ctx);
+      const tracksChanged = Array.isArray(newTracks);
+      if ((!newTempo || newTempo <= 0 || newTempo === tempo) && !tracksChanged) return;
+
+      const currentBeat = (isPlaying && ctx) ? getCurrentBeat(ctx) : pausedAtBeat;
+
+      if (newTempo && newTempo > 0) {
         tempo = newTempo;
         beatsPerSec = tempo / 60;
+      }
+      if (tracksChanged) {
+        audioTracks = newTracks.filter((t) => t && t.buffer);
+        hasAudio = audioTracks.length > 0;
+        baseTempo = tempo;
+        baseBeatsPerSec = tempo / 60;
+      }
+
+      if (isPlaying && ctx) {
         startAudioTime = ctx.currentTime - currentBeat / beatsPerSec;
         if (hasAudio) {
           startAudioTracksFromBeat(ctx, currentBeat);
         }
-      } else {
-        tempo = newTempo;
-        beatsPerSec = tempo / 60;
       }
     }
 
@@ -374,6 +671,7 @@
   }
 
   global.ChoirRhythmPlayer = {
-    createPlayer
+    createPlayer,
+    playSingleNote
   };
 })(window);

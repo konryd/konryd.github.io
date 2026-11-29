@@ -45,9 +45,43 @@
     group.appendChild(clef);
   }
 
-  function drawKeySignature(group, startX, lineTopY, fifths) {
-    const flatSteps = [4, 7, 3, 6, 2, 5, 1];
-    const sharpSteps = [8, 5, 9, 6, 3, 7, 4];
+  function drawBassClef(group, x, lineTopY) {
+    const fLineY = lineTopY + STAFF_TOP_IN_LINE + STAFF_STEP_PX * 2; // 4th staff line (F3)
+    const g = svgEl('g', { class: 'score-clef score-clef--bass' });
+    // Main curl starting on the F3 line, arcing up to top line and sweeping down cleanly
+    g.appendChild(svgEl('circle', {
+      cx: x + 6.5,
+      cy: fLineY,
+      r: 3.6,
+      fill: '#334155'
+    }));
+    g.appendChild(svgEl('path', {
+      d: `M ${x + 5} ${fLineY - 1} C ${x + 4} ${fLineY - 12}, ${x + 21} ${fLineY - 13}, ${x + 21} ${fLineY - 1} C ${x + 21} ${fLineY + 12}, ${x + 12} ${fLineY + 21}, ${x + 3} ${fLineY + 26}`,
+      fill: 'none',
+      stroke: '#334155',
+      'stroke-width': 3.2,
+      'stroke-linecap': 'round'
+    }));
+    // Two F-clef dots straddling the 4th line (F3)
+    g.appendChild(svgEl('circle', {
+      cx: x + 26.5,
+      cy: fLineY - 5.2,
+      r: 2.1,
+      fill: '#334155'
+    }));
+    g.appendChild(svgEl('circle', {
+      cx: x + 26.5,
+      cy: fLineY + 5.2,
+      r: 2.1,
+      fill: '#334155'
+    }));
+    group.appendChild(g);
+  }
+
+  function drawKeySignature(group, startX, lineTopY, fifths, clefSign) {
+    const isBass = clefSign === 'F';
+    const flatSteps = isBass ? [2, 5, 1, 4, 0, 3, -1] : [4, 7, 3, 6, 2, 5, 1];
+    const sharpSteps = isBass ? [6, 3, 7, 4, 1, 5, 2] : [8, 5, 9, 6, 3, 7, 4];
     const count = Math.min(Math.abs(fifths), 7);
     const isFlat = fifths < 0;
     const steps = isFlat ? flatSteps : sharpSteps;
@@ -133,21 +167,28 @@
     }));
   }
 
-  function renderScore(container, score) {
+  function renderScore(container, score, renderOptions) {
+    const opts = renderOptions || {};
+    const fitWidth = Boolean(opts.fitWidth);
+    const hideCountInBars = Boolean(opts.hideCountInBars);
+    const pxPerBeat = opts.pxPerBeat || PX_PER_BEAT;
     container.innerHTML = '';
 
     const HEADER_LEFT_PAD = 14;
     const CLEF_W = 36;
     const KEY_W = Math.abs(score.keyFifths) * 9 + 10;
     const TIME_W = 26;
-    const RIGHT_PAD = 42;
+    const RIGHT_PAD = fitWidth ? 16 : 42;
 
     const lineLayouts = score.lines.map((line, lineIdx) => {
+      const visibleMeasures = hideCountInBars
+        ? line.measures.filter((m) => !m.isCountIn)
+        : line.measures;
       const headerWidth = HEADER_LEFT_PAD + CLEF_W + KEY_W + (lineIdx === 0 ? TIME_W : 6);
       let xCursor = headerWidth;
 
-      const measureLayouts = line.measures.map((m) => {
-        const w = computeMeasureWidth(m);
+      const measureLayouts = visibleMeasures.map((m) => {
+        const w = Math.round(m.beatsPerMeasure * pxPerBeat);
         const startX = xCursor;
         const endX = xCursor + w;
         xCursor = endX;
@@ -156,7 +197,6 @@
           startX,
           endX,
           width: w,
-          // Keep inner left/right margins small and consistent so beat spacing stays uniform
           innerStartX: startX + 12,
           innerEndX: endX - 6
         };
@@ -175,12 +215,15 @@
     const svgWidth = Math.max(...lineLayouts.map((l) => l.totalWidth));
     const svgHeight = score.lines.length * LINE_HEIGHT_PX + 10;
 
-    const svg = svgEl('svg', {
-      class: 'score-svg',
-      width: svgWidth,
-      height: svgHeight,
+    const svgAttrs = {
+      class: fitWidth ? 'score-svg score-svg--fit' : 'score-svg',
       viewBox: `0 0 ${svgWidth} ${svgHeight}`
-    });
+    };
+    if (!fitWidth) {
+      svgAttrs.width = svgWidth;
+      svgAttrs.height = svgHeight;
+    }
+    const svg = svgEl('svg', svgAttrs);
 
     const lyricRefs = [];
     const noteRefs = [];
@@ -216,8 +259,18 @@
       }));
 
       // Clef, key signature, time signature
-      drawTrebleClef(lineGroup, HEADER_LEFT_PAD + 4, topY);
-      const keyUsedW = drawKeySignature(lineGroup, HEADER_LEFT_PAD + CLEF_W, topY, score.keyFifths);
+      if (score.clefSign === 'F') {
+        drawBassClef(lineGroup, HEADER_LEFT_PAD + 3, topY);
+      } else {
+        drawTrebleClef(lineGroup, HEADER_LEFT_PAD + 4, topY);
+      }
+      const keyUsedW = drawKeySignature(
+        lineGroup,
+        HEADER_LEFT_PAD + CLEF_W,
+        topY,
+        score.keyFifths,
+        score.clefSign
+      );
       if (lineIdx === 0) {
         drawTimeSignature(
           lineGroup,
@@ -321,11 +374,16 @@
             return;
           }
 
+          const isUnbeamedStemDown =
+            !note.beams['1'] &&
+            note.pitch &&
+            (note.stem === 'down' || (score.clefSign === 'F' && note.pitch.staffStep >= 5));
           const stemHeight = 29;
-          const stemX = x + 4.7;
-          const stemTopY = y - stemHeight;
+          const stemX = isUnbeamedStemDown ? x - 4.7 : x + 4.7;
+          const stemTopY = isUnbeamedStemDown ? y + stemHeight : y - stemHeight;
           pn.stemX = stemX;
           pn.stemTopY = stemTopY;
+          pn.stemDown = isUnbeamedStemDown;
 
           const b1 = note.beams['1'];
           if (b1 === 'begin') {
@@ -448,17 +506,23 @@
             });
           }
 
-          // Notehead
-          const head = svgEl('ellipse', {
+          // Notehead (hollow for half/whole notes, filled for quarters/eighths/16ths)
+          const isHollow = note.type === 'half' || note.type === 'whole';
+          const headAttrs = {
             cx: x,
             cy: y,
             rx: 5.3,
             ry: 4.0,
             transform: `rotate(-20 ${x} ${y})`,
-            fill: '#1F2937',
-            class: 'score-notehead',
+            fill: isHollow ? '#FFFFFF' : '#1F2937',
+            class: isHollow ? 'score-notehead score-notehead--hollow' : 'score-notehead',
             'data-uid': note.uid
-          });
+          };
+          if (isHollow) {
+            headAttrs.stroke = '#1F2937';
+            headAttrs['stroke-width'] = 1.9;
+          }
+          const head = svgEl('ellipse', headAttrs);
           lineGroup.appendChild(head);
           noteRefs.push({
             uid: note.uid,
@@ -467,28 +531,47 @@
             el: head
           });
 
-          // Stem
-          const finalStemTopY = pn.beamY !== undefined ? pn.beamY : pn.stemTopY;
-          lineGroup.appendChild(svgEl('line', {
-            x1: pn.stemX,
-            y1: y - 1,
-            x2: pn.stemX,
-            y2: finalStemTopY,
-            stroke: '#1F2937',
-            'stroke-width': 1.65
-          }));
+          // Augmentation dot(s)
+          if (note.dots > 0) {
+            const onLine = note.pitch && (Math.abs(note.pitch.staffStep) % 2 === 0);
+            const dotY = onLine ? y - 2.8 : y;
+            for (let d = 0; d < note.dots; d++) {
+              lineGroup.appendChild(svgEl('circle', {
+                cx: x + 9.5 + d * 5,
+                cy: dotY,
+                r: 2.0,
+                fill: '#1F2937'
+              }));
+            }
+          }
 
-          // Unbeamed eighth/16th flag
-          if (!note.beams['1'] && (note.type === 'eighth' || note.type === '16th')) {
-            const fx = pn.stemX;
-            const fy = finalStemTopY;
-            lineGroup.appendChild(svgEl('path', {
-              d: `M ${fx} ${fy} C ${fx + 8} ${fy + 4}, ${fx + 9} ${fy + 12}, ${fx + 3} ${fy + 17}`,
-              fill: 'none',
+          // Stem (omitted for whole notes)
+          if (note.type !== 'whole') {
+            const finalStemEndY = pn.beamY !== undefined ? pn.beamY : pn.stemTopY;
+            lineGroup.appendChild(svgEl('line', {
+              x1: pn.stemX,
+              y1: pn.stemDown ? y + 1 : y - 1,
+              x2: pn.stemX,
+              y2: finalStemEndY,
               stroke: '#1F2937',
-              'stroke-width': 2.1,
-              'stroke-linecap': 'round'
+              'stroke-width': 1.65
             }));
+
+            // Unbeamed eighth/16th flag
+            if (!note.beams['1'] && (note.type === 'eighth' || note.type === '16th')) {
+              const fx = pn.stemX;
+              const fy = finalStemEndY;
+              const flagD = pn.stemDown
+                ? `M ${fx} ${fy} C ${fx + 8} ${fy - 4}, ${fx + 9} ${fy - 12}, ${fx + 3} ${fy - 17}`
+                : `M ${fx} ${fy} C ${fx + 8} ${fy + 4}, ${fx + 9} ${fy + 12}, ${fx + 3} ${fy + 17}`;
+              lineGroup.appendChild(svgEl('path', {
+                d: flagD,
+                fill: 'none',
+                stroke: '#1F2937',
+                'stroke-width': 2.1,
+                'stroke-linecap': 'round'
+              }));
+            }
           }
 
           if (note.hasStaccato) {
@@ -526,13 +609,15 @@
               displayText += '-';
             }
 
+            const baseFontSize = (fitWidth && measureLayouts.length > 1) ? 11.2 : 12.5;
+            const lyricFontSize = note.accentText ? baseFontSize + 1.5 : baseFontSize;
             const lyricEl = svgEl('text', {
               x,
               y: topY + LYRIC_Y_OFFSET,
               'text-anchor': 'middle',
-              'font-size': 12.5,
-              'font-weight': '700',
-              class: 'score-lyric',
+              'font-size': lyricFontSize,
+              'font-weight': note.accentText ? '900' : '700',
+              class: note.accentText ? 'score-lyric score-lyric--accent' : 'score-lyric',
               'data-uid': note.uid
             }, displayText);
             lineGroup.appendChild(lyricEl);
@@ -712,7 +797,7 @@
     }
 
     function updateProgress(currentBeat, isVisible, instantScroll) {
-      if (!isVisible) {
+      if (!isVisible || (hideCountInBars && currentBeat < lineGeometry[0].anchors[0].beat)) {
         playheadGroup.setAttribute('visibility', 'hidden');
       } else {
         const activeLine = lineGeometry[0];
@@ -725,13 +810,15 @@
         playheadGroup.setAttribute('transform', `translate(${x.toFixed(1)}, ${yTop.toFixed(1)})`);
         playheadGroup.setAttribute('visibility', 'visible');
 
-        const scrollParent = container.parentElement;
-        if (scrollParent && scrollParent.scrollWidth > scrollParent.clientWidth) {
-          const targetScrollLeft = Math.max(0, x - scrollParent.clientWidth * 0.34);
-          if (instantScroll) {
-            scrollParent.scrollLeft = targetScrollLeft;
-          } else {
-            scrollParent.scrollLeft += (targetScrollLeft - scrollParent.scrollLeft) * 0.22;
+        if (!fitWidth) {
+          const scrollParent = container.parentElement;
+          if (scrollParent && scrollParent.scrollWidth > scrollParent.clientWidth) {
+            const targetScrollLeft = Math.max(0, x - scrollParent.clientWidth * 0.34);
+            if (instantScroll) {
+              scrollParent.scrollLeft = targetScrollLeft;
+            } else {
+              scrollParent.scrollLeft += (targetScrollLeft - scrollParent.scrollLeft) * 0.22;
+            }
           }
         }
       }
