@@ -23,12 +23,12 @@
     <section id="view-voices" class="view view--active" aria-label="Wybór głosu">
       <div class="voice-screen">
         <div class="voice-topbar">
-          <div class="streak-pill" id="streak-pill-home" title="Seria dni z ćwiczeniami" aria-label="Seria: 0 dni">
+          <button type="button" class="streak-pill streak-pill--btn" id="streak-pill-home" title="Kalendarz serii ćwiczeń" aria-label="Seria: 0 dni — otwórz kalendarz">
             <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M13.5 2.2c.3 2.5-1.1 4.2-2.6 5.6-1.4 1.3-2.9 2.7-2.9 5.2 0 1.4.6 2.6 1.6 3.5-.3-.9-.2-2 .5-2.8.4-.5 1-.9 1.5-1.4.2 1.3 1 2.2 1.8 3 .7.7 1.3 1.4 1.3 2.5 0 .7-.2 1.3-.6 1.8 2.6-1 4.4-3.6 4.4-6.7 0-3.4-2.1-6.2-5-10.7zM12 22c-4.1 0-7.5-3.2-7.5-7.4 0-3.7 2.4-6.4 4.4-8.3 1.2-1.1 2.2-2.1 2.4-3.7.1-.6.8-.9 1.3-.5 3.6 3.1 6.9 6.8 6.9 12.1 0 4.4-3.3 7.8-7.5 7.8z"/>
             </svg>
             <span class="streak-count" id="streak-count-home">0</span>
-          </div>
+          </button>
         </div>
 
         <div class="voice-hero">
@@ -50,7 +50,6 @@
             </span>
             <span class="voice-card__body">
               <span class="voice-card__name">Alt</span>
-              <span class="voice-card__desc">Ciepła, głęboka barwa głosu</span>
             </span>
             <span class="voice-card__meta">
               <span class="voice-card__progress" id="progress-badge-alt">0 / 5</span>
@@ -70,7 +69,6 @@
             </span>
             <span class="voice-card__body">
               <span class="voice-card__name">Sopran</span>
-              <span class="voice-card__desc">Jasna, wysoka linia melodyczna</span>
             </span>
             <span class="voice-card__meta">
               <span class="voice-card__progress" id="progress-badge-sopran">0 / 6</span>
@@ -90,10 +88,29 @@
             </span>
             <span class="voice-card__body">
               <span class="voice-card__name">Bas</span>
-              <span class="voice-card__desc">Głęboka, stabilna podstawa chóru</span>
             </span>
             <span class="voice-card__meta">
               <span class="voice-card__progress" id="progress-badge-bas">0 / 2</span>
+              <svg class="voice-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </span>
+          </button>
+
+          <button type="button" class="voice-card voice-card--solo" data-voice="solo" role="listitem">
+            <span class="voice-card__icon" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+                <rect x="9" y="2.5" width="6" height="11" rx="3"/>
+                <path d="M5 10.5a7 7 0 0 0 14 0"/>
+                <line x1="12" y1="17.5" x2="12" y2="21.5"/>
+                <line x1="8.5" y1="21.5" x2="15.5" y2="21.5"/>
+              </svg>
+            </span>
+            <span class="voice-card__body">
+              <span class="voice-card__name">Soliści</span>
+            </span>
+            <span class="voice-card__meta">
+              <span class="voice-card__progress" id="progress-badge-solo">0 / 17</span>
               <svg class="voice-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
@@ -125,12 +142,12 @@
         </div>
 
         <div class="path-header__right">
-          <div class="streak-pill streak-pill--compact" id="streak-pill-path" title="Seria dni z ćwiczeniami" aria-label="Seria: 0 dni">
+          <button type="button" class="streak-pill streak-pill--compact streak-pill--btn" id="streak-pill-path" title="Kalendarz serii ćwiczeń" aria-label="Seria: 0 dni — otwórz kalendarz">
             <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
               <path d="M13.5 2.2c.3 2.5-1.1 4.2-2.6 5.6-1.4 1.3-2.9 2.7-2.9 5.2 0 1.4.6 2.6 1.6 3.5-.3-.9-.2-2 .5-2.8.4-.5 1-.9 1.5-1.4.2 1.3 1 2.2 1.8 3 .7.7 1.3 1.4 1.3 2.5 0 .7-.2 1.3-.6 1.8 2.6-1 4.4-3.6 4.4-6.7 0-3.4-2.1-6.2-5-10.7zM12 22c-4.1 0-7.5-3.2-7.5-7.4 0-3.7 2.4-6.4 4.4-8.3 1.2-1.1 2.2-2.1 2.4-3.7.1-.6.8-.9 1.3-.5 3.6 3.1 6.9 6.8 6.9 12.1 0 4.4-3.3 7.8-7.5 7.8z"/>
             </svg>
             <span class="streak-count" id="streak-count-path">0</span>
-          </div>
+          </button>
 
           <div class="path-header__stat" aria-label="Ukończone ćwiczenia">
             <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
@@ -419,6 +436,87 @@
           </svg>
           <span>Twoje oceny są zapisane tylko na tym urządzeniu i nie są do nikogo wysyłane.</span>
         </p>
+      </div>
+    </div>
+
+    <!-- ==================== MODAL: STREAK CALENDAR & FREEZE ==================== -->
+    <div id="streak-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="streak-modal-title" hidden>
+      <div class="modal-sheet modal-sheet--streak">
+        <button type="button" id="btn-close-streak-modal" class="modal-close-btn" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="streak-modal-hero">
+          <div class="streak-modal-flame-badge" id="streak-modal-flame-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13.5 2.2c.3 2.5-1.1 4.2-2.6 5.6-1.4 1.3-2.9 2.7-2.9 5.2 0 1.4.6 2.6 1.6 3.5-.3-.9-.2-2 .5-2.8.4-.5 1-.9 1.5-1.4.2 1.3 1 2.2 1.8 3 .7.7 1.3 1.4 1.3 2.5 0 .7-.2 1.3-.6 1.8 2.6-1 4.4-3.6 4.4-6.7 0-3.4-2.1-6.2-5-10.7zM12 22c-4.1 0-7.5-3.2-7.5-7.4 0-3.7 2.4-6.4 4.4-8.3 1.2-1.1 2.2-2.1 2.4-3.7.1-.6.8-.9 1.3-.5 3.6 3.1 6.9 6.8 6.9 12.1 0 4.4-3.3 7.8-7.5 7.8z"/>
+            </svg>
+          </div>
+          <h2 id="streak-modal-title" class="streak-modal-count">0 dni</h2>
+          <p class="streak-modal-subtitle" id="streak-modal-subtitle">Zrób ćwiczenie dzisiaj, aby rozpocząć serię</p>
+        </div>
+
+        <div class="streak-freeze-card" id="streak-freeze-card">
+          <span class="streak-freeze-card__icon" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
+              <line x1="12" y1="2" x2="12" y2="22"/>
+              <line x1="2" y1="12" x2="22" y2="12"/>
+              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
+              <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>
+              <polyline points="9.5 4.5 12 7 14.5 4.5"/>
+              <polyline points="9.5 19.5 12 17 14.5 19.5"/>
+              <polyline points="4.5 9.5 7 12 4.5 14.5"/>
+              <polyline points="19.5 9.5 17 12 19.5 14.5"/>
+            </svg>
+          </span>
+          <div class="streak-freeze-card__body">
+            <div class="streak-freeze-card__top">
+              <span class="streak-freeze-card__title">Zamrożenie serii</span>
+              <span class="streak-freeze-pill" id="streak-freeze-badge">Dostępne</span>
+            </div>
+            <p class="streak-freeze-card__desc" id="streak-freeze-desc">Włącza się automatycznie po opuszczonym dniu (1 na tydzień, bez limitu łącznie).</p>
+          </div>
+        </div>
+
+        <div class="streak-calendar">
+          <div class="streak-calendar__header">
+            <button type="button" id="btn-streak-prev-month" class="streak-cal-nav" aria-label="Poprzedni miesiąc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
+            <span class="streak-calendar__month" id="streak-calendar-month">Listopad 2026</span>
+            <button type="button" id="btn-streak-next-month" class="streak-cal-nav" aria-label="Następny miesiąc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+
+          <div class="streak-calendar__weekdays" aria-hidden="true">
+            <span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span>
+          </div>
+
+          <div class="streak-calendar__grid" id="streak-calendar-grid"></div>
+
+          <div class="streak-calendar__legend">
+            <span class="streak-legend-item">
+              <span class="streak-legend-dot streak-legend-dot--practiced"></span>
+              <span>Ćwiczenie</span>
+            </span>
+            <span class="streak-legend-item">
+              <span class="streak-legend-dot streak-legend-dot--frozen"></span>
+              <span>Zamrożenie</span>
+            </span>
+            <span class="streak-legend-item">
+              <span class="streak-legend-dot streak-legend-dot--today"></span>
+              <span>Dziś</span>
+            </span>
+          </div>
+        </div>
       </div>
     </div>
 

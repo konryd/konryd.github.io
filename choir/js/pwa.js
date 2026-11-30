@@ -24,6 +24,32 @@
   let swRegistration = null;
   let lastCheckTime = 0;
 
+  // Clean up one-time cache-bust query param (?v=...) after an app update reload
+  try {
+    const bootUrl = new URL(global.location.href);
+    if (bootUrl.searchParams.has('v')) {
+      bootUrl.searchParams.delete('v');
+      const cleaned = `${bootUrl.pathname}${bootUrl.search}${bootUrl.hash}`;
+      global.history.replaceState(null, '', cleaned || './');
+    }
+  } catch (_) {}
+
+  function reloadApp() {
+    if (swRegistration && swRegistration.waiting) {
+      try {
+        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
+      } catch (_) {}
+    }
+    try {
+      const nextUrl = new URL(global.location.href);
+      const ver = pwaState.remoteVersion || pwaState.localVersion || String(Date.now());
+      nextUrl.searchParams.set('v', String(ver).slice(0, 8));
+      global.location.replace(nextUrl.toString());
+    } catch (_) {
+      global.location.reload();
+    }
+  }
+
   const pwaState = {
     mode: 'ready', // 'ready' | 'syncing' | 'downloading' | 'updated' | 'offline' | 'unsupported'
     localVersion: RUNNING_VERSION,
@@ -162,6 +188,9 @@
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'SYNC_START') {
+      if (pwaState.pendingReload) {
+        return;
+      }
       pwaState.mode = 'syncing';
       if (msg.localVersion) pwaState.localVersion = msg.localVersion;
       if (msg.totalFiles) pwaState.totalFiles = msg.totalFiles;
@@ -293,13 +322,13 @@
 
   if (updateToastReload) {
     updateToastReload.addEventListener('click', () => {
-      global.location.reload();
+      reloadApp();
     });
   }
 
   if (btnPwaReload) {
     btnPwaReload.addEventListener('click', () => {
-      global.location.reload();
+      reloadApp();
     });
   }
 
@@ -327,6 +356,10 @@
   if (statusBtn) {
     statusBtn.addEventListener('click', () => {
       if (global.ChoirAudio) global.ChoirAudio.playTap();
+      if (pwaState.pendingReload) {
+        reloadApp();
+        return;
+      }
       openPwaModal();
     });
   }

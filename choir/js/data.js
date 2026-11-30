@@ -45,10 +45,94 @@
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
+  const SOLO_SCORE = './musicxml/solo2-sab-abcde.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
   const BAS_AUDIO_40 = './assets/audio/bas_bpm40.m4a';
   const UPTEMPO_OPTIONS = [70, 80, 90, 100];
+
+  // Soft fade-in cues under the 2 count-in measures for parts that enter mid-song
+  const SOLO_FADE_BEFORE_AND_THE = {
+    partId: 'P1',
+    startMeasure: 6,
+    endMeasure: 8,
+    endBeatInLast: 1.5,
+    targetStartBeat: 0,
+    minGain: 0.07,
+    maxGain: 0.54
+  };
+
+  const SOLO_FADE_BEFORE_GO_GO = {
+    partId: 'P1',
+    startMeasure: 7,
+    endMeasure: 8,
+    endBeatInLast: 1.5,
+    targetStartBeat: 0,
+    minGain: 0.08,
+    maxGain: 0.56
+  };
+
+  const SOLO_PHRASES = [
+    {
+      index: 1,
+      partId: 'P1',
+      title: '„When I started… kinda mean”',
+      referenceText: 'When I started… kinda mean',
+      measureRange: { startMeasure: 1, endMeasure: 4 },
+      fadeInCue: null
+    },
+    {
+      index: 2,
+      partId: 'P1',
+      title: '„Suddenly… wider screen!”',
+      referenceText: 'Suddenly… wider screen!',
+      measureRange: { startMeasure: 5, endMeasure: 8 },
+      fadeInCue: null
+    },
+    {
+      index: 3,
+      partId: 'P2',
+      title: '„And the voice said… all four seasons!”',
+      referenceText: 'And the voice said… all four seasons!',
+      measureRange: { startMeasure: 8, endMeasure: 12 },
+      fadeInCue: SOLO_FADE_BEFORE_AND_THE
+    },
+    {
+      index: 4,
+      partId: 'P2',
+      title: '„Hit the road… of the rhythm of life.”',
+      referenceText: 'Hit the road… of the rhythm of life.',
+      measureRange: { startMeasure: 13, endMeasure: 16 },
+      fadeInCue: null
+    }
+  ];
+
+  function buildSoloPhraseStations(sectionNumber, cfg) {
+    return SOLO_PHRASES.map((phrase) => ({
+      id: `solo-s${sectionNumber}-e${phrase.index}`,
+      code: `Ćwiczenie ${sectionNumber}.${phrase.index}`,
+      number: phrase.index,
+      title: phrase.title,
+      badge: 'metronome',
+      badgeLabel: '50 / 80 BPM',
+      type: 'subpart-score',
+      scoreUrl: SOLO_SCORE,
+      partId: phrase.partId,
+      measureRange: phrase.measureRange,
+      fadeInCue: phrase.fadeInCue || null,
+      syllableMode: cfg.syllableMode || null,
+      referenceText: cfg.includeReference ? phrase.referenceText : null,
+      playRhythmHits: Boolean(cfg.playRhythmHits),
+      playPitchedNotes: Boolean(cfg.playPitchedNotes),
+      countInMeasures: 2,
+      tempo: 50,
+      subparts: [
+        { mode: 'play', bpm: 50 },
+        { mode: 'play', bpm: 80 }
+      ],
+      instruction: cfg.buildInstruction(phrase)
+    }));
+  }
 
   function buildTempoTracks(builder) {
     const map = {};
@@ -624,6 +708,220 @@
                 }
               ]),
               instruction: 'Po 2 pustych taktach śpiewaj bas — w tle usłyszysz ciszej alt i sopran wchodzące już na odliczaniu. Tempo możesz zmieniać w zakresie 70–100 BPM.'
+            }
+          ]
+        }
+      ]
+    },
+
+    solo: {
+      id: 'solo',
+      name: 'Soliści',
+      themeClass: 'theme-solo',
+      description: 'Partia solowa — sekcje A i B',
+      comingSoon: false,
+      sections: [
+        {
+          id: 'solo-sec-1',
+          number: 1,
+          title: 'Czytanie bez śpiewania',
+          subtitle: '4 fragmenty tekstu — rytmiczne czytanie w tempie 50 i 80 BPM',
+          hasMoreComing: false,
+          stations: buildSoloPhraseStations(1, {
+            playRhythmHits: true,
+            playPitchedNotes: false,
+            includeReference: false,
+            buildInstruction: (p) => p.fadeInCue
+              ? `Czytaj rytmicznie na głos fragment ${p.title} (50 i 80 BPM). Podczas odliczania cicho narasta końcówka poprzedniej frazy, żeby ułatwić wejście.`
+              : `Czytaj rytmicznie na głos fragment ${p.title} bez śpiewania melodii — najpierw wolno (50 BPM), a potem szybciej (80 BPM).`
+          })
+        },
+        {
+          id: 'solo-sec-2',
+          number: 2,
+          title: 'Sama melodia',
+          subtitle: 'Te same 4 fragmenty z melodią na sylabach da-ba (50 i 80 BPM)',
+          hasMoreComing: false,
+          stations: buildSoloPhraseStations(2, {
+            syllableMode: 'daba',
+            playRhythmHits: false,
+            playPitchedNotes: true,
+            includeReference: true,
+            buildInstruction: (p) => p.fadeInCue
+              ? `Zaśpiewaj samą melodię fragmentu ${p.title} na sylabach „da-ba” (50 i 80 BPM). Na odliczaniu cicho narasta melodia poprzedniej frazy.`
+              : `Zaśpiewaj samą melodię fragmentu ${p.title} na sylabach „da-ba” z podpowiedzią wysokości dźwięku — w tempie 50 i 80 BPM.`
+          })
+        },
+        {
+          id: 'solo-sec-3',
+          number: 3,
+          title: 'Solo 1: „Go, go, go!”',
+          subtitle: 'Nowa linia Solo 1 w sekcji B — dłuższe nuty i mniej tekstu (50 i 80 BPM)',
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'solo-s3-e1',
+              code: 'Ćwiczenie 3.1',
+              number: 1,
+              title: '„Go, go, go! Tell them ev’rything you know!”',
+              badge: 'metronome',
+              badgeLabel: '50 / 80 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partId: 'P1',
+              measureRange: { startMeasure: 9, endMeasure: 16 },
+              fadeInCue: SOLO_FADE_BEFORE_GO_GO,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 50,
+              subparts: [
+                { mode: 'play', bpm: 50 },
+                { mode: 'play', bpm: 80 }
+              ],
+              instruction: 'Zaśpiewaj drugą część partii Solo 1: „Go, go, go! Tell them ev’rything you know!” (50 i 80 BPM). Na odliczaniu cicho narasta poprzednia fraza („Spread the picture on a wider screen!”).'
+            }
+          ]
+        },
+        {
+          id: 'solo-sec-4',
+          number: 4,
+          title: 'Melodia z tekstem',
+          subtitle: 'Połączenie melodii i tekstu w 4 fragmentach (50 i 80 BPM)',
+          hasMoreComing: false,
+          stations: buildSoloPhraseStations(4, {
+            playRhythmHits: false,
+            playPitchedNotes: true,
+            includeReference: false,
+            buildInstruction: (p) => p.fadeInCue
+              ? `Połącz melodię z tekstem we fragmencie ${p.title} (50 i 80 BPM). Podczas odliczania cicho narasta końcówka poprzedniej frazy.`
+              : `Połącz melodię z tekstem we fragmencie ${p.title} — najpierw w tempie 50 BPM, a potem 80 BPM.`
+          })
+        },
+        {
+          id: 'solo-sec-5',
+          number: 5,
+          title: 'Cała partia razem',
+          subtitle: 'Dwie ścieżki: 5a (Solo 1) i 5b (Solo 2) — osobno oraz z drugim głosem w tle (70 i 90 BPM)',
+          hasMoreComing: true,
+          branches: [
+            { id: '5a', label: '5a · Solo 1', themeClass: 'path-branch--a' },
+            { id: '5b', label: '5b · Solo 2', themeClass: 'path-branch--b' }
+          ],
+          stations: [
+            {
+              id: 'solo-s5a-e1',
+              code: 'Ćwiczenie 5a.1',
+              number: 1,
+              branch: '5a',
+              branchNumber: 1,
+              title: 'Solo 1',
+              badge: 'rabbit',
+              badgeLabel: '70 / 90 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partId: 'P1',
+              measureRange: { startMeasure: 1, endMeasure: 16 },
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 70,
+              subparts: [
+                { mode: 'play', bpm: 70 },
+                { mode: 'play', bpm: 90 }
+              ],
+              instruction: 'Zaśpiewaj całą partię Solo 1 — od „When I started” przez „wider screen!” aż po „Go, go, go! Tell them ev’rything you know!” w tempie 70 i 90 BPM.'
+            },
+            {
+              id: 'solo-s5a-e2',
+              code: 'Ćwiczenie 5a.2',
+              number: 2,
+              branch: '5a',
+              branchNumber: 2,
+              title: 'Solo 1 + ciche Solo 2',
+              badge: 'rabbit',
+              badgeLabel: '70 / 90 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partId: 'P1',
+              measureRange: { startMeasure: 1, endMeasure: 16 },
+              backgroundVoices: [
+                {
+                  partId: 'P2',
+                  startMeasure: 8,
+                  endMeasure: 16,
+                  targetStartBeat: 18,
+                  gain: 0.30
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 70,
+              subparts: [
+                { mode: 'play', bpm: 70 },
+                { mode: 'play', bpm: 90 }
+              ],
+              instruction: 'Zaśpiewaj całą partię Solo 1 — w sekcji B („Go, go, go!”) w tle ciszej dołączy Solo 2. Najpierw 70 BPM, potem 90 BPM.'
+            },
+            {
+              id: 'solo-s5b-e1',
+              code: 'Ćwiczenie 5b.1',
+              number: 3,
+              branch: '5b',
+              branchNumber: 1,
+              title: 'Solo 2',
+              badge: 'rabbit',
+              badgeLabel: '70 / 90 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partId: 'P2',
+              measureRange: { startMeasure: 8, endMeasure: 16 },
+              fadeInCue: SOLO_FADE_BEFORE_AND_THE,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 70,
+              subparts: [
+                { mode: 'play', bpm: 70 },
+                { mode: 'play', bpm: 90 }
+              ],
+              instruction: 'Zaśpiewaj całą partię Solo 2 — od przedtaktu „And the voice said…” aż do „of the rhythm of life.” w tempie 70 i 90 BPM. Podczas odliczania cicho narasta końcówka Solo 1.'
+            },
+            {
+              id: 'solo-s5b-e2',
+              code: 'Ćwiczenie 5b.2',
+              number: 4,
+              branch: '5b',
+              branchNumber: 2,
+              title: 'Solo 2 + ciche Solo 1',
+              badge: 'rabbit',
+              badgeLabel: '70 / 90 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partId: 'P2',
+              measureRange: { startMeasure: 8, endMeasure: 16 },
+              backgroundVoices: [
+                {
+                  partId: 'P1',
+                  startMeasure: 6,
+                  endMeasure: 16,
+                  targetStartBeat: 0,
+                  fadeInEndBeat: 5.5,
+                  minGain: 0.07,
+                  maxGain: 0.34,
+                  steadyGain: 0.30
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 70,
+              subparts: [
+                { mode: 'play', bpm: 70 },
+                { mode: 'play', bpm: 90 }
+              ],
+              instruction: 'Zaśpiewaj całą partię Solo 2 z cichszym Solo 1 w tle — końcówka Solo 1 narasta już na odliczaniu, a potem towarzyszy Ci w „Go, go, go!”. Tempo 70 i 90 BPM.'
             }
           ]
         }

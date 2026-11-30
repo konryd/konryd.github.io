@@ -110,6 +110,7 @@ async function downloadFileIntoCache(targetCache, relPath, hash) {
   // Store under canonical URL (without ?h=...) so standard page requests match cleanly
   const blob = await response.blob();
   const headers = new Headers(response.headers);
+  headers.set('Cache-Control', 'no-cache');
   const cleanResponse = new Response(blob, {
     status: response.status,
     statusText: response.statusText,
@@ -369,6 +370,11 @@ self.addEventListener('activate', (event) => {
 self.addEventListener('message', (event) => {
   const data = event.data;
   if (!data || typeof data !== 'object') return;
+
+  if (data.type === 'SKIP_WAITING') {
+    self.skipWaiting();
+    return;
+  }
 
   if (data.type === 'CHECK_UPDATES') {
     event.waitUntil(syncAssets(data.reason || 'client'));

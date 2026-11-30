@@ -1,67 +1,107 @@
 (function (global) {
   'use strict';
 
+  let cachedNoiseBuffer = null;
+
+  function getNoiseBuffer(ctx) {
+    if (cachedNoiseBuffer && cachedNoiseBuffer.sampleRate === ctx.sampleRate) {
+      return cachedNoiseBuffer;
+    }
+    const len = Math.max(1, Math.floor(ctx.sampleRate * 0.04));
+    const buf = ctx.createBuffer(1, len, ctx.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < len; i++) {
+      data[i] = Math.random() * 2 - 1;
+    }
+    cachedNoiseBuffer = buf;
+    return buf;
+  }
+
+  // Mild, warm wood/rim pulse for steady metronome beats (distinct from lower hand-drum syllable hits)
   function scheduleMetronomeTick(ctx, time, isDownbeat, gainScale) {
     const scale = typeof gainScale === 'number' ? gainScale : 1;
+
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
-
     osc.type = 'sine';
-    osc.frequency.setValueAtTime(isDownbeat ? 1180 : 860, time);
-    osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 920 : 700, time + 0.028);
+    osc.frequency.setValueAtTime(isDownbeat ? 560 : 430, time);
+    osc.frequency.exponentialRampToValueAtTime(isDownbeat ? 330 : 265, time + 0.026);
 
-    const peak = (isDownbeat ? 0.13 : 0.085) * scale;
+    const peak = (isDownbeat ? 0.09 : 0.06) * scale;
+    const decay = isDownbeat ? 0.046 : 0.036;
     gain.gain.setValueAtTime(0.0001, time);
     gain.gain.linearRampToValueAtTime(peak, time + 0.003);
-    gain.gain.exponentialRampToValueAtTime(0.0001, time + 0.036);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
 
     osc.connect(gain);
     gain.connect(ctx.destination);
-
     osc.start(time);
-    osc.stop(time + 0.042);
+    osc.stop(time + decay + 0.008);
+
+    // Subtle soft brush/rim transient
+    const noise = ctx.createBufferSource();
+    noise.buffer = getNoiseBuffer(ctx);
+    const filter = ctx.createBiquadFilter();
+    filter.type = 'bandpass';
+    filter.frequency.setValueAtTime(isDownbeat ? 1150 : 920, time);
+    filter.Q.setValueAtTime(1.6, time);
+
+    const nGain = ctx.createGain();
+    const nPeak = (isDownbeat ? 0.024 : 0.015) * scale;
+    nGain.gain.setValueAtTime(0.0001, time);
+    nGain.gain.linearRampToValueAtTime(nPeak, time + 0.002);
+    nGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.016);
+
+    noise.connect(filter);
+    filter.connect(nGain);
+    nGain.connect(ctx.destination);
+    noise.start(time);
+    noise.stop(time + 0.022);
   }
 
-  function scheduleRhythmHit(ctx, time, isAccent) {
+  // Soft, warm hand-drum (muted conga/tom) tap for rhythmic reading exercises
+  function scheduleRhythmHit(ctx, time, isAccent, gainScale) {
+    const scale = typeof gainScale === 'number' ? gainScale : 1.0;
+
+    // 1. Resonant drumhead body (smooth pitch-dropping sine, zero harsh harmonics)
     const bodyOsc = ctx.createOscillator();
-    const bodyFilter = ctx.createBiquadFilter();
     const bodyGain = ctx.createGain();
 
-    bodyOsc.type = 'triangle';
-    bodyOsc.frequency.setValueAtTime(isAccent ? 490 : 440, time);
-    bodyOsc.frequency.exponentialRampToValueAtTime(220, time + 0.075);
+    bodyOsc.type = 'sine';
+    bodyOsc.frequency.setValueAtTime(isAccent ? 245 : 210, time);
+    bodyOsc.frequency.exponentialRampToValueAtTime(isAccent ? 132 : 118, time + 0.052);
 
-    bodyFilter.type = 'bandpass';
-    bodyFilter.frequency.setValueAtTime(620, time);
-    bodyFilter.Q.setValueAtTime(1.4, time);
-
-    const bodyPeak = isAccent ? 0.48 : 0.40;
+    const bodyPeak = (isAccent ? 0.27 : 0.20) * scale;
+    const bodyDecay = isAccent ? 0.105 : 0.082;
     bodyGain.gain.setValueAtTime(0.0001, time);
     bodyGain.gain.linearRampToValueAtTime(bodyPeak, time + 0.004);
-    bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.09);
+    bodyGain.gain.exponentialRampToValueAtTime(0.0001, time + bodyDecay);
 
-    bodyOsc.connect(bodyFilter);
-    bodyFilter.connect(bodyGain);
+    bodyOsc.connect(bodyGain);
     bodyGain.connect(ctx.destination);
-
     bodyOsc.start(time);
-    bodyOsc.stop(time + 0.098);
+    bodyOsc.stop(time + bodyDecay + 0.01);
 
-    const snapOsc = ctx.createOscillator();
-    const snapGain = ctx.createGain();
-    snapOsc.type = 'square';
-    snapOsc.frequency.setValueAtTime(1550, time);
-    snapOsc.frequency.exponentialRampToValueAtTime(520, time + 0.02);
+    // 2. Gentle palm-on-skin attack (filtered noise instead of harsh square wave)
+    const skinNoise = ctx.createBufferSource();
+    skinNoise.buffer = getNoiseBuffer(ctx);
 
-    snapGain.gain.setValueAtTime(0.0001, time);
-    snapGain.gain.linearRampToValueAtTime(0.18, time + 0.002);
-    snapGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.024);
+    const skinFilter = ctx.createBiquadFilter();
+    skinFilter.type = 'bandpass';
+    skinFilter.frequency.setValueAtTime(isAccent ? 860 : 740, time);
+    skinFilter.Q.setValueAtTime(1.1, time);
 
-    snapOsc.connect(snapGain);
-    snapGain.connect(ctx.destination);
+    const skinGain = ctx.createGain();
+    const skinPeak = (isAccent ? 0.065 : 0.042) * scale;
+    skinGain.gain.setValueAtTime(0.0001, time);
+    skinGain.gain.linearRampToValueAtTime(skinPeak, time + 0.0025);
+    skinGain.gain.exponentialRampToValueAtTime(0.0001, time + 0.022);
 
-    snapOsc.start(time);
-    snapOsc.stop(time + 0.03);
+    skinNoise.connect(skinFilter);
+    skinFilter.connect(skinGain);
+    skinGain.connect(ctx.destination);
+    skinNoise.start(time);
+    skinNoise.stop(time + 0.028);
   }
 
   const STEP_SEMITONES = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
@@ -305,14 +345,14 @@
     }
 
     const noteEvents = [];
-    if (playPitchedNotes && Array.isArray(options.pickupNotes)) {
+    if ((playPitchedNotes || playRhythmHits) && Array.isArray(options.pickupNotes)) {
       options.pickupNotes.forEach((pn) => {
         noteEvents.push({
           beat: pn.beat,
           durationBeats: pn.durationBeats || 0.5,
           freq: pitchToFreq(pn),
           gainScale: typeof pn.gainScale === 'number' ? pn.gainScale : 0.35,
-          isAccent: false
+          isAccent: Boolean(pn.isAccent)
         });
       });
     }
@@ -497,7 +537,7 @@
               glissSpec
             );
           } else {
-            scheduleRhythmHit(ctx, t, ev.isAccent);
+            scheduleRhythmHit(ctx, t, ev.isAccent, ev.gainScale);
           }
         }
         nextNoteIdx += 1;

@@ -73,6 +73,7 @@
     currentTempo: 40,
     tempoOptions: DEFAULT_TEMPO_OPTIONS,
     isFocusDrill: false,
+    hasSubparts: false,
     isVariantCompare: false,
     variantControllers: [],
     focusSubparts: [],
@@ -107,6 +108,7 @@
     progressBadgeAlt: document.getElementById('progress-badge-alt'),
     progressBadgeSopran: document.getElementById('progress-badge-sopran'),
     progressBadgeBas: document.getElementById('progress-badge-bas'),
+    progressBadgeSolo: document.getElementById('progress-badge-solo'),
 
     btnBackVoices: document.getElementById('btn-back-voices'),
     pathVoiceTitle: document.getElementById('path-voice-title'),
@@ -177,6 +179,19 @@
     btnCloseRatingModal: document.getElementById('btn-close-rating-modal'),
     ratingButtons: document.querySelectorAll('[data-rating]'),
 
+    streakModal: document.getElementById('streak-modal'),
+    btnCloseStreakModal: document.getElementById('btn-close-streak-modal'),
+    streakModalFlameBadge: document.getElementById('streak-modal-flame-badge'),
+    streakModalTitle: document.getElementById('streak-modal-title'),
+    streakModalSubtitle: document.getElementById('streak-modal-subtitle'),
+    streakFreezeCard: document.getElementById('streak-freeze-card'),
+    streakFreezeBadge: document.getElementById('streak-freeze-badge'),
+    streakFreezeDesc: document.getElementById('streak-freeze-desc'),
+    btnStreakPrevMonth: document.getElementById('btn-streak-prev-month'),
+    btnStreakNextMonth: document.getElementById('btn-streak-next-month'),
+    streakCalendarMonth: document.getElementById('streak-calendar-month'),
+    streakCalendarGrid: document.getElementById('streak-calendar-grid'),
+
     confettiCanvas: document.getElementById('confetti-canvas'),
     celebrationSubtitle: document.getElementById('celebration-subtitle'),
     statRatingStars: document.getElementById('stat-rating-stars'),
@@ -187,7 +202,16 @@
     btnReplayFanfare: document.getElementById('btn-replay-fanfare')
   };
 
-  // ==================== STREAK & STORAGE ====================
+  // ==================== STREAK, AUTO-FREEZE & CALENDAR ====================
+  const POLISH_MONTHS = [
+    'Styczeń', 'Luty', 'Marzec', 'Kwiecień', 'Maj', 'Czerwiec',
+    'Lipiec', 'Sierpień', 'Wrzesień', 'Październik', 'Listopad', 'Grudzień'
+  ];
+  const POLISH_MONTHS_SHORT_GEN = [
+    'sty', 'lut', 'mar', 'kwi', 'maj', 'cze',
+    'lip', 'sie', 'wrz', 'paź', 'lis', 'gru'
+  ];
+
   function getLocalDateKey(date) {
     const d = date || new Date();
     const y = d.getFullYear();
@@ -196,27 +220,84 @@
     return `${y}-${m}-${day}`;
   }
 
-  function getYesterdayDateKey() {
-    const d = new Date();
-    d.setDate(d.getDate() - 1);
+  function parseDateKey(dateKey) {
+    const parts = String(dateKey || '').split('-').map((n) => parseInt(n, 10));
+    if (parts.length !== 3 || parts.some((n) => Number.isNaN(n))) return null;
+    return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0, 0);
+  }
+
+  function shiftDateKey(dateKey, deltaDays) {
+    const d = parseDateKey(dateKey);
+    if (!d) return null;
+    d.setDate(d.getDate() + deltaDays);
     return getLocalDateKey(d);
+  }
+
+  // ISO 8601 Monday-based week key ("YYYY-Www") so 1 freeze per calendar week (Mon–Sun)
+  function getIsoWeekKey(dateKey) {
+    const d = parseDateKey(dateKey);
+    if (!d) return '';
+    const tmp = new Date(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()));
+    const dayNum = tmp.getUTCDay() || 7;
+    tmp.setUTCDate(tmp.getUTCDate() + 4 - dayNum);
+    const yearStart = new Date(Date.UTC(tmp.getUTCFullYear(), 0, 1));
+    const weekNo = Math.ceil((((tmp - yearStart) / 86400000) + 1) / 7);
+    return `${tmp.getUTCFullYear()}-W${String(weekNo).padStart(2, '0')}`;
+  }
+
+  function formatShortPolishDate(dateKey) {
+    const d = parseDateKey(dateKey);
+    if (!d) return dateKey;
+    return `${d.getDate()} ${POLISH_MONTHS_SHORT_GEN[d.getMonth()]}`;
   }
 
   function formatStreakDays(count) {
     return count === 1 ? '1 dzień' : `${count} dni`;
   }
 
+  function normalizeDateList(list) {
+    if (!Array.isArray(list)) return [];
+    const unique = new Set();
+    list.forEach((item) => {
+      if (typeof item === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(item)) {
+        unique.add(item);
+      }
+    });
+    return Array.from(unique).sort();
+  }
+
   function loadStreak() {
+    const empty = { practicedDates: [], frozenDates: [], count: 0, lastDate: null };
     try {
       const raw = global.localStorage.getItem(STREAK_STORAGE_KEY);
-      if (!raw) return { count: 0, lastDate: null };
+      if (!raw) return empty;
       const parsed = JSON.parse(raw);
+      if (!parsed || typeof parsed !== 'object') return empty;
+
+      let practicedDates = normalizeDateList(parsed.practicedDates);
+      const frozenDates = normalizeDateList(parsed.frozenDates);
+
+      // Migrate legacy { count, lastDate } records cleanly without losing streak history
+      if (!practicedDates.length && typeof parsed.lastDate === 'string' && parseDateKey(parsed.lastDate)) {
+        const legacyCount = Math.max(1, Number(parsed.count) || 1);
+        for (let i = legacyCount - 1; i >= 0; i--) {
+          const dk = shiftDateKey(parsed.lastDate, -i);
+          if (dk) practicedDates.push(dk);
+        }
+        practicedDates = normalizeDateList(practicedDates);
+      }
+
+      const practicedSet = new Set(practicedDates);
+      const cleanFrozen = frozenDates.filter((d) => !practicedSet.has(d));
+
       return {
-        count: Number(parsed && parsed.count) || 0,
-        lastDate: (parsed && typeof parsed.lastDate === 'string') ? parsed.lastDate : null
+        practicedDates,
+        frozenDates: cleanFrozen,
+        count: Number(parsed.count) || 0,
+        lastDate: practicedDates[practicedDates.length - 1] || null
       };
     } catch (_) {
-      return { count: 0, lastDate: null };
+      return empty;
     }
   }
 
@@ -228,49 +309,242 @@
     }
   }
 
-  function getEffectiveStreak() {
-    const today = getLocalDateKey();
-    const yesterday = getYesterdayDateKey();
-    if (state.streak.lastDate === today) {
-      return { count: Math.max(1, state.streak.count), activeToday: true };
+  // Automatically apply up to 1 streak freeze per ISO week (Mon–Sun) when a day is dropped,
+  // with no lifetime cap, as long as the missed gap up to yesterday can be bridged cleanly.
+  function reconcileStreakFreezes(todayKey) {
+    const practiced = state.streak.practicedDates || [];
+    const frozen = state.streak.frozenDates || [];
+    if (!practiced.length) return false;
+
+    const practicedSet = new Set(practiced);
+    const frozenSet = new Set(frozen);
+    const yesterdayKey = shiftDateKey(todayKey, -1);
+
+    let lastPracticedBeforeToday = null;
+    for (let i = practiced.length - 1; i >= 0; i--) {
+      if (practiced[i] < todayKey) {
+        lastPracticedBeforeToday = practiced[i];
+        break;
+      }
     }
-    if (state.streak.lastDate === yesterday) {
-      return { count: state.streak.count, activeToday: false };
+    if (!lastPracticedBeforeToday || lastPracticedBeforeToday >= yesterdayKey) {
+      return false;
     }
-    return { count: 0, activeToday: false };
+
+    const usedWeeks = new Set();
+    frozen.forEach((d) => {
+      const wk = getIsoWeekKey(d);
+      if (wk) usedWeeks.add(wk);
+    });
+
+    const proposedFreezes = [];
+    let cursor = shiftDateKey(lastPracticedBeforeToday, 1);
+    let safety = 0;
+    let bridgeable = true;
+
+    while (cursor && cursor <= yesterdayKey && safety < 400) {
+      safety += 1;
+      if (!practicedSet.has(cursor) && !frozenSet.has(cursor)) {
+        const wk = getIsoWeekKey(cursor);
+        if (usedWeeks.has(wk)) {
+          bridgeable = false;
+          break;
+        }
+        usedWeeks.add(wk);
+        proposedFreezes.push(cursor);
+      }
+      cursor = shiftDateKey(cursor, 1);
+    }
+
+    if (bridgeable && proposedFreezes.length > 0) {
+      state.streak.frozenDates = normalizeDateList(frozen.concat(proposedFreezes));
+      saveStreak();
+      return true;
+    }
+    return false;
+  }
+
+  function getEffectiveStreak(todayOverride) {
+    const todayKey = todayOverride || getLocalDateKey();
+    reconcileStreakFreezes(todayKey);
+
+    const practicedSet = new Set(state.streak.practicedDates || []);
+    const frozenSet = new Set(state.streak.frozenDates || []);
+    const activeToday = practicedSet.has(todayKey);
+    const yesterdayKey = shiftDateKey(todayKey, -1);
+
+    let cursor = activeToday ? todayKey : yesterdayKey;
+    let count = 0;
+    let usedFreezeInChain = false;
+    let safety = 0;
+
+    while (cursor && safety < 4000) {
+      safety += 1;
+      if (practicedSet.has(cursor)) {
+        count += 1;
+      } else if (frozenSet.has(cursor)) {
+        usedFreezeInChain = true;
+      } else {
+        break;
+      }
+      cursor = shiftDateKey(cursor, -1);
+    }
+
+    const thisWeekKey = getIsoWeekKey(todayKey);
+    const frozenThisWeekDate = (state.streak.frozenDates || []).find(
+      (d) => getIsoWeekKey(d) === thisWeekKey
+    ) || null;
+
+    return {
+      count,
+      activeToday,
+      protectedByFreeze: count > 0 && !activeToday && frozenSet.has(yesterdayKey),
+      usedFreezeInChain,
+      freezeAvailableThisWeek: !frozenThisWeekDate,
+      frozenThisWeekDate,
+      todayKey
+    };
   }
 
   function recordPracticeForToday() {
-    const today = getLocalDateKey();
-    const yesterday = getYesterdayDateKey();
-    if (state.streak.lastDate === today) {
-      return getEffectiveStreak();
-    }
-    if (state.streak.lastDate === yesterday) {
-      state.streak.count = (state.streak.count || 0) + 1;
-    } else {
-      state.streak.count = 1;
-    }
-    state.streak.lastDate = today;
+    const todayKey = getLocalDateKey();
+    reconcileStreakFreezes(todayKey);
+
+    const practicedSet = new Set(state.streak.practicedDates || []);
+    practicedSet.add(todayKey);
+    state.streak.practicedDates = Array.from(practicedSet).sort();
+    state.streak.frozenDates = (state.streak.frozenDates || []).filter((d) => d !== todayKey);
+
+    const effective = getEffectiveStreak(todayKey);
+    state.streak.count = effective.count;
+    state.streak.lastDate = todayKey;
     saveStreak();
     updateStreakUI();
-    return getEffectiveStreak();
+    return effective;
   }
 
   function updateStreakUI() {
-    const { count, activeToday } = getEffectiveStreak();
-    const label = `Seria: ${formatStreakDays(count)}`;
+    const { count, activeToday, protectedByFreeze } = getEffectiveStreak();
+    const label = `Seria: ${formatStreakDays(count)} — otwórz kalendarz`;
 
-    if (els.streakCountHome && els.streakPillHome) {
-      els.streakCountHome.textContent = String(count);
-      els.streakPillHome.classList.toggle('streak-pill--active', activeToday);
-      els.streakPillHome.setAttribute('aria-label', label);
+    [
+      { pill: els.streakPillHome, countEl: els.streakCountHome },
+      { pill: els.streakPillPath, countEl: els.streakCountPath }
+    ].forEach(({ pill, countEl }) => {
+      if (!pill || !countEl) return;
+      countEl.textContent = String(count);
+      pill.classList.toggle('streak-pill--active', activeToday);
+      pill.classList.toggle('streak-pill--frozen', !activeToday && protectedByFreeze);
+      pill.setAttribute('aria-label', label);
+    });
+  }
+
+  let streakCalYear = new Date().getFullYear();
+  let streakCalMonth = new Date().getMonth();
+
+  function renderStreakCalendar() {
+    if (!els.streakCalendarGrid || !els.streakCalendarMonth) return;
+
+    const today = new Date();
+    const todayKey = getLocalDateKey(today);
+    const curYear = today.getFullYear();
+    const curMonth = today.getMonth();
+
+    const effective = getEffectiveStreak(todayKey);
+
+    if (els.streakModalTitle) {
+      els.streakModalTitle.textContent = formatStreakDays(effective.count);
     }
-    if (els.streakCountPath && els.streakPillPath) {
-      els.streakCountPath.textContent = String(count);
-      els.streakPillPath.classList.toggle('streak-pill--active', activeToday);
-      els.streakPillPath.setAttribute('aria-label', label);
+    if (els.streakModalFlameBadge) {
+      els.streakModalFlameBadge.classList.toggle('is-active', effective.activeToday);
+      els.streakModalFlameBadge.classList.toggle('is-frozen', !effective.activeToday && effective.protectedByFreeze);
     }
+    if (els.streakModalSubtitle) {
+      if (effective.activeToday) {
+        els.streakModalSubtitle.textContent = 'Dzisiejsza próba zaliczona — tak trzymaj!';
+      } else if (effective.protectedByFreeze) {
+        els.streakModalSubtitle.textContent = 'Zamrożenie uratowało wczorajszy dzień! Poćwicz dzisiaj.';
+      } else if (effective.count > 0) {
+        els.streakModalSubtitle.textContent = 'Zrób dzisiaj ćwiczenie, aby przedłużyć serię.';
+      } else {
+        els.streakModalSubtitle.textContent = 'Zrób ćwiczenie dzisiaj, aby rozpocząć serię.';
+      }
+    }
+
+    if (els.streakFreezeCard && els.streakFreezeBadge && els.streakFreezeDesc) {
+      const isUsed = !effective.freezeAvailableThisWeek;
+      els.streakFreezeCard.classList.toggle('is-used', isUsed);
+      els.streakFreezeBadge.textContent = isUsed ? 'Użyte w tym tyg.' : 'Dostępne w tym tyg.';
+      els.streakFreezeDesc.textContent = isUsed
+        ? `Automatycznie zamrożono ${formatShortPolishDate(effective.frozenThisWeekDate)}. Nowe zamrożenie od poniedziałku (1 na tydzień, bez limitu łącznie).`
+        : 'Włącza się automatycznie, gdy opuścisz dzień (1 na tydzień, bez limitu łącznie).';
+    }
+
+    els.streakCalendarMonth.textContent = `${POLISH_MONTHS[streakCalMonth]} ${streakCalYear}`;
+    if (els.btnStreakNextMonth) {
+      els.btnStreakNextMonth.disabled =
+        streakCalYear > curYear || (streakCalYear === curYear && streakCalMonth >= curMonth);
+    }
+
+    const practicedSet = new Set(state.streak.practicedDates || []);
+    const frozenSet = new Set(state.streak.frozenDates || []);
+
+    const firstDay = new Date(streakCalYear, streakCalMonth, 1);
+    const daysInMonth = new Date(streakCalYear, streakCalMonth + 1, 0).getDate();
+    // Monday = 0 ... Sunday = 6
+    const leadingBlanks = (firstDay.getDay() + 6) % 7;
+
+    els.streakCalendarGrid.innerHTML = '';
+
+    for (let i = 0; i < leadingBlanks; i++) {
+      const blank = document.createElement('span');
+      blank.className = 'streak-cal-day streak-cal-day--empty';
+      blank.setAttribute('aria-hidden', 'true');
+      els.streakCalendarGrid.appendChild(blank);
+    }
+
+    for (let day = 1; day <= daysInMonth; day++) {
+      const dateKey = `${streakCalYear}-${String(streakCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
+      const cell = document.createElement('span');
+      cell.className = 'streak-cal-day';
+      cell.textContent = String(day);
+
+      const isPracticed = practicedSet.has(dateKey);
+      const isFrozen = frozenSet.has(dateKey);
+      const isToday = dateKey === todayKey;
+      const isFuture = dateKey > todayKey;
+
+      if (isPracticed) {
+        cell.classList.add('streak-cal-day--practiced');
+        cell.title = `${formatShortPolishDate(dateKey)} — ćwiczenie`;
+      } else if (isFrozen) {
+        cell.classList.add('streak-cal-day--frozen');
+        cell.title = `${formatShortPolishDate(dateKey)} — automatyczne zamrożenie serii`;
+      } else if (isFuture) {
+        cell.classList.add('streak-cal-day--future');
+      }
+
+      if (isToday) {
+        cell.classList.add('streak-cal-day--today');
+      }
+
+      els.streakCalendarGrid.appendChild(cell);
+    }
+  }
+
+  function openStreakModal() {
+    if (!els.streakModal) return;
+    const now = new Date();
+    streakCalYear = now.getFullYear();
+    streakCalMonth = now.getMonth();
+    updateStreakUI();
+    renderStreakCalendar();
+    els.streakModal.hidden = false;
+  }
+
+  function closeStreakModal() {
+    if (!els.streakModal) return;
+    els.streakModal.hidden = true;
   }
 
   function loadCompletedStations() {
@@ -326,7 +600,8 @@
     const pairs = [
       { id: 'alt', el: els.progressBadgeAlt },
       { id: 'sopran', el: els.progressBadgeSopran },
-      { id: 'bas', el: els.progressBadgeBas }
+      { id: 'bas', el: els.progressBadgeBas },
+      { id: 'solo', el: els.progressBadgeSolo }
     ];
 
     pairs.forEach(({ id, el }) => {
@@ -398,7 +673,7 @@
   }
 
   function applyVoiceTheme(voiceId) {
-    els.app.classList.remove('theme-alt', 'theme-sopran', 'theme-bas');
+    els.app.classList.remove('theme-alt', 'theme-sopran', 'theme-bas', 'theme-solo');
     const voice = global.ChoirData.VOICES[voiceId];
     if (voice && voice.themeClass) {
       els.app.classList.add(voice.themeClass);
@@ -406,8 +681,18 @@
   }
 
   // ==================== HASH DEEP-LINK ROUTING ====================
-  const VOICE_HASH_SLUGS = { alt: 'alt', sopran: 'sop', bas: 'bas' };
-  const VOICE_HASH_ALIASES = { alt: 'alt', sop: 'sopran', sopran: 'sopran', bas: 'bas', basso: 'bas' };
+  const VOICE_HASH_SLUGS = { alt: 'alt', sopran: 'sop', bas: 'bas', solo: 'solo' };
+  const VOICE_HASH_ALIASES = {
+    alt: 'alt',
+    sop: 'sopran',
+    sopran: 'sopran',
+    bas: 'bas',
+    basso: 'bas',
+    solo: 'solo',
+    solista: 'solo',
+    solisci: 'solo',
+    soloist: 'solo'
+  };
 
   function buildVoiceHash(voiceId) {
     const slug = VOICE_HASH_SLUGS[voiceId] || voiceId;
@@ -417,6 +702,9 @@
   function buildStationHash(voiceId, section, station) {
     const slug = VOICE_HASH_SLUGS[voiceId] || voiceId;
     if (!slug || !section || !station) return '';
+    if (station.branch && station.branchNumber) {
+      return `#${slug}-${station.branch}-${station.branchNumber}`;
+    }
     return `#${slug}-${section.number}-${station.number}`;
   }
 
@@ -447,17 +735,21 @@
       return { type: 'voice', voiceId: VOICE_HASH_ALIASES[cleaned] };
     }
 
-    // 2. Short exercise link: #sop-2-2, #sop-2.2, #sopran-2-2, #alt-1-3, #bas-1-1, #sop-s2-e2
-    const match = cleaned.match(/^(alt|sop|sopran|bas|basso)[-/](?:s)?(\d+)[-.](?:e)?(\d+)$/);
+    // 2. Short exercise link: #sop-2-2, #alt-1-3, #bas-1-1, #solo-1-1, #solo-5a-1, #solo-5b-2
+    const match = cleaned.match(/^(alt|sop|sopran|bas|basso|solo|solista|solisci|soloist)[-/](?:s)?(\d+)([a-z]?)[-.](?:e)?(\d+)$/);
     if (match) {
       const voiceId = VOICE_HASH_ALIASES[match[1]];
       const secNum = parseInt(match[2], 10);
-      const exNum = parseInt(match[3], 10);
+      const branchLetter = match[3] || '';
+      const exNum = parseInt(match[4], 10);
       const voice = global.ChoirData.VOICES[voiceId];
       if (voice && Array.isArray(voice.sections)) {
         const section = voice.sections.find((s) => s.number === secNum);
+        const branchId = branchLetter ? `${secNum}${branchLetter}` : null;
         const station = section && Array.isArray(section.stations)
-          ? section.stations.find((st) => st.number === exNum)
+          ? (branchId
+              ? section.stations.find((st) => st.branch === branchId && st.branchNumber === exNum)
+              : section.stations.find((st) => st.number === exNum))
           : null;
         if (section && station) {
           return {
@@ -668,16 +960,9 @@
       nodesHost.className = 'path-nodes';
       stage.appendChild(nodesHost);
 
-      section.stations.forEach((station, index) => {
-        const row = document.createElement('div');
-        row.className = 'path-row';
-
-        const dir = index % 2 === 0 ? -1 : 1;
-        const offsetX = Math.round(dir * amplitude * 0.92);
-
+      function buildStationCard(station, isBranchNode) {
         const stationWrap = document.createElement('div');
         stationWrap.className = 'station station--lesson';
-        stationWrap.style.setProperty('--offset-x', `${offsetX}px`);
 
         const isDone = isStationCompleted(station.id);
         const earnedStars = getStationStars(station.id);
@@ -685,7 +970,11 @@
 
         const nodeWrap = document.createElement('div');
         nodeWrap.className = 'lesson-node-wrap';
-        nodeWrap.dataset.trailAnchor = 'true';
+        if (isBranchNode) {
+          nodeWrap.dataset.branchAnchor = 'true';
+        } else {
+          nodeWrap.dataset.trailAnchor = 'true';
+        }
 
         if (isCurrent) {
           const bubble = document.createElement('span');
@@ -737,6 +1026,13 @@
           rabbitBadge.setAttribute('aria-label', 'Szybsze tempo');
           rabbitBadge.innerHTML = RABBIT_SVG;
           nodeWrap.appendChild(rabbitBadge);
+        } else if (station.badge === 'metronome') {
+          const metroBadge = document.createElement('span');
+          metroBadge.className = 'station-metronome-badge';
+          metroBadge.title = 'Dwa tempa (50 / 80 BPM)';
+          metroBadge.setAttribute('aria-label', 'Dwa tempa');
+          metroBadge.innerHTML = METRONOME_SVG;
+          nodeWrap.appendChild(metroBadge);
         } else if (station.badge === 'focus') {
           const focusBadge = document.createElement('span');
           focusBadge.className = 'station-focus-badge';
@@ -762,21 +1058,82 @@
           ${starsMarkup}
         `;
         stationWrap.appendChild(caption);
-        row.appendChild(stationWrap);
+        return stationWrap;
+      }
 
-        const bystander = state.activeBystanders[bystanderCursor++];
-        if (bystander) {
-          const side = dir < 0 ? 'right' : 'left';
-          row.appendChild(createBystanderElement(bystander, side));
-        }
+      if (Array.isArray(section.branches) && section.branches.length >= 2) {
+        stage.classList.add('path-stage--branched');
+        nodesHost.classList.add('path-nodes--branched');
 
-        nodesHost.appendChild(row);
-      });
+        // Top-center visual fork hub where the road splits into 5a and 5b
+        const forkHub = document.createElement('div');
+        forkHub.className = 'path-fork-hub';
+        forkHub.dataset.forkOrigin = 'true';
+        forkHub.setAttribute('aria-hidden', 'true');
+        forkHub.innerHTML = `
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="5" r="2.2"/>
+            <path d="M12 7.2v2.3c0 2.5-5 2.5-5 5.5v3.5"/>
+            <path d="M12 9.5c0 2.5 5 2.5 5 5.5v3.5"/>
+            <polyline points="4.5 16 7 18.5 9.5 16"/>
+            <polyline points="14.5 16 17 18.5 19.5 16"/>
+          </svg>
+        `;
+        nodesHost.appendChild(forkHub);
+
+        const branchesGrid = document.createElement('div');
+        branchesGrid.className = 'path-branches-grid';
+
+        section.branches.forEach((branch) => {
+          const branchCol = document.createElement('div');
+          branchCol.className = `path-branch ${branch.themeClass || ''}`.trim();
+          branchCol.dataset.branchId = branch.id;
+
+          const branchPill = document.createElement('div');
+          branchPill.className = 'path-branch__pill';
+          branchPill.textContent = branch.label;
+          branchCol.appendChild(branchPill);
+
+          const branchNodes = document.createElement('div');
+          branchNodes.className = 'path-branch__nodes';
+
+          const branchStations = section.stations.filter((st) => st.branch === branch.id);
+          branchStations.forEach((station) => {
+            branchNodes.appendChild(buildStationCard(station, true));
+          });
+
+          branchCol.appendChild(branchNodes);
+          branchesGrid.appendChild(branchCol);
+        });
+
+        nodesHost.appendChild(branchesGrid);
+      } else {
+        section.stations.forEach((station, index) => {
+          const row = document.createElement('div');
+          row.className = 'path-row';
+
+          const dir = index % 2 === 0 ? -1 : 1;
+          const offsetX = Math.round(dir * amplitude * 0.92);
+
+          const stationWrap = buildStationCard(station, false);
+          stationWrap.style.setProperty('--offset-x', `${offsetX}px`);
+          row.appendChild(stationWrap);
+
+          const bystander = state.activeBystanders[bystanderCursor++];
+          if (bystander) {
+            const side = dir < 0 ? 'right' : 'left';
+            row.appendChild(createBystanderElement(bystander, side));
+          }
+
+          nodesHost.appendChild(row);
+        });
+      }
 
       if (section.hasMoreComing) {
+        const isBranched = Array.isArray(section.branches) && section.branches.length >= 2;
         const nextIndex = section.stations.length;
         const dir = nextIndex % 2 === 0 ? -1 : 1;
-        const offsetX = Math.round(dir * amplitude * 0.92);
+        const offsetX = isBranched ? 0 : Math.round(dir * amplitude * 0.92);
 
         const row = document.createElement('div');
         row.className = 'path-row path-row--upcoming';
@@ -787,7 +1144,11 @@
 
         const nodeWrap = document.createElement('div');
         nodeWrap.className = 'upcoming-node-wrap';
-        nodeWrap.dataset.trailAnchor = 'true';
+        if (isBranched) {
+          nodeWrap.dataset.forkMerge = 'true';
+        } else {
+          nodeWrap.dataset.trailAnchor = 'true';
+        }
         nodeWrap.dataset.trailTail = 'true';
         nodeWrap.innerHTML = `
           <div class="upcoming-node" aria-hidden="true">
@@ -814,10 +1175,12 @@
 
         row.appendChild(upcomingWrap);
 
-        const nextBystander = state.activeBystanders[bystanderCursor++];
-        if (nextBystander) {
-          const side = dir < 0 ? 'right' : 'left';
-          row.appendChild(createBystanderElement(nextBystander, side));
+        if (!isBranched) {
+          const nextBystander = state.activeBystanders[bystanderCursor++];
+          if (nextBystander) {
+            const side = dir < 0 ? 'right' : 'left';
+            row.appendChild(createBystanderElement(nextBystander, side));
+          }
         }
 
         nodesHost.appendChild(row);
@@ -839,39 +1202,36 @@
       const stageRect = stage.getBoundingClientRect();
       if (!stageRect.width || !stageRect.height) return;
 
-      const anchors = nodesHost.querySelectorAll('[data-trail-anchor="true"]');
-      if (anchors.length < 2) {
-        trailSvg.innerHTML = '';
-        return;
-      }
-
-      const points = Array.from(anchors).map((el) => {
+      const centerPoint = (el) => {
         const r = el.getBoundingClientRect();
         return {
           x: r.left - stageRect.left + r.width / 2,
           y: r.top - stageRect.top + r.height / 2,
           isTail: el.dataset.trailTail === 'true'
         };
-      });
+      };
 
-      let d = `M ${points[0].x.toFixed(1)} ${points[0].y.toFixed(1)}`;
-      for (let i = 0; i < points.length - 1; i++) {
-        const p0 = points[i];
-        const p1 = points[i + 1];
-        const midY = (p0.y + p1.y) / 2;
-        d += ` C ${p0.x.toFixed(1)} ${midY.toFixed(1)}, ${p1.x.toFixed(1)} ${midY.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
-      }
+      const buildSmoothPath = (pts) => {
+        if (!pts.length) return '';
+        let pathD = `M ${pts[0].x.toFixed(1)} ${pts[0].y.toFixed(1)}`;
+        for (let i = 0; i < pts.length - 1; i++) {
+          const p0 = pts[i];
+          const p1 = pts[i + 1];
+          const midY = (p0.y + p1.y) / 2;
+          pathD += ` C ${p0.x.toFixed(1)} ${midY.toFixed(1)}, ${p1.x.toFixed(1)} ${midY.toFixed(1)}, ${p1.x.toFixed(1)} ${p1.y.toFixed(1)}`;
+        }
+        return pathD;
+      };
 
-      let tailMarkup = '';
-      const last = points[points.length - 1];
-      if (last.isTail) {
+      const buildTailMarkup = (last) => {
+        if (!last || !last.isTail) return '';
         const targetX = stageRect.width * 0.5;
         const tailEndY = Math.min(stageRect.height - 6, last.y + 135);
         const midY = (last.y + tailEndY) / 2;
         const tailD = `M ${last.x.toFixed(1)} ${last.y.toFixed(1)} C ${last.x.toFixed(1)} ${midY.toFixed(1)}, ${targetX.toFixed(1)} ${midY.toFixed(1)}, ${targetX.toFixed(1)} ${tailEndY.toFixed(1)}`;
         const outerGradId = `trail-fade-outer-${stageIndex}`;
         const innerGradId = `trail-fade-inner-${stageIndex}`;
-        tailMarkup = `
+        return `
           <defs>
             <linearGradient id="${outerGradId}" x1="0" y1="${last.y.toFixed(1)}" x2="0" y2="${tailEndY.toFixed(1)}" gradientUnits="userSpaceOnUse">
               <stop offset="0%" stop-color="#E2E8F0" stop-opacity="0.9"/>
@@ -885,7 +1245,46 @@
           <path d="${tailD}" fill="none" stroke="url(#${outerGradId})" stroke-width="14" stroke-linecap="round"/>
           <path d="${tailD}" fill="none" stroke="url(#${innerGradId})" stroke-width="4" stroke-dasharray="8 12" stroke-linecap="round"/>
         `;
+      };
+
+      if (stage.classList.contains('path-stage--branched')) {
+        const forkOriginEl = nodesHost.querySelector('[data-fork-origin="true"]');
+        const forkMergeEl = nodesHost.querySelector('[data-fork-merge="true"]');
+        const branchCols = Array.from(nodesHost.querySelectorAll('.path-branch'));
+        const originPt = forkOriginEl ? centerPoint(forkOriginEl) : { x: stageRect.width / 2, y: 12 };
+        const mergePt = forkMergeEl ? centerPoint(forkMergeEl) : null;
+
+        const branchPaths = [];
+        branchCols.forEach((col) => {
+          const anchors = Array.from(col.querySelectorAll('[data-branch-anchor="true"]'));
+          if (!anchors.length) return;
+          const pts = [originPt, ...anchors.map(centerPoint)];
+          if (mergePt) pts.push(mergePt);
+          branchPaths.push(buildSmoothPath(pts));
+        });
+
+        const tailMarkup = buildTailMarkup(mergePt);
+        const outerPaths = branchPaths
+          .map((pd) => `<path d="${pd}" fill="none" stroke="#E2E8F0" stroke-width="14" stroke-linecap="round"/>`)
+          .join('');
+        const innerPaths = branchPaths
+          .map((pd) => `<path d="${pd}" fill="none" stroke="#CBD5E1" stroke-width="4" stroke-dasharray="10 12" stroke-linecap="round"/>`)
+          .join('');
+
+        trailSvg.setAttribute('viewBox', `0 0 ${stageRect.width} ${stageRect.height}`);
+        trailSvg.innerHTML = `${tailMarkup}${outerPaths}${innerPaths}`;
+        return;
       }
+
+      const anchors = nodesHost.querySelectorAll('[data-trail-anchor="true"]');
+      if (anchors.length < 2) {
+        trailSvg.innerHTML = '';
+        return;
+      }
+
+      const points = Array.from(anchors).map(centerPoint);
+      const d = buildSmoothPath(points);
+      const tailMarkup = buildTailMarkup(points[points.length - 1]);
 
       trailSvg.setAttribute('viewBox', `0 0 ${stageRect.width} ${stageRect.height}`);
       trailSvg.innerHTML = `
@@ -979,6 +1378,21 @@
       els.lyricsBody.appendChild(lineEl);
     });
 
+    const lineEls = Array.from(els.lyricsBody.querySelectorAll('.lyrics-line'));
+    const lineBeatRanges = [];
+    let sylCursor = 0;
+    lyricsModel.lines.forEach((words, lineIdx) => {
+      let count = 0;
+      words.forEach((w) => { count += w.syllables.length; });
+      const refsInLine = syllableRefs.slice(sylCursor, sylCursor + count);
+      sylCursor += count;
+      lineBeatRanges.push({
+        el: lineEls[lineIdx],
+        refs: refsInLine
+      });
+    });
+    let lastScrolledLineIdx = -1;
+
     function getActivePassIndex(beat) {
       const ranges = lyricsModel.passRanges || [];
       if (!ranges.length) return 0;
@@ -1025,6 +1439,38 @@
         } else if (ref.el) {
           ref.el.style.setProperty('--fill', `${(progress * 100).toFixed(1)}%`);
           ref.el.classList.toggle('is-passed', isPassed);
+        }
+      }
+
+      // Auto-scroll long lyrics panels (e.g. full 16-bar solo) to keep active line visible
+      if (els.lyricsPanel && els.lyricsPanel.scrollHeight > els.lyricsPanel.clientHeight + 8) {
+        if (beat < 0) {
+          lastScrolledLineIdx = -1;
+          els.lyricsPanel.scrollTop = 0;
+        } else {
+          let activeLineIdx = -1;
+          for (let i = 0; i < lineBeatRanges.length; i++) {
+            const refs = lineBeatRanges[i].refs;
+            if (!refs.length) continue;
+            const firstT = refs[0].timings[activePass];
+            if (firstT && beat >= firstT.startBeat) {
+              activeLineIdx = i;
+            }
+          }
+          if (activeLineIdx >= 0 && activeLineIdx !== lastScrolledLineIdx) {
+            lastScrolledLineIdx = activeLineIdx;
+            const lineEl = lineBeatRanges[activeLineIdx].el;
+            if (lineEl) {
+              const panelRect = els.lyricsPanel.getBoundingClientRect();
+              const lineRect = lineEl.getBoundingClientRect();
+              const lineOffsetInPanel = (lineRect.top - panelRect.top) + els.lyricsPanel.scrollTop;
+              const targetTop = Math.max(
+                0,
+                lineOffsetInPanel - els.lyricsPanel.clientHeight * 0.35
+              );
+              els.lyricsPanel.scrollTo({ top: targetTop, behavior: 'smooth' });
+            }
+          }
         }
       }
     }
@@ -1326,7 +1772,7 @@
   }
 
   function selectFocusSubpart(nextIndex, autoPlay) {
-    if (!state.isFocusDrill || !state.focusSubparts.length) return;
+    if (!state.hasSubparts || !state.focusSubparts.length) return;
     const clamped = Math.max(0, Math.min(state.focusSubparts.length - 1, nextIndex));
     state.focusSubpartIndex = clamped;
     state.focusStepIndex = -1;
@@ -1339,10 +1785,15 @@
     resetCurrentExercisePlayback();
     if (state.activePlayer && sp && sp.bpm) {
       state.activePlayer.setTempo(state.currentTempo);
+      if (!state.isFocusDrill) {
+        updateSeekerUI(0, state.activePlayer.getTotalBeats(), state.currentTempo);
+      }
     }
     renderFocusSubpartsUI();
     updatePlayButtonUI(false);
-    updateFocusCountInUI(-1);
+    if (state.isFocusDrill) {
+      updateFocusCountInUI(-1);
+    }
     updateFocusReplayHint();
 
     if (autoPlay && !isCurrentFocusStepMode() && state.activePlayer) {
@@ -1690,8 +2141,9 @@
     hideRatingModal();
 
     state.isFocusDrill = station.type === 'focus-drill';
+    state.hasSubparts = state.isFocusDrill || station.type === 'subpart-score';
     state.isVariantCompare = station.type === 'variant-compare';
-    state.focusSubparts = state.isFocusDrill && Array.isArray(station.subparts)
+    state.focusSubparts = state.hasSubparts && Array.isArray(station.subparts)
       ? station.subparts
       : [];
     state.focusSubpartIndex = 0;
@@ -1702,20 +2154,20 @@
       ? station.pickupCue.notes
       : [];
 
-    els.exerciseStatusBar.hidden = state.isFocusDrill || state.isVariantCompare;
-    els.focusSubparts.hidden = !state.isFocusDrill;
+    els.exerciseStatusBar.hidden = state.hasSubparts || state.isVariantCompare;
+    els.focusSubparts.hidden = !state.hasSubparts;
     els.scorePanel.hidden = state.isVariantCompare;
     els.lyricsPanel.hidden = state.isVariantCompare;
     els.variantComparePanel.hidden = !state.isVariantCompare;
     els.playerControlsPrimary.hidden = state.isVariantCompare;
     els.focusCountin.hidden = !state.isFocusDrill;
     els.scoreSeekerBar.hidden = state.isFocusDrill || state.isVariantCompare;
-    els.lyricsPanelHeader.hidden = state.isFocusDrill || state.isVariantCompare;
-    els.lyricsFocusFooter.hidden = !state.isFocusDrill;
-    els.btnScoreRestart.hidden = state.isFocusDrill || state.isVariantCompare;
-    els.playerControlsPrimary.classList.toggle('player-controls__primary--single', state.isFocusDrill);
-    els.focusNavControls.hidden = !state.isFocusDrill;
-    els.btnFinishExercise.hidden = state.isFocusDrill;
+    els.lyricsPanelHeader.hidden = state.hasSubparts || state.isVariantCompare;
+    els.lyricsFocusFooter.hidden = !state.hasSubparts;
+    els.btnScoreRestart.hidden = state.hasSubparts || state.isVariantCompare;
+    els.playerControlsPrimary.classList.toggle('player-controls__primary--single', state.hasSubparts);
+    els.focusNavControls.hidden = !state.hasSubparts;
+    els.btnFinishExercise.hidden = state.hasSubparts;
 
     els.scorePanel.classList.toggle('score-panel--fit', state.isFocusDrill);
     els.scoreViewport.classList.toggle('score-viewport--fit', state.isFocusDrill);
@@ -1739,16 +2191,18 @@
       return;
     }
 
-    if (state.isFocusDrill) {
+    if (state.hasSubparts) {
       const bpmSubparts = state.focusSubparts.filter((sp) => typeof sp.bpm === 'number');
       state.tempoOptions = bpmSubparts.map((sp) => sp.bpm);
-      state.currentTempo = bpmSubparts[0] ? bpmSubparts[0].bpm : (station.tempo || 40);
+      state.currentTempo = bpmSubparts[0] ? bpmSubparts[0].bpm : (station.tempo || 50);
       els.lyricsReference.textContent = station.referenceText ? `„${station.referenceText}”` : '';
       els.lyricsReference.hidden = !station.referenceText;
       renderFocusPickupCue();
       renderFocusSubpartsUI();
       updateFocusReplayHint();
-      updateFocusCountInUI(-1);
+      if (state.isFocusDrill) {
+        updateFocusCountInUI(-1);
+      }
     } else {
       state.tempoOptions = Array.isArray(station.tempoOptions) && station.tempoOptions.length
         ? station.tempoOptions
@@ -1757,7 +2211,7 @@
       updateBpmUI();
     }
 
-    if (station.mixBadge && !state.isFocusDrill) {
+    if (station.mixBadge && !state.hasSubparts) {
       els.exerciseMixPill.textContent = station.mixBadge;
       els.exerciseMixPill.hidden = false;
     } else {
@@ -1799,7 +2253,11 @@
             station.countInMeasures || 2,
             {
               partId: station.partId || null,
-              trimLeadingRests: Boolean(station.trimLeadingRests)
+              trimLeadingRests: Boolean(station.trimLeadingRests),
+              measureRange: station.measureRange || null,
+              syllableMode: station.syllableMode || null,
+              fadeInCue: station.fadeInCue || null,
+              backgroundVoices: station.backgroundVoices || null
             }
           );
 
@@ -1848,14 +2306,21 @@
       const lyricsController = createLyricsController(score.lyricsModel);
       state.activeLyricsController = lyricsController;
 
+      const usePitchedNotes = state.isFocusDrill || Boolean(station.playPitchedNotes);
+      const useRhythmHits = station.playRhythmHits !== undefined
+        ? Boolean(station.playRhythmHits)
+        : (!usePitchedNotes && decodedTracks.length === 0);
+
       const player = global.ChoirRhythmPlayer.createPlayer({
         score,
         tempo: state.currentTempo,
-        baseTempo: station.tempo || 40,
+        baseTempo: station.tempo || state.currentTempo || 40,
         audioTracks: decodedTracks,
-        pickupNotes: state.isFocusDrill ? state.focusPickupNotes : [],
-        playPitchedNotes: state.isFocusDrill,
-        playRhythmHits: !state.isFocusDrill && decodedTracks.length === 0,
+        pickupNotes: state.isFocusDrill
+          ? state.focusPickupNotes
+          : (Array.isArray(score.fadeInPickupNotes) ? score.fadeInPickupNotes : []),
+        playPitchedNotes: usePitchedNotes,
+        playRhythmHits: useRhythmHits,
         onProgress: (beat, _phase, isSeek) => {
           renderer.updateProgress(beat, true, Boolean(isSeek));
           lyricsController.updateProgress(beat);
@@ -1870,7 +2335,10 @@
         },
         onComplete: () => {
           updatePlayButtonUI(false);
-          if (state.isFocusDrill) {
+          if (state.hasSubparts) {
+            if (!state.isFocusDrill) {
+              updateSeekerUI(score.totalBeats, score.totalBeats, state.currentTempo);
+            }
             state.focusPlayCounts[state.focusSubpartIndex] =
               (state.focusPlayCounts[state.focusSubpartIndex] || 0) + 1;
             updateFocusReplayHint();
@@ -1935,7 +2403,7 @@
       updateRetryBadge();
       if (state.isVariantCompare) {
         state.variantControllers.forEach((vc) => vc.reset());
-      } else if (state.isFocusDrill) {
+      } else if (state.hasSubparts) {
         selectFocusSubpart(0, false);
       } else {
         resetCurrentExercisePlayback();
@@ -2105,7 +2573,7 @@
   els.btnFocusNext.addEventListener('click', () => {
     global.ChoirAudio.unlock();
     global.ChoirAudio.playTap();
-    if (!state.isFocusDrill) return;
+    if (!state.hasSubparts) return;
     if (state.focusSubpartIndex < state.focusSubparts.length - 1) {
       selectFocusSubpart(state.focusSubpartIndex + 1, false);
     } else {
@@ -2130,6 +2598,61 @@
     global.ChoirAudio.playTap();
     hideRatingModal();
   });
+
+  if (els.streakPillHome) {
+    els.streakPillHome.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      global.ChoirAudio.playTap();
+      openStreakModal();
+    });
+  }
+
+  if (els.streakPillPath) {
+    els.streakPillPath.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      global.ChoirAudio.playTap();
+      openStreakModal();
+    });
+  }
+
+  if (els.btnCloseStreakModal) {
+    els.btnCloseStreakModal.addEventListener('click', () => {
+      global.ChoirAudio.playTap();
+      closeStreakModal();
+    });
+  }
+
+  if (els.streakModal) {
+    els.streakModal.addEventListener('click', (e) => {
+      if (e.target === els.streakModal) {
+        closeStreakModal();
+      }
+    });
+  }
+
+  if (els.btnStreakPrevMonth) {
+    els.btnStreakPrevMonth.addEventListener('click', () => {
+      global.ChoirAudio.playTap();
+      streakCalMonth -= 1;
+      if (streakCalMonth < 0) {
+        streakCalMonth = 11;
+        streakCalYear -= 1;
+      }
+      renderStreakCalendar();
+    });
+  }
+
+  if (els.btnStreakNextMonth) {
+    els.btnStreakNextMonth.addEventListener('click', () => {
+      global.ChoirAudio.playTap();
+      streakCalMonth += 1;
+      if (streakCalMonth > 11) {
+        streakCalMonth = 0;
+        streakCalYear += 1;
+      }
+      renderStreakCalendar();
+    });
+  }
 
   els.ratingButtons.forEach((btn) => {
     btn.addEventListener('click', () => {

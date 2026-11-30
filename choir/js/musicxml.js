@@ -130,7 +130,9 @@
         let lyric = null;
         const lyricEl = nEl.querySelector(':scope > lyric');
         if (lyricEl) {
-          const text = getText(lyricEl, 'text').replace(/`/g, '\u2019');
+          let text = getText(lyricEl, 'text').replace(/`/g, '\u2019');
+          if (text === 'bot,') text = 'bor,';
+          else if (text === 'shou') text = 'you';
           const syllabic = getText(lyricEl, 'syllabic') || 'single';
           if (text) {
             lyric = { text, syllabic };
@@ -163,36 +165,153 @@
         number: parseInt(mEl.getAttribute('number'), 10) || rawMeasures.length + 1,
         beatsPerMeasure,
         beatType,
+        keyFifths,
         rehearsal,
         hasSoundingNote,
         notes
       });
     }
 
-    // Trim trailing empty all-rest measures
-    let lastActiveIdx = rawMeasures.length - 1;
-    while (lastActiveIdx > 0 && !rawMeasures[lastActiveIdx].hasSoundingNote) {
-      lastActiveIdx -= 1;
+    function makePaddingRests(startBeatOffset, spanBeats) {
+      const rests = [];
+      let cursor = startBeatOffset;
+      let rem = spanBeats;
+      const chunks = [
+        { beats: 1.0, type: 'quarter' },
+        { beats: 0.5, type: 'eighth' },
+        { beats: 0.25, type: '16th' }
+      ];
+      while (rem > 0.001) {
+        const picked = chunks.find((c) => c.beats <= rem + 0.001) || { beats: rem, type: '16th' };
+        rests.push({
+          isRest: true,
+          pitch: null,
+          duration: Math.round(picked.beats * divisions),
+          durationBeats: picked.beats,
+          offsetBeats: cursor,
+          type: picked.type,
+          dots: 0,
+          accidental: null,
+          stem: 'up',
+          beams: {},
+          ties: [],
+          slurs: [],
+          hasStaccato: false,
+          hasScoop: false,
+          lyric: null
+        });
+        cursor += picked.beats;
+        rem -= picked.beats;
+      }
+      return rests;
     }
 
-    // Optionally trim leading all-rest measures (e.g. Soprano P1 resting M1..M9 before Section D)
     let firstActiveIdx = 0;
-    if (opts.trimLeadingRests) {
-      while (firstActiveIdx < lastActiveIdx && !rawMeasures[firstActiveIdx].hasSoundingNote) {
-        firstActiveIdx += 1;
+    let lastActiveIdx = rawMeasures.length - 1;
+
+    if (opts.measureRange) {
+      const { startMeasure, endMeasure } = opts.measureRange;
+      if (typeof startMeasure === 'number') {
+        const idx = rawMeasures.findIndex((m) => m.number >= startMeasure);
+        if (idx >= 0) firstActiveIdx = idx;
+      }
+      if (typeof endMeasure === 'number') {
+        let idx = -1;
+        for (let i = rawMeasures.length - 1; i >= 0; i--) {
+          if (rawMeasures[i].number <= endMeasure) {
+            idx = i;
+            break;
+          }
+        }
+        if (idx >= firstActiveIdx) lastActiveIdx = idx;
+      }
+    } else {
+      // Trim trailing empty all-rest measures
+      while (lastActiveIdx > 0 && !rawMeasures[lastActiveIdx].hasSoundingNote) {
+        lastActiveIdx -= 1;
+      }
+
+      // Optionally trim leading all-rest measures (e.g. Soprano resting M1..M9 before Section D)
+      if (opts.trimLeadingRests) {
+        while (firstActiveIdx < lastActiveIdx && !rawMeasures[firstActiveIdx].hasSoundingNote) {
+          firstActiveIdx += 1;
+        }
       }
     }
 
-    const measures = rawMeasures.slice(firstActiveIdx, lastActiveIdx + 1);
+    const measures = rawMeasures.slice(firstActiveIdx, lastActiveIdx + 1).map((m) =>
+      Object.assign({}, m, {
+        notes: m.notes.map((n) => Object.assign({}, n, {
+          beams: Object.assign({}, n.beams),
+          lyric: n.lyric ? Object.assign({}, n.lyric) : null
+        }))
+      })
+    );
+
+    if (opts.measureRange && measures.length > 0) {
+      const { startBeatInFirst, endBeatInLast } = opts.measureRange;
+
+      if (typeof startBeatInFirst === 'number' && startBeatInFirst > 0) {
+        const firstM = measures[0];
+        const kept = firstM.notes.filter((n) => n.offsetBeats >= startBeatInFirst - 0.001);
+        firstM.notes = makePaddingRests(0, startBeatInFirst).concat(kept);
+        firstM.rehearsal = null;
+      }
+
+      if (typeof endBeatInLast === 'number' && endBeatInLast > 0) {
+        const lastM = measures[measures.length - 1];
+        const kept = lastM.notes.filter((n) => n.offsetBeats < endBeatInLast - 0.001);
+        const padSpan = Math.max(0, lastM.beatsPerMeasure - endBeatInLast);
+        lastM.notes = kept.concat(makePaddingRests(endBeatInLast, padSpan));
+      }
+    }
+
+    if (opts.syllableMode === 'daba') {
+      const sounding = [];
+      measures.forEach((m) => {
+        m.notes.forEach((n) => {
+          if (n.isRest) return;
+          if (n.ties && n.ties.includes('stop')) return;
+          sounding.push(n);
+        });
+      });
+
+      sounding.forEach((n, idx) => {
+        const isFirstOfPair = idx % 2 === 0;
+        const hasPartner = idx + 1 < sounding.length;
+        if (isFirstOfPair) {
+          n.lyric = {
+            text: 'da',
+            syllabic: hasPartner ? 'begin' : 'single',
+            displayHyphen: hasPartner
+          };
+        } else {
+          n.lyric = {
+            text: 'ba',
+            syllabic: 'end',
+            displayHyphen: false
+          };
+        }
+      });
+    }
+
+    const hasDocRehearsalA = Array.from(doc.querySelectorAll('direction rehearsal')).some(
+      (el) => (el.textContent || '').trim() === 'A'
+    );
+    const activeKeyFifths = measures.length > 0 && typeof measures[0].keyFifths === 'number'
+      ? measures[0].keyFifths
+      : keyFifths;
 
     return {
       divisions,
       beatsPerMeasure,
       beatType,
-      keyFifths,
+      keyFifths: activeKeyFifths,
       clefSign,
       tempo,
       trimmedLeadingMeasures: firstActiveIdx,
+      suppressAutoRehearsal: Boolean(opts.measureRange || hasDocRehearsalA),
+      syllableMode: opts.syllableMode || null,
       measures
     };
   }
@@ -298,11 +417,17 @@
       }
 
       const isLineEndPunct =
-        ((/[.!]$/.test(tok.text) && tok.text !== 'Yes!') ||
+        ((/[.!?”"]$/.test(tok.text) && tok.text !== 'Yes!' && !/^[„"]/.test(tok.text)) ||
           (/,$/.test(tok.text) && currentLine.length >= 3)) &&
         idx < templatePass.length - 1;
 
-      if (isLineEndPunct) {
+      const isDaBaLineBreak =
+        tok.syllabic === 'end' &&
+        tok.text === 'ba' &&
+        currentLine.length >= 4 &&
+        idx < templatePass.length - 1;
+
+      if (isLineEndPunct || isDaBaLineBreak) {
         lines.push(currentLine);
         currentLine = [];
         currentWord = null;
@@ -520,6 +645,67 @@
     return buildSingleLineScore(parsed, countInMeasures);
   }
 
+  function extractCueNotesFromConfig(xmlText, cueCfg) {
+    if (!cueCfg || typeof cueCfg !== 'object') return [];
+    const cueParsed = parseMusicXML(xmlText, {
+      partId: cueCfg.partId || null,
+      measureRange: {
+        startMeasure: cueCfg.startMeasure,
+        endMeasure: cueCfg.endMeasure,
+        startBeatInFirst: cueCfg.startBeatInFirst,
+        endBeatInLast: cueCfg.endBeatInLast
+      }
+    });
+    const cueScore = buildSingleLineScore(cueParsed, 0);
+    const targetStartBeat = typeof cueCfg.targetStartBeat === 'number' ? cueCfg.targetStartBeat : 0;
+
+    const rawNotes = [];
+    cueScore.measures.forEach((m) => {
+      m.notes.forEach((n) => {
+        if (n.isRest || !n.pitch) return;
+        if (n.ties && n.ties.includes('stop')) return;
+        const beat = targetStartBeat + n.startBeat;
+        if (beat < 0) return;
+        rawNotes.push({
+          beat,
+          durationBeats: n.durationBeats,
+          step: n.pitch.step,
+          alter: n.pitch.alter || 0,
+          octave: n.pitch.octave,
+          isAccent: Math.abs(n.offsetBeats) < 0.001
+        });
+      });
+    });
+
+    if (!rawNotes.length) return [];
+
+    // Constant-gain background track (no fade-in ramp requested)
+    if (typeof cueCfg.gain === 'number' && typeof cueCfg.minGain !== 'number') {
+      const fixedGain = Number(cueCfg.gain.toFixed(3));
+      return rawNotes.map((rn) => Object.assign({}, rn, { gainScale: fixedGain }));
+    }
+
+    const minGain = typeof cueCfg.minGain === 'number' ? cueCfg.minGain : 0.08;
+    const maxGain = typeof cueCfg.maxGain === 'number' ? cueCfg.maxGain : 0.55;
+    const steadyGain = typeof cueCfg.steadyGain === 'number' ? cueCfg.steadyGain : maxGain;
+    const firstBeat = rawNotes[0].beat;
+    const fadeEndBeat = typeof cueCfg.fadeInEndBeat === 'number'
+      ? cueCfg.fadeInEndBeat
+      : rawNotes[rawNotes.length - 1].beat;
+    const span = Math.max(0.25, fadeEndBeat - firstBeat);
+
+    return rawNotes.map((rn) => {
+      if (typeof cueCfg.fadeInEndBeat === 'number' && rn.beat > fadeEndBeat + 0.001) {
+        return Object.assign({}, rn, { gainScale: Number(steadyGain.toFixed(3)) });
+      }
+      const t = Math.min(1, Math.max(0, (rn.beat - firstBeat) / span));
+      const curved = Math.pow(t, 1.3);
+      return Object.assign({}, rn, {
+        gainScale: Number((minGain + (maxGain - minGain) * curved).toFixed(3))
+      });
+    });
+  }
+
   async function loadScore(url, countInMeasures, options) {
     const res = await fetch(url);
     if (!res.ok) {
@@ -527,7 +713,25 @@
     }
     const xmlText = await res.text();
     const parsed = parseMusicXML(xmlText, options);
-    return buildSingleLineScore(parsed, countInMeasures);
+    const score = buildSingleLineScore(parsed, countInMeasures);
+    const cueConfigs = [];
+    if (options && options.fadeInCue) {
+      cueConfigs.push(options.fadeInCue);
+    }
+    if (options && Array.isArray(options.backgroundVoices)) {
+      options.backgroundVoices.forEach((bv) => {
+        if (bv) cueConfigs.push(bv);
+      });
+    }
+    if (cueConfigs.length) {
+      const combined = [];
+      cueConfigs.forEach((cfg) => {
+        combined.push(...extractCueNotesFromConfig(xmlText, cfg));
+      });
+      combined.sort((a, b) => a.beat - b.beat);
+      score.fadeInPickupNotes = combined;
+    }
+    return score;
   }
 
   global.ChoirMusicXML = {
