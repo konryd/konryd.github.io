@@ -39,6 +39,66 @@
           <p class="voice-subtitle">Wybierz swój głos, aby rozpocząć próbę</p>
         </div>
 
+        <div class="welcome-box" id="welcome-box">
+          <button
+            type="button"
+            id="btn-welcome-toggle"
+            class="welcome-toggle welcome-toggle--featured"
+            aria-expanded="false"
+            aria-controls="welcome-panel"
+          >
+            <span class="welcome-toggle__title">Start</span>
+            <svg class="welcome-toggle__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="6 9 12 15 18 9"/>
+            </svg>
+          </button>
+
+          <div id="welcome-panel" class="welcome-panel" hidden>
+            <p class="welcome-panel__alert">
+              UWAGA - to jest przygotowanie do niespodzianki! Ani słowa nauczycielom TW!
+            </p>
+            <p class="welcome-panel__text">
+              Przygotowujemy utwór do zaśpiewania w czerwcu, na koniec roku szkolnego.<br>
+              Utwór, to „Rhythm of life” z musicalu „Sweet charity”.
+            </p>
+            <div class="welcome-panel__links">
+              <a
+                class="welcome-yt-link"
+                href="https://www.youtube.com/watch?v=lnbZIs5_yAU"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="welcome-yt-link__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="8 5 19 12 8 19 8 5"/>
+                  </svg>
+                </span>
+                <span class="welcome-yt-link__text">
+                  <span class="welcome-yt-link__label">Użyjemy tego tekstu</span>
+                  <span class="welcome-yt-link__url">youtube.com/watch?v=lnbZIs5_yAU</span>
+                </span>
+              </a>
+
+              <a
+                class="welcome-yt-link"
+                href="https://www.youtube.com/watch?v=sOS9RK0JOPg"
+                target="_blank"
+                rel="noopener noreferrer"
+              >
+                <span class="welcome-yt-link__icon" aria-hidden="true">
+                  <svg viewBox="0 0 24 24" fill="currentColor">
+                    <polygon points="8 5 19 12 8 19 8 5"/>
+                  </svg>
+                </span>
+                <span class="welcome-yt-link__text">
+                  <span class="welcome-yt-link__label">Ale celujemy w klimat z tej wersji</span>
+                  <span class="welcome-yt-link__url">youtube.com/watch?v=sOS9RK0JOPg</span>
+                </span>
+              </a>
+            </div>
+          </div>
+        </div>
+
         <div class="voice-options" role="list">
           <button type="button" class="voice-card voice-card--alt" data-voice="alt" role="listitem">
             <span class="voice-card__icon" aria-hidden="true">
@@ -459,28 +519,6 @@
           <p class="streak-modal-subtitle" id="streak-modal-subtitle">Zrób ćwiczenie dzisiaj, aby rozpocząć serię</p>
         </div>
 
-        <div class="streak-freeze-card" id="streak-freeze-card">
-          <span class="streak-freeze-card__icon" aria-hidden="true">
-            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="12" y1="2" x2="12" y2="22"/>
-              <line x1="2" y1="12" x2="22" y2="12"/>
-              <line x1="4.93" y1="4.93" x2="19.07" y2="19.07"/>
-              <line x1="19.07" y1="4.93" x2="4.93" y2="19.07"/>
-              <polyline points="9.5 4.5 12 7 14.5 4.5"/>
-              <polyline points="9.5 19.5 12 17 14.5 19.5"/>
-              <polyline points="4.5 9.5 7 12 4.5 14.5"/>
-              <polyline points="19.5 9.5 17 12 19.5 14.5"/>
-            </svg>
-          </span>
-          <div class="streak-freeze-card__body">
-            <div class="streak-freeze-card__top">
-              <span class="streak-freeze-card__title">Zamrożenie serii</span>
-              <span class="streak-freeze-pill" id="streak-freeze-badge">Dostępne</span>
-            </div>
-            <p class="streak-freeze-card__desc" id="streak-freeze-desc">Włącza się automatycznie po opuszczonym dniu (1 na tydzień, bez limitu łącznie).</p>
-          </div>
-        </div>
-
         <div class="streak-calendar">
           <div class="streak-calendar__header">
             <button type="button" id="btn-streak-prev-month" class="streak-cal-nav" aria-label="Poprzedni miesiąc">
@@ -502,19 +540,12 @@
 
           <div class="streak-calendar__grid" id="streak-calendar-grid"></div>
 
-          <div class="streak-calendar__legend">
-            <span class="streak-legend-item">
-              <span class="streak-legend-dot streak-legend-dot--practiced"></span>
-              <span>Ćwiczenie</span>
-            </span>
-            <span class="streak-legend-item">
-              <span class="streak-legend-dot streak-legend-dot--frozen"></span>
-              <span>Zamrożenie</span>
-            </span>
-            <span class="streak-legend-item">
-              <span class="streak-legend-dot streak-legend-dot--today"></span>
-              <span>Dziś</span>
-            </span>
+          <div class="streak-freeze-popover" id="streak-freeze-popover" role="status" hidden>
+            <span class="streak-freeze-popover__icon" aria-hidden="true">❄</span>
+            <p class="streak-freeze-popover__text" id="streak-freeze-popover-text">
+              Zamrożenie serii działa automatycznie po opuszczonym dniu (1 na tydzień, bez limitu łącznie).
+            </p>
+            <button type="button" id="btn-close-freeze-popover" class="streak-freeze-popover__close" aria-label="Zamknij informację">×</button>
           </div>
         </div>
       </div>

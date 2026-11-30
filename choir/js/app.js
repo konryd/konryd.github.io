@@ -3,6 +3,7 @@
 
   const STORAGE_KEY = 'konryd_choir_progress_v2';
   const STREAK_STORAGE_KEY = 'konryd_choir_streak_v1';
+  const WELCOME_DISMISSED_KEY = 'konryd_choir_welcome_dismissed_v1';
 
   const TURTLE_SVG = `
     <svg viewBox="0 0 28 20" fill="none" aria-hidden="true">
@@ -175,6 +176,9 @@
     btnIntroPlay: document.getElementById('btn-intro-play'),
     btnIntroPlayLabel: document.getElementById('btn-intro-play-label'),
 
+    btnWelcomeToggle: document.getElementById('btn-welcome-toggle'),
+    welcomePanel: document.getElementById('welcome-panel'),
+
     ratingModal: document.getElementById('rating-modal'),
     btnCloseRatingModal: document.getElementById('btn-close-rating-modal'),
     ratingButtons: document.querySelectorAll('[data-rating]'),
@@ -184,9 +188,9 @@
     streakModalFlameBadge: document.getElementById('streak-modal-flame-badge'),
     streakModalTitle: document.getElementById('streak-modal-title'),
     streakModalSubtitle: document.getElementById('streak-modal-subtitle'),
-    streakFreezeCard: document.getElementById('streak-freeze-card'),
-    streakFreezeBadge: document.getElementById('streak-freeze-badge'),
-    streakFreezeDesc: document.getElementById('streak-freeze-desc'),
+    streakFreezePopover: document.getElementById('streak-freeze-popover'),
+    streakFreezePopoverText: document.getElementById('streak-freeze-popover-text'),
+    btnCloseFreezePopover: document.getElementById('btn-close-freeze-popover'),
     btnStreakPrevMonth: document.getElementById('btn-streak-prev-month'),
     btnStreakNextMonth: document.getElementById('btn-streak-next-month'),
     streakCalendarMonth: document.getElementById('streak-calendar-month'),
@@ -420,6 +424,7 @@
     state.streak.lastDate = todayKey;
     saveStreak();
     updateStreakUI();
+    updateWelcomeButtonStyle();
     return effective;
   }
 
@@ -442,6 +447,24 @@
   let streakCalYear = new Date().getFullYear();
   let streakCalMonth = new Date().getMonth();
 
+  function showFreezePopover(dateKey) {
+    if (!els.streakFreezePopover || !els.streakFreezePopoverText) return;
+    if (dateKey) {
+      els.streakFreezePopoverText.textContent =
+        `Automatyczne zamrożenie (${formatShortPolishDate(dateKey)}) — uratowało serię po opuszczonym dniu (1 na tydzień, bez limitu łącznie).`;
+    } else {
+      els.streakFreezePopoverText.textContent =
+        'Zamrożenie serii włącza się automatycznie po opuszczonym dniu (1 na tydzień, bez limitu łącznie).';
+    }
+    els.streakFreezePopover.hidden = false;
+  }
+
+  function hideFreezePopover() {
+    if (els.streakFreezePopover) {
+      els.streakFreezePopover.hidden = true;
+    }
+  }
+
   function renderStreakCalendar() {
     if (!els.streakCalendarGrid || !els.streakCalendarMonth) return;
 
@@ -463,22 +486,15 @@
       if (effective.activeToday) {
         els.streakModalSubtitle.textContent = 'Dzisiejsza próba zaliczona — tak trzymaj!';
       } else if (effective.protectedByFreeze) {
-        els.streakModalSubtitle.textContent = 'Zamrożenie uratowało wczorajszy dzień! Poćwicz dzisiaj.';
+        els.streakModalSubtitle.textContent = 'Wczorajszy dzień został automatycznie zamrożony. Poćwicz dzisiaj!';
       } else if (effective.count > 0) {
         els.streakModalSubtitle.textContent = 'Zrób dzisiaj ćwiczenie, aby przedłużyć serię.';
       } else {
-        els.streakModalSubtitle.textContent = 'Zrób ćwiczenie dzisiaj, aby rozpocząć serię.';
+        els.streakModalSubtitle.textContent = 'Zrób dzisiaj ćwiczenie, aby rozpocząć serię.';
       }
     }
 
-    if (els.streakFreezeCard && els.streakFreezeBadge && els.streakFreezeDesc) {
-      const isUsed = !effective.freezeAvailableThisWeek;
-      els.streakFreezeCard.classList.toggle('is-used', isUsed);
-      els.streakFreezeBadge.textContent = isUsed ? 'Użyte w tym tyg.' : 'Dostępne w tym tyg.';
-      els.streakFreezeDesc.textContent = isUsed
-        ? `Automatycznie zamrożono ${formatShortPolishDate(effective.frozenThisWeekDate)}. Nowe zamrożenie od poniedziałku (1 na tydzień, bez limitu łącznie).`
-        : 'Włącza się automatycznie, gdy opuścisz dzień (1 na tydzień, bez limitu łącznie).';
-    }
+    hideFreezePopover();
 
     els.streakCalendarMonth.textContent = `${POLISH_MONTHS[streakCalMonth]} ${streakCalYear}`;
     if (els.btnStreakNextMonth) {
@@ -505,14 +521,22 @@
 
     for (let day = 1; day <= daysInMonth; day++) {
       const dateKey = `${streakCalYear}-${String(streakCalMonth + 1).padStart(2, '0')}-${String(day).padStart(2, '0')}`;
-      const cell = document.createElement('span');
-      cell.className = 'streak-cal-day';
-      cell.textContent = String(day);
-
       const isPracticed = practicedSet.has(dateKey);
       const isFrozen = frozenSet.has(dateKey);
       const isToday = dateKey === todayKey;
       const isFuture = dateKey > todayKey;
+
+      const cell = document.createElement(isFrozen ? 'button' : 'span');
+      if (isFrozen) {
+        cell.type = 'button';
+        cell.setAttribute('aria-label', `${formatShortPolishDate(dateKey)} — zamrożenie serii`);
+        cell.addEventListener('click', () => {
+          global.ChoirAudio.playTap();
+          showFreezePopover(dateKey);
+        });
+      }
+      cell.className = 'streak-cal-day';
+      cell.textContent = String(day);
 
       if (isPracticed) {
         cell.classList.add('streak-cal-day--practiced');
@@ -544,6 +568,7 @@
 
   function closeStreakModal() {
     if (!els.streakModal) return;
+    hideFreezePopover();
     els.streakModal.hidden = true;
   }
 
@@ -727,7 +752,15 @@
   function parseRouteHash(rawHash) {
     const cleaned = String(rawHash || '').replace(/^#\/?/, '').trim().toLowerCase();
     if (!cleaned) {
-      return { type: 'voices' };
+      return { type: 'voices', welcomePreview: null };
+    }
+
+    // Preview anchors for Day 1 (featured) vs Day 2+ (subtle) welcome Start button
+    if (cleaned === 'preview-day1' || cleaned === 'welcome-day1') {
+      return { type: 'voices', welcomePreview: 'day1' };
+    }
+    if (cleaned === 'preview-day2' || cleaned === 'welcome-day2') {
+      return { type: 'voices', welcomePreview: 'day2' };
     }
 
     // 1. Direct voice link: #alt, #sop, #sopran
@@ -810,6 +843,7 @@
       return;
     }
 
+    updateWelcomeButtonStyle(route.welcomePreview || null);
     if (state.currentView !== 'voices') {
       hideIntroModal();
       hideRatingModal();
@@ -2599,6 +2633,73 @@
     hideRatingModal();
   });
 
+  function isWelcomeDismissed() {
+    try {
+      return global.localStorage.getItem(WELCOME_DISMISSED_KEY) === '1';
+    } catch (_) {
+      return false;
+    }
+  }
+
+  function hasRecordedStreakHistory() {
+    const practicedLen = state.streak && Array.isArray(state.streak.practicedDates)
+      ? state.streak.practicedDates.length
+      : 0;
+    const count = (state.streak && state.streak.count) || 0;
+    return practicedLen > 0 || count > 0;
+  }
+
+  function markWelcomeDismissed() {
+    try {
+      global.localStorage.setItem(WELCOME_DISMISSED_KEY, '1');
+    } catch (_) {}
+  }
+
+  function updateWelcomeButtonStyle(previewMode) {
+    if (!els.btnWelcomeToggle || !els.welcomePanel) return;
+    const effectivePreview = previewMode !== undefined
+      ? previewMode
+      : (parseRouteHash(global.location.hash).welcomePreview || null);
+    const isFeatured = effectivePreview === 'day1'
+      ? true
+      : (effectivePreview === 'day2' ? false : (!isWelcomeDismissed() && !hasRecordedStreakHistory()));
+    const welcomeBox = els.btnWelcomeToggle.closest('.welcome-box');
+
+    els.btnWelcomeToggle.classList.toggle('welcome-toggle--featured', isFeatured);
+    els.btnWelcomeToggle.classList.toggle('welcome-toggle--subtle', !isFeatured);
+    els.welcomePanel.classList.toggle('welcome-panel--subtle', !isFeatured);
+    if (welcomeBox) {
+      welcomeBox.classList.toggle('welcome-box--featured', isFeatured && els.welcomePanel.hidden);
+    }
+
+    els.btnWelcomeToggle.classList.remove('is-flickering');
+    if (isFeatured && els.welcomePanel.hidden) {
+      void els.btnWelcomeToggle.offsetWidth;
+      els.btnWelcomeToggle.classList.add('is-flickering');
+    }
+  }
+
+  if (els.btnWelcomeToggle && els.welcomePanel) {
+    updateWelcomeButtonStyle();
+
+    els.btnWelcomeToggle.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      global.ChoirAudio.playTap();
+      const willOpen = els.welcomePanel.hidden;
+      const welcomeBox = els.btnWelcomeToggle.closest('.welcome-box');
+      els.welcomePanel.hidden = !willOpen;
+      els.btnWelcomeToggle.setAttribute('aria-expanded', willOpen ? 'true' : 'false');
+      els.btnWelcomeToggle.classList.toggle('is-open', willOpen);
+      if (welcomeBox) {
+        welcomeBox.classList.remove('welcome-box--featured');
+      }
+      if (!willOpen) {
+        markWelcomeDismissed();
+        updateWelcomeButtonStyle(null);
+      }
+    });
+  }
+
   if (els.streakPillHome) {
     els.streakPillHome.addEventListener('click', () => {
       global.ChoirAudio.unlock();
@@ -2627,6 +2728,13 @@
       if (e.target === els.streakModal) {
         closeStreakModal();
       }
+    });
+  }
+
+  if (els.btnCloseFreezePopover) {
+    els.btnCloseFreezePopover.addEventListener('click', () => {
+      global.ChoirAudio.playTap();
+      hideFreezePopover();
     });
   }
 
