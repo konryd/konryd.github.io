@@ -89,6 +89,63 @@
     });
   }
 
+  function playSlideChime(slideIndex, isBombastic) {
+    const ctx = getContext();
+    if (!ctx) return;
+    const now = ctx.currentTime + 0.015;
+
+    if (isBombastic) {
+      // Grand sparkling arpeggio + triumphant radiant C-major chord!
+      const arp = [
+        { f: 523.25, t: 0.00, d: 0.22, g: 0.13 }, // C5
+        { f: 659.25, t: 0.08, d: 0.24, g: 0.14 }, // E5
+        { f: 783.99, t: 0.16, d: 0.26, g: 0.15 }, // G5
+        { f: 1046.50, t: 0.25, d: 0.65, g: 0.17 }, // C6
+        { f: 1318.51, t: 0.34, d: 0.55, g: 0.11 }, // E6
+        { f: 1567.98, t: 0.43, d: 0.55, g: 0.09 }  // G6
+      ];
+      arp.forEach((n) => {
+        playTone(ctx, n.f, now + n.t, n.d, {
+          type: 'triangle',
+          gain: n.g,
+          attack: 0.012,
+          filterFreq: 4200
+        });
+        playTone(ctx, n.f * 2, now + n.t + 0.01, n.d * 0.75, {
+          type: 'sine',
+          gain: n.g * 0.28,
+          attack: 0.01,
+          filterFreq: 5500
+        });
+      });
+
+      const chord = [261.63, 392.00, 523.25, 659.25, 783.99];
+      chord.forEach((freq) => {
+        playTone(ctx, freq, now + 0.24, 0.78, {
+          type: 'triangle',
+          gain: 0.085,
+          attack: 0.03,
+          filterFreq: 2800
+        });
+      });
+      return;
+    }
+
+    // Friendly warm climbing bell-chime pair for each motivation slide
+    const pairs = [
+      [523.25, 659.25], // C5 -> E5
+      [587.33, 739.99], // D5 -> F#5
+      [659.25, 830.61], // E5 -> G#5
+      [698.46, 880.00]  // F5 -> A5
+    ];
+    const idx = Math.max(0, Math.min(pairs.length - 1, slideIndex || 0));
+    const [f1, f2] = pairs[idx];
+    playTone(ctx, f1, now, 0.22, { type: 'sine', gain: 0.11, attack: 0.014, filterFreq: 3600 });
+    playTone(ctx, f1 * 2, now, 0.14, { type: 'triangle', gain: 0.03, attack: 0.01, filterFreq: 4800 });
+    playTone(ctx, f2, now + 0.11, 0.34, { type: 'sine', gain: 0.13, attack: 0.014, filterFreq: 4000 });
+    playTone(ctx, f2 * 2, now + 0.11, 0.20, { type: 'triangle', gain: 0.035, attack: 0.01, filterFreq: 5200 });
+  }
+
   function playFanfare() {
     const ctx = getContext();
     if (!ctx) return;
@@ -152,6 +209,7 @@
     playStepDone,
     playRetry,
     playMascot,
+    playSlideChime,
     playFanfare
   };
 })(window);

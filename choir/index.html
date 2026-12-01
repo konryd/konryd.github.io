@@ -112,7 +112,7 @@
               <span class="voice-card__name">Alt</span>
             </span>
             <span class="voice-card__meta">
-              <span class="voice-card__progress" id="progress-badge-alt">0 / 12</span>
+              <span class="voice-card__progress" id="progress-badge-alt">0 / 14</span>
               <svg class="voice-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
@@ -131,7 +131,7 @@
               <span class="voice-card__name">Sopran</span>
             </span>
             <span class="voice-card__meta">
-              <span class="voice-card__progress" id="progress-badge-sopran">0 / 13</span>
+              <span class="voice-card__progress" id="progress-badge-sopran">0 / 15</span>
               <svg class="voice-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
@@ -349,6 +349,50 @@
         <!-- Variant Comparison Panel (Exercise 2.2) -->
         <div class="variant-compare-panel" id="variant-compare-panel" hidden></div>
 
+        <!-- Motivational Slideshow Panel -->
+        <div class="slideshow-panel" id="slideshow-panel" hidden>
+          <canvas class="slideshow-confetti" id="slideshow-confetti" aria-hidden="true"></canvas>
+
+          <div class="slideshow-progress" id="slideshow-progress" aria-label="Postęp slajdów"></div>
+
+          <div class="slideshow-card" id="slideshow-card" role="button" tabindex="0" aria-label="Przejdź do kolejnego slajdu">
+            <div class="slideshow-stage" id="slideshow-stage">
+              <div class="slideshow-sunburst" aria-hidden="true"></div>
+              <div class="slideshow-ring slideshow-ring--1" aria-hidden="true"></div>
+              <div class="slideshow-ring slideshow-ring--2" aria-hidden="true"></div>
+              <div class="slideshow-ring slideshow-ring--3" aria-hidden="true"></div>
+              <div class="slideshow-halo" id="slideshow-halo" aria-hidden="true"></div>
+              <div class="slideshow-sparkles" aria-hidden="true">
+                <span class="slideshow-spark slideshow-spark--1">✦</span>
+                <span class="slideshow-spark slideshow-spark--2">★</span>
+                <span class="slideshow-spark slideshow-spark--3">✦</span>
+                <span class="slideshow-spark slideshow-spark--4">★</span>
+                <span class="slideshow-spark slideshow-spark--5">✦</span>
+                <span class="slideshow-spark slideshow-spark--6">★</span>
+              </div>
+              <img src="./assets/mascots/dumbbell-conduct.svg" alt="" class="slideshow-mascot" id="slideshow-mascot" width="164" height="190">
+            </div>
+
+            <p class="slideshow-text" id="slideshow-text"></p>
+            <span class="slideshow-tap-hint" id="slideshow-tap-hint">Dotknij ekranu lub kliknij Dalej</span>
+          </div>
+
+          <div class="slideshow-controls">
+            <button type="button" id="btn-slide-prev" class="btn-duo btn-duo--secondary">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+              <span>Wstecz</span>
+            </button>
+            <button type="button" id="btn-slide-next" class="btn-duo btn-duo--primary">
+              <span id="btn-slide-next-label">Dalej</span>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="9 18 15 12 9 6"/>
+              </svg>
+            </button>
+          </div>
+        </div>
+
         <!-- Player Controls -->
         <div class="player-controls">
           <div class="player-controls__primary" id="player-controls-primary">
@@ -383,6 +427,11 @@
           </div>
 
           <div class="focus-nav-controls" id="focus-nav-controls" hidden>
+            <button type="button" id="btn-step-back" class="btn-duo btn-duo--secondary btn-step-back" aria-label="Cofnij o jedną nutę" title="Poprzednia nuta" hidden disabled>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                <polyline points="15 18 9 12 15 6"/>
+              </svg>
+            </button>
             <button type="button" id="btn-focus-redo" class="btn-duo btn-duo--secondary">
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>

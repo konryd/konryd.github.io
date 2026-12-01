@@ -54,6 +54,12 @@
     </svg>
   `;
 
+  const SPARKLE_SVG = `
+    <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+      <path d="M12 2.2l2.2 6.6 6.6 2.2-6.6 2.2-2.2 6.6-2.2-6.6-6.6-2.2 6.6-2.2L12 2.2z"/>
+    </svg>
+  `;
+
   const STEP_ICON_SVG = `
     <svg viewBox="0 0 24 22" fill="none" aria-hidden="true">
       <path d="M9 16.5V5.5L17.5 3.5V12" stroke="#0F86C4" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
@@ -74,11 +80,15 @@
     currentTempo: 40,
     tempoOptions: DEFAULT_TEMPO_OPTIONS,
     isFocusDrill: false,
+    isStepScore: false,
     hasSubparts: false,
     isChunkPause: false,
     pauseChunks: [],
     pauseChunkIndex: 0,
     pauseChunkWaiting: false,
+    isSlideshow: false,
+    slides: [],
+    slideIndex: 0,
     isVariantCompare: false,
     variantControllers: [],
     focusSubparts: [],
@@ -164,6 +174,17 @@
     lyricsChunkCueText: document.getElementById('lyrics-chunk-cue-text'),
     exerciseBody: document.querySelector('#view-exercise .exercise-body'),
     variantComparePanel: document.getElementById('variant-compare-panel'),
+    slideshowPanel: document.getElementById('slideshow-panel'),
+    slideshowConfetti: document.getElementById('slideshow-confetti'),
+    slideshowProgress: document.getElementById('slideshow-progress'),
+    slideshowCard: document.getElementById('slideshow-card'),
+    slideshowHalo: document.getElementById('slideshow-halo'),
+    slideshowMascot: document.getElementById('slideshow-mascot'),
+    slideshowText: document.getElementById('slideshow-text'),
+    slideshowTapHint: document.getElementById('slideshow-tap-hint'),
+    btnSlidePrev: document.getElementById('btn-slide-prev'),
+    btnSlideNext: document.getElementById('btn-slide-next'),
+    btnSlideNextLabel: document.getElementById('btn-slide-next-label'),
     playerControlsPrimary: document.getElementById('player-controls-primary'),
     btnScorePlay: document.getElementById('btn-score-play'),
     btnScorePlayLabel: document.getElementById('btn-score-play-label'),
@@ -176,6 +197,7 @@
     chunkPauseText: document.getElementById('chunk-pause-text'),
     chunkPauseState: document.getElementById('chunk-pause-state'),
     focusNavControls: document.getElementById('focus-nav-controls'),
+    btnStepBack: document.getElementById('btn-step-back'),
     btnFocusRedo: document.getElementById('btn-focus-redo'),
     btnFocusNext: document.getElementById('btn-focus-next'),
     btnFocusNextLabel: document.getElementById('btn-focus-next-label'),
@@ -1105,6 +1127,13 @@
           focusBadge.setAttribute('aria-label', 'Ćwiczenie szczegółowe');
           focusBadge.innerHTML = FOCUS_SVG;
           nodeWrap.appendChild(focusBadge);
+        } else if (station.badge === 'sparkle') {
+          const sparkleBadge = document.createElement('span');
+          sparkleBadge.className = 'station-sparkle-badge';
+          sparkleBadge.title = 'Wprowadzenie motywacyjne';
+          sparkleBadge.setAttribute('aria-label', 'Wprowadzenie motywacyjne');
+          sparkleBadge.innerHTML = SPARKLE_SVG;
+          nodeWrap.appendChild(sparkleBadge);
         }
 
         stationWrap.appendChild(nodeWrap);
@@ -1653,6 +1682,7 @@
   }
 
   function isCurrentFocusStepMode() {
+    if (state.isStepScore) return true;
     if (!state.isFocusDrill) return false;
     const sp = state.focusSubparts[state.focusSubpartIndex];
     return Boolean(sp && sp.mode === 'step');
@@ -1803,9 +1833,33 @@
     global.setTimeout(() => ripple.remove(), 480);
   }
 
-  function stepFocusNote(tapCoords) {
+  function updateStepScoreCueUI() {
+    if (!state.isStepScore || !els.lyricsChunkCue || !els.lyricsChunkCueText) return;
+    const total = state.focusNotes.length || 0;
+    els.lyricsChunkCue.hidden = false;
+    els.lyricsChunkCue.classList.add('lyrics-chunk-cue--step');
+    if (state.focusStepIndex < 0) {
+      els.lyricsChunkCueText.textContent = 'Dotknij tekstu, aby zagrać nutę';
+    } else if (state.focusStepIndex >= total - 1) {
+      els.lyricsChunkCueText.textContent = 'Koniec — dotknij od początku lub zakończ';
+    } else {
+      const nextNote = state.focusNotes[state.focusStepIndex + 1];
+      const nextText = nextNote && nextNote.lyric && nextNote.lyric.text ? nextNote.lyric.text.trim() : '';
+      els.lyricsChunkCueText.textContent = nextText
+        ? `Dotknij tekstu → „${nextText}” (${state.focusStepIndex + 2} / ${total})`
+        : `Dotknij tekstu · nuta ${state.focusStepIndex + 1} / ${total}`;
+    }
+  }
+
+  function stepFocusNote(tapCoords, delta) {
     if (!isCurrentFocusStepMode() || !state.focusNotes.length) return;
-    const nextIdx = (state.focusStepIndex + 1) % state.focusNotes.length;
+    const stepDelta = typeof delta === 'number' ? delta : 1;
+    let nextIdx;
+    if (stepDelta < 0) {
+      nextIdx = state.focusStepIndex <= 0 ? 0 : state.focusStepIndex - 1;
+    } else {
+      nextIdx = (state.focusStepIndex + 1) % state.focusNotes.length;
+    }
     state.focusStepIndex = nextIdx;
     const note = state.focusNotes[nextIdx];
 
@@ -1826,12 +1880,19 @@
     if (state.activeLyricsController) {
       state.activeLyricsController.updateProgress(note.endBeat - 0.001);
     }
-    if (nextIdx === state.focusNotes.length - 1) {
+    if (!state.isStepScore && nextIdx === state.focusNotes.length - 1) {
       state.focusPlayCounts[state.focusSubpartIndex] =
         (state.focusPlayCounts[state.focusSubpartIndex] || 0) + 1;
     }
     updateFocusCountInUI(-1);
-    updateFocusReplayHint();
+    if (els.btnStepBack) {
+      els.btnStepBack.disabled = state.focusStepIndex <= 0;
+    }
+    if (state.isStepScore) {
+      updateStepScoreCueUI();
+    } else {
+      updateFocusReplayHint();
+    }
   }
 
   function renderFocusSubpartsUI() {
@@ -2174,13 +2235,21 @@
   function syncFocusStepSurfaceUI() {
     const isStep = isCurrentFocusStepMode();
     if (els.playerControlsPrimary) {
-      els.playerControlsPrimary.hidden = state.isVariantCompare || isStep;
+      els.playerControlsPrimary.hidden = state.isVariantCompare || state.isSlideshow || isStep;
     }
     if (els.lyricsPanel) {
       els.lyricsPanel.classList.toggle('lyrics-panel--tap-surface', isStep);
+      els.lyricsPanel.classList.toggle('lyrics-panel--step-scroll', state.isStepScore);
     }
     if (els.scorePanel) {
       els.scorePanel.classList.toggle('score-panel--tap-surface', isStep);
+    }
+    if (els.focusNavControls) {
+      els.focusNavControls.classList.toggle('is-step-mode', isStep);
+    }
+    if (els.btnStepBack) {
+      els.btnStepBack.hidden = !isStep;
+      els.btnStepBack.disabled = !isStep || state.focusStepIndex <= 0;
     }
   }
 
@@ -2230,6 +2299,110 @@
 
   function hideIntroModal() {
     els.introModal.hidden = true;
+  }
+
+  function renderCurrentSlide(shouldChime) {
+    if (!state.isSlideshow || !state.slides.length || !els.slideshowPanel) return;
+    const total = state.slides.length;
+    const idx = Math.max(0, Math.min(total - 1, state.slideIndex));
+    state.slideIndex = idx;
+    const slide = state.slides[idx];
+    const isLast = idx >= total - 1;
+    const isBombastic = Boolean(slide.bombastic);
+
+    if (els.slideshowProgress) {
+      els.slideshowProgress.innerHTML = '';
+      for (let i = 0; i < total; i++) {
+        const seg = document.createElement('span');
+        seg.className = 'slideshow-progress__seg';
+        if (i < idx) seg.classList.add('is-done');
+        if (i === idx) seg.classList.add('is-current');
+        els.slideshowProgress.appendChild(seg);
+      }
+    }
+
+    els.slideshowPanel.classList.remove('is-bombastic');
+    if (isBombastic) {
+      void els.slideshowPanel.offsetWidth;
+      els.slideshowPanel.classList.add('is-bombastic');
+    }
+
+    if (els.slideshowHalo) {
+      const haloColor = slide.haloColor || 'rgba(20, 184, 166, 0.18)';
+      els.slideshowHalo.style.background = `radial-gradient(circle, ${haloColor} 0%, rgba(255, 255, 255, 0) 72%)`;
+    }
+
+    if (els.slideshowMascot) {
+      const assets = global.ChoirData && global.ChoirData.MASCOT_ASSETS;
+      const src = (assets && slide.mascot && assets[slide.mascot]) || (assets && assets.conduct) || './assets/mascots/dumbbell-conduct.svg';
+      els.slideshowMascot.src = src;
+      els.slideshowMascot.alt = slide.mascotAlt || 'Maskotka chóru';
+      els.slideshowMascot.className = 'slideshow-mascot';
+      void els.slideshowMascot.offsetWidth;
+      const animName = isBombastic ? 'bombastic' : (slide.anim || 'bounce');
+      els.slideshowMascot.classList.add(`slideshow-mascot--${animName}`);
+    }
+
+    if (els.slideshowText) {
+      els.slideshowText.textContent = slide.text || '';
+      els.slideshowText.style.animation = 'none';
+      void els.slideshowText.offsetWidth;
+      els.slideshowText.style.animation = '';
+    }
+
+    if (els.slideshowTapHint) {
+      els.slideshowTapHint.textContent = isLast
+        ? 'Dotknij ekranu lub kliknij Zaczynamy!'
+        : `Slajd ${idx + 1} / ${total} · Dotknij ekranu, aby przejść dalej`;
+    }
+
+    if (els.btnSlidePrev) {
+      els.btnSlidePrev.disabled = idx <= 0;
+    }
+    if (els.btnSlideNextLabel) {
+      els.btnSlideNextLabel.textContent = isLast ? 'Zaczynamy!' : 'Dalej';
+    }
+
+    if (isBombastic && els.slideshowConfetti && global.ChoirConfetti) {
+      global.ChoirConfetti.start(els.slideshowConfetti);
+    }
+
+    if (shouldChime && global.ChoirAudio && global.ChoirAudio.playSlideChime) {
+      global.ChoirAudio.playSlideChime(idx, isBombastic);
+    }
+  }
+
+  function advanceSlide(delta) {
+    if (!state.isSlideshow || !state.slides.length) return;
+    global.ChoirAudio.unlock();
+    const nextIdx = state.slideIndex + delta;
+    if (nextIdx < 0) return;
+    if (nextIdx >= state.slides.length) {
+      const voice = getVoice();
+      const entry = getStationEntry();
+      if (voice && entry) {
+        const { station } = entry;
+        const prevStars = getStationStars(station.id);
+        state.completedStations[station.id] = {
+          stars: prevStars,
+          completedAt: new Date().toISOString()
+        };
+        saveCompletedStations();
+        updateVoiceBadges();
+        recordPracticeForToday();
+
+        const nextEntry = getNextStationEntry(voice, station.id);
+        if (nextEntry) {
+          global.ChoirAudio.playTap();
+          startExercise(nextEntry.section.id, nextEntry.station.id);
+          return;
+        }
+        openVoicePath(state.voiceId, { focusStationId: station.id });
+      }
+      return;
+    }
+    state.slideIndex = nextIdx;
+    renderCurrentSlide(true);
   }
 
   function renderVariantCompareExercise(station) {
@@ -2432,6 +2605,10 @@
     hideRatingModal();
 
     state.isFocusDrill = station.type === 'focus-drill';
+    state.isStepScore = station.type === 'step-score';
+    state.isSlideshow = station.type === 'slideshow';
+    state.slides = state.isSlideshow && Array.isArray(station.slides) ? station.slides : [];
+    state.slideIndex = 0;
     state.hasSubparts = state.isFocusDrill || station.type === 'subpart-score';
     state.isChunkPause = Boolean(station.pauseAfterFourSixteenths);
     state.pauseChunks = [];
@@ -2449,17 +2626,25 @@
       ? station.pickupCue.notes
       : [];
 
-    els.exerciseStatusBar.hidden = state.hasSubparts || state.isVariantCompare;
+    els.exerciseStatusBar.hidden = state.hasSubparts || state.isVariantCompare || state.isStepScore || state.isSlideshow;
     els.focusSubparts.hidden = !state.hasSubparts;
-    els.scorePanel.hidden = state.isVariantCompare;
-    els.lyricsPanel.hidden = state.isVariantCompare;
+    els.scorePanel.hidden = state.isVariantCompare || state.isSlideshow;
+    els.lyricsPanel.hidden = state.isVariantCompare || state.isSlideshow;
     els.variantComparePanel.hidden = !state.isVariantCompare;
-    els.playerControlsPrimary.hidden = state.isVariantCompare;
-    els.focusCountin.hidden = !state.isFocusDrill;
-    els.scoreSeekerBar.hidden = state.isFocusDrill || state.isVariantCompare;
-    els.lyricsPanelHeader.hidden = state.hasSubparts || state.isVariantCompare;
+    if (els.slideshowPanel) {
+      els.slideshowPanel.hidden = !state.isSlideshow;
+      els.slideshowPanel.classList.remove('is-bombastic');
+    }
+    const playerControlsWrap = els.playerControlsPrimary && els.playerControlsPrimary.parentElement;
+    if (playerControlsWrap) {
+      playerControlsWrap.hidden = state.isSlideshow;
+    }
+    els.playerControlsPrimary.hidden = state.isVariantCompare || state.isStepScore || state.isSlideshow;
+    els.focusCountin.hidden = !(state.isFocusDrill || state.isStepScore);
+    els.scoreSeekerBar.hidden = state.isFocusDrill || state.isVariantCompare || state.isStepScore || state.isSlideshow;
+    els.lyricsPanelHeader.hidden = state.hasSubparts || state.isVariantCompare || state.isStepScore || state.isSlideshow;
     els.lyricsFocusFooter.hidden = !(state.hasSubparts || Boolean(station.referenceText));
-    els.btnScoreRestart.hidden = state.hasSubparts || state.isVariantCompare;
+    els.btnScoreRestart.hidden = state.hasSubparts || state.isVariantCompare || state.isStepScore || state.isSlideshow;
     els.playerControlsPrimary.classList.toggle('player-controls__primary--single', state.hasSubparts);
     if (els.chunkPauseBanner) {
       els.chunkPauseBanner.hidden = !state.isChunkPause;
@@ -2478,10 +2663,14 @@
     }
     if (els.lyricsChunkCue) {
       els.lyricsChunkCue.hidden = true;
+      els.lyricsChunkCue.classList.remove('lyrics-chunk-cue--step');
     }
-    els.focusNavControls.hidden = !(state.hasSubparts || state.isChunkPause);
+    els.focusNavControls.hidden = !(state.hasSubparts || state.isChunkPause || state.isStepScore);
     els.focusNavControls.classList.remove('is-chunk-waiting');
-    els.btnFinishExercise.hidden = state.hasSubparts;
+    if (state.isStepScore && els.btnFocusNextLabel) {
+      els.btnFocusNextLabel.textContent = 'Zakończ i oceń';
+    }
+    els.btnFinishExercise.hidden = state.hasSubparts || state.isStepScore || state.isSlideshow;
 
     els.scorePanel.classList.toggle('score-panel--fit', state.isFocusDrill);
     els.scoreViewport.classList.toggle('score-viewport--fit', state.isFocusDrill);
@@ -2494,6 +2683,15 @@
       : section.title;
     els.exerciseTopbarTitle.textContent = station.title;
     els.exerciseVoiceTag.textContent = voice.name;
+
+    if (state.isSlideshow) {
+      els.exerciseMixPill.hidden = true;
+      hideIntroModal();
+      updateRetryBadge();
+      showView('exercise');
+      renderCurrentSlide(true);
+      return;
+    }
 
     if (state.isVariantCompare) {
       els.exerciseMixPill.hidden = true;
@@ -2568,7 +2766,7 @@
           )
         : global.ChoirMusicXML.loadScore(
             station.scoreUrl,
-            station.countInMeasures || 2,
+            typeof station.countInMeasures === 'number' ? station.countInMeasures : 2,
             {
               partId: station.partId || null,
               trimLeadingRests: Boolean(station.trimLeadingRests),
@@ -2597,17 +2795,23 @@
       }
 
       state.focusCountInBeats = score.countInMeasures * score.beatsPerMeasure;
-      if (state.isFocusDrill) {
+      if (state.isFocusDrill || state.isStepScore) {
         const musicNotes = [];
         score.measures.forEach((m) => {
           if (m.isCountIn) return;
           m.notes.forEach((n) => {
-            if (!n.isRest) musicNotes.push(n);
+            if (n.isRest) return;
+            if (n.ties && n.ties.includes('stop')) return;
+            musicNotes.push(n);
           });
         });
         state.focusNotes = musicNotes;
         updateFocusCountInUI(-1);
-        updateFocusReplayHint();
+        if (state.isStepScore) {
+          updateStepScoreCueUI();
+        } else {
+          updateFocusReplayHint();
+        }
       }
 
       const renderer = global.ChoirScoreRenderer.renderScore(
@@ -2727,8 +2931,14 @@
     if (state.activeLyricsController) {
       state.activeLyricsController.reset();
     }
-    if (state.isFocusDrill) {
+    if (state.isFocusDrill || state.isStepScore) {
+      if (state.isStepScore) {
+        state.focusStepIndex = -1;
+      }
       updateFocusCountInUI(-1);
+      if (state.isStepScore) {
+        updateStepScoreCueUI();
+      }
     }
     updatePlayButtonUI(false);
   }
@@ -2972,14 +3182,46 @@
     });
   }
 
+  if (els.btnSlidePrev) {
+    els.btnSlidePrev.addEventListener('click', () => {
+      advanceSlide(-1);
+    });
+  }
+
+  if (els.btnSlideNext) {
+    els.btnSlideNext.addEventListener('click', () => {
+      advanceSlide(1);
+    });
+  }
+
+  if (els.slideshowCard) {
+    els.slideshowCard.addEventListener('click', () => {
+      advanceSlide(1);
+    });
+  }
+
   document.addEventListener('keydown', (e) => {
     if (state.currentView !== 'exercise') return;
     if (!els.introModal.hidden || !els.ratingModal.hidden) return;
+    if (state.isSlideshow) {
+      if (e.code === 'Space' || e.code === 'ArrowRight' || e.code === 'Enter') {
+        e.preventDefault();
+        advanceSlide(1);
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        advanceSlide(-1);
+      }
+      return;
+    }
     if (isCurrentFocusStepMode()) {
       if (e.code === 'Space' || e.code === 'ArrowRight') {
         e.preventDefault();
         global.ChoirAudio.unlock();
         stepFocusNote();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        global.ChoirAudio.unlock();
+        stepFocusNote(null, -1);
       }
       return;
     }
@@ -3042,6 +3284,14 @@
     resetCurrentExercisePlayback();
   });
 
+  if (els.btnStepBack) {
+    els.btnStepBack.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      if (!isCurrentFocusStepMode() || state.focusStepIndex <= 0) return;
+      stepFocusNote(null, -1);
+    });
+  }
+
   els.btnFocusRedo.addEventListener('click', () => {
     global.ChoirAudio.unlock();
     if (state.isChunkPause && state.pauseChunks.length) {
@@ -3071,6 +3321,10 @@
         }
         showRatingModal();
       }
+      return;
+    }
+    if (state.isStepScore) {
+      showRatingModal();
       return;
     }
     if (!state.hasSubparts) return;

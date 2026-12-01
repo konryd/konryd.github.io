@@ -1,6 +1,6 @@
 {
-  "version": "30c8e0446276",
-  "generatedAt": "2026-12-01T11:41:09Z",
+  "version": "3e952ffcdf2c",
+  "generatedAt": "2026-12-01T18:06:20Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -159,8 +159,8 @@
       "size": 3997
     },
     "css/styles.css": {
-      "hash": "9721f03cc6e258064c0a7249d5e69cea269bb25103a4a05b003dda96fe62bd92",
-      "size": 77824
+      "hash": "8c143b19a3875bb149e13117eeb4f73032a285dcafddab770f6004f2ebabe0cf",
+      "size": 88297
     },
     "icons/icon-180.png": {
       "hash": "365d569a5f11b7c3224221f3421cb0a9b28e1f337cb6037a6c8d16848f48fd27",
@@ -179,24 +179,24 @@
       "size": 159304
     },
     "index.html": {
-      "hash": "36ca818eae651ad87b1f8b88de7b3050d69dd1dce062cf322d0884ff005bb2ba",
-      "size": 36455
+      "hash": "2083e5e2838673abeec5123f691b33168fb314cd1d52c8f93e01a20d910d3300",
+      "size": 39564
     },
     "js/app.js": {
-      "hash": "0ba0d1ab87a17386433dba7ae836666938b9db317bd242dae46bdf7396b02d74",
-      "size": 122458
+      "hash": "040d9ef5636d9a4ef9d02282f91a3ed50a02ebb83db542905bf4a5d46a097cd5",
+      "size": 132234
     },
     "js/audio.js": {
-      "hash": "cac96512fbceb22a833c6734461cea00acbe18de24e3eacf5a002dcb5350be5a",
-      "size": 4417
+      "hash": "79328b9c7aa52592a803236dc4796ab36c3003d545c42fa90c3005a7e8268f84",
+      "size": 6480
     },
     "js/confetti.js": {
       "hash": "1716e73ca90db3bbf22fefe9d2e8b0f849093e8df42afb06c1b82c44975b4180",
       "size": 3792
     },
     "js/data.js": {
-      "hash": "4177d364993de08381c6bc2c363a0cd3fd7542348961a5c71705e033c721101f",
-      "size": 50119
+      "hash": "1a232f16da50ffa1812ca178f905f730cfaff23366a722b035acf3bd38752e21",
+      "size": 52523
     },
     "js/musicxml.js": {
       "hash": "15fc913c4a4827c8904febb09c3b4f24eb7bebb2b87c9c6d72490d750cbaefc6",
@@ -215,7 +215,7 @@
       "size": 30574
     },
     "js/version.js": {
-      "hash": "05a84159ca7aa8b8c2ca897660afd363ba189ca9d23237d03a9c9e7dd191d976",
+      "hash": "6acb98e4e67a25046969ac62f99991f281b424faeb3f16e6943f805b1e700e74",
       "size": 47
     },
     "manifest.json": {

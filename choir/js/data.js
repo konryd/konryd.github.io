@@ -94,8 +94,8 @@
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
   const BAS_AUDIO_40 = './assets/audio/bas_bpm40.m4a';
   const UPTEMPO_OPTIONS = [70, 80, 90, 100];
-  const ALTO_SEC3_TEMPO_OPTIONS = [30, 40, 50, 60, 70];
-  const ALTO_SEC4_TEMPO_OPTIONS = [30, 40, 50, 60, 70, 80];
+  const ALTO_SEC3_TEMPO_OPTIONS = [10, 20, 30, 40, 50, 60, 70];
+  const ALTO_SEC4_TEMPO_OPTIONS = [20, 30, 40, 50, 60, 70, 80];
   const SECTION_G_FULL_SEGMENTS = [
     { partId: 'P4', startMeasure: 49, endMeasure: 56, rehearsal: 'G' }
   ];
@@ -113,6 +113,53 @@
           id: `${prefix}-s${sNum}-e1`,
           code: `Ćwiczenie ${sNum}.1`,
           number: 1,
+          title: 'Zanim zaczniemy',
+          badge: 'sparkle',
+          badgeLabel: 'Wstęp',
+          type: 'slideshow',
+          slides: [
+            {
+              mascot: 'opera',
+              mascotAlt: 'Hantel w operowym hełmie',
+              anim: 'drama',
+              haloColor: 'rgba(244, 96, 85, 0.22)',
+              text: 'To jest najtrudniejsza technicznie część utworu'
+            },
+            {
+              mascot: 'stretch',
+              mascotAlt: 'Hantel rozciąga się energicznie',
+              anim: 'bounce',
+              haloColor: 'rgba(20, 184, 166, 0.22)',
+              text: 'Ale bez obaw - damy radę'
+            },
+            {
+              mascot: 'tea',
+              mascotAlt: 'Hantel ze spokojem popija herbatę',
+              anim: 'float',
+              haloColor: 'rgba(28, 176, 246, 0.22)',
+              text: 'Wszystko się uda jeśli będziemy przyspieszać baaardzo powoli'
+            },
+            {
+              mascot: 'headphones',
+              mascotAlt: 'Hantel słucha dokładnie w słuchawkach',
+              anim: 'groove',
+              haloColor: 'rgba(139, 92, 246, 0.22)',
+              text: 'Przy ćwiczeniach z melodii ("da-ba") skup się na precyzji dźwięku'
+            },
+            {
+              mascot: 'celebrate',
+              mascotAlt: 'Świętujący hantel w koronie',
+              anim: 'bombastic',
+              bombastic: true,
+              haloColor: 'rgba(255, 200, 0, 0.42)',
+              text: 'Obiecuję że efekt będzie niewiarygodny!'
+            }
+          ]
+        },
+        {
+          id: `${prefix}-s${sNum}-e2`,
+          code: `Ćwiczenie ${sNum}.2`,
+          number: 2,
           title: 'Czytanie rytmiczne całego pasażu',
           badge: 'turtle',
           badgeLabel: 'Wolno',
@@ -122,15 +169,29 @@
           emphasizeSyllableWords: ['rhythm'],
           playRhythmHits: true,
           playPitchedNotes: false,
-          tempo: 40,
+          tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Bardzo wolne, rytmiczne czytanie całego tekstu na głos („You will make a new sensation… go, go, go!”). Zwróć uwagę na wyraźne dwie sylaby w „rhy-thm”. Domyślne tempo 40 BPM możesz zmieniać od 30 do 70 BPM.'
+          instruction: 'Bardzo wolne, rytmiczne czytanie całego tekstu na głos („You will make a new sensation… go, go, go!”). Zwróć uwagę na wyraźne dwie sylaby w „rhy-thm”. Domyślne tempo 20 BPM możesz zmieniać od 10 do 70 BPM.'
         },
         {
-          id: `${prefix}-s${sNum}-e2`,
-          code: `Ćwiczenie ${sNum}.2`,
-          number: 2,
+          id: `${prefix}-s${sNum}-e3`,
+          code: `Ćwiczenie ${sNum}.3`,
+          number: 3,
+          title: 'Nuta po nucie z tekstem',
+          badge: 'focus',
+          badgeLabel: 'Kroki',
+          type: 'step-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          emphasizeSyllableWords: ['rhythm'],
+          countInMeasures: 0,
+          instruction: 'Dotykaj obszaru tekstu (lub naciskaj spację / strzałkę w prawo), aby przechodzić nuta po nucie we własnym tempie z prawdziwym tekstem („You will make a new sensation… go, go, go!”). Zwróć uwagę na dwie sylaby „rhy-thm”.'
+        },
+        {
+          id: `${prefix}-s${sNum}-e4`,
+          code: `Ćwiczenie ${sNum}.4`,
+          number: 4,
           title: 'Akcent 1 z 4 (da-ba)',
           badge: 'turtle',
           badgeLabel: 'Wolno',
@@ -142,15 +203,15 @@
           referenceText: 'You will make a new sensation… go, go, go!',
           playRhythmHits: false,
           playPitchedNotes: true,
-          tempo: 40,
+          tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Podkreśl (zaśpiewaj głośniej i wyraźniej) pierwszy dźwięk każdej czwórki szesnastek — w nutach oznaczony akcentem (>), a w tekście pogrubionym DA. Pozostałe 3 nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 40 BPM (30–70 BPM).'
+          instruction: 'Podkreśl (zaśpiewaj głośniej i wyraźniej) pierwszy dźwięk każdej czwórki szesnastek — w nutach oznaczony akcentem (>), a w tekście pogrubionym DA. Pozostałe 3 nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 20 BPM (10–70 BPM).'
         },
         {
-          id: `${prefix}-s${sNum}-e3`,
-          code: `Ćwiczenie ${sNum}.3`,
-          number: 3,
+          id: `${prefix}-s${sNum}-e5`,
+          code: `Ćwiczenie ${sNum}.5`,
+          number: 5,
           title: 'Akcent 1–2 z 4 (da-ba)',
           badge: 'turtle',
           badgeLabel: 'Wolno',
@@ -162,15 +223,15 @@
           referenceText: 'You will make a new sensation… go, go, go!',
           playRhythmHits: false,
           playPitchedNotes: true,
-          tempo: 40,
+          tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Podkreśl (głośniej i wyraźniej) pierwsze dwa dźwięki każdej czwórki szesnastek — oznaczone w nutach akcentami (>) oraz pogrubionym DA-BA. Dwie pozostałe nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 40 BPM (30–70 BPM).'
+          instruction: 'Podkreśl (głośniej i wyraźniej) pierwsze dwa dźwięki każdej czwórki szesnastek — oznaczone w nutach akcentami (>) oraz pogrubionym DA-BA. Dwie pozostałe nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 20 BPM (10–70 BPM).'
         },
         {
-          id: `${prefix}-s${sNum}-e4`,
-          code: `Ćwiczenie ${sNum}.4`,
-          number: 4,
+          id: `${prefix}-s${sNum}-e6`,
+          code: `Ćwiczenie ${sNum}.6`,
+          number: 6,
           title: 'Melodia na sylabach „da-ba”',
           badge: 'turtle',
           badgeLabel: 'Wolno',
@@ -181,15 +242,15 @@
           referenceText: 'You will make a new sensation… go, go, go!',
           playRhythmHits: false,
           playPitchedNotes: true,
-          tempo: 40,
+          tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Zaśpiewaj równą melodię całego pasażu na sylabach „da-ba” z podpowiedzią wysokości dźwięku. Tempo możesz regulować od 30 do 70 BPM.'
+          instruction: 'Zaśpiewaj równą melodię całego pasażu na sylabach „da-ba” z podpowiedzią wysokości dźwięku. Domyślne tempo 20 BPM możesz regulować od 10 do 70 BPM.'
         },
         {
-          id: `${prefix}-s${sNum}-e5`,
-          code: `Ćwiczenie ${sNum}.5`,
-          number: 5,
+          id: `${prefix}-s${sNum}-e7`,
+          code: `Ćwiczenie ${sNum}.7`,
+          number: 7,
           title: 'Melodia z tekstem',
           badge: 'turtle',
           badgeLabel: 'Wolno',
@@ -199,10 +260,10 @@
           emphasizeSyllableWords: ['rhythm'],
           playRhythmHits: false,
           playPitchedNotes: true,
-          tempo: 40,
+          tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Połącz melodię i tekst w całym pasażu („You will make a new sensation… go, go, go!”), z wyraźnym podziałem na dwie sylaby „rhy-thm”. Tempo 40 BPM z regulacją 30–70 BPM.'
+          instruction: 'Połącz melodię i tekst w całym pasażu („You will make a new sensation… go, go, go!”), z wyraźnym podziałem na dwie sylaby „rhy-thm”. Tempo 20 BPM z regulacją 10–70 BPM.'
         }
       ]
     };
@@ -223,7 +284,7 @@
           number: 1,
           title: 'Cały pasaż z pauzami co 4 nuty',
           badge: 'metronome',
-          badgeLabel: '50 BPM',
+          badgeLabel: '30 BPM',
           type: 'rhythm-score',
           scoreUrl: SOLO_SCORE,
           partSegments: SECTION_G_FULL_SEGMENTS,
@@ -231,10 +292,10 @@
           pauseAfterFourSixteenths: true,
           playRhythmHits: false,
           playPitchedNotes: true,
-          tempo: 50,
+          tempo: 30,
           tempoOptions: ALTO_SEC4_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Cały szybki pasaż w jednym ćwiczeniu z automatyczną pauzą po każdej czwórce szesnastek („You will make a” / „new sensation,” / …). Gdy pojawi się pauza, dotknij obszaru tekstu (lub kliknij „Dalej”), aby przejść do kolejnej czwórki, albo kliknij „Powtórz”, aby zagrać ją jeszcze raz. Domyślne tempo 50 BPM (regulacja 30–80 BPM).'
+          instruction: 'Cały szybki pasaż w jednym ćwiczeniu z automatyczną pauzą po każdej czwórce szesnastek („You will make a” / „new sensation,” / …). Gdy pojawi się pauza, dotknij obszaru tekstu (lub kliknij „Dalej”), aby przejść do kolejnej czwórki, albo kliknij „Powtórz”, aby zagrać ją jeszcze raz. Domyślne tempo 30 BPM (regulacja 20–80 BPM).'
         },
         {
           id: `${prefix}-s${sNum}-e2`,
@@ -242,17 +303,17 @@
           number: 2,
           title: 'Cały pasaż bez pauz',
           badge: 'metronome',
-          badgeLabel: '50 BPM',
+          badgeLabel: '30 BPM',
           type: 'rhythm-score',
           scoreUrl: SOLO_SCORE,
           partSegments: SECTION_G_FULL_SEGMENTS,
           emphasizeSyllableWords: ['rhythm'],
           playRhythmHits: false,
           playPitchedNotes: true,
-          tempo: 50,
+          tempo: 30,
           tempoOptions: ALTO_SEC4_TEMPO_OPTIONS,
           countInMeasures: 2,
-          instruction: 'Zaśpiewaj cały szybki pasaż Sekcji G („You will make a new sensation… go, go, go!”) płynnie od początku do końca bez pauz. Domyślne tempo 50 BPM (regulacja 30–80 BPM).'
+          instruction: 'Zaśpiewaj cały szybki pasaż Sekcji G („You will make a new sensation… go, go, go!”) płynnie od początku do końca bez pauz. Domyślne tempo 30 BPM (regulacja 20–80 BPM).'
         }
       ]
     };
