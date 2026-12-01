@@ -1,0 +1,57 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Starry wizard cloak behind bottom -->
+  <path d="M74 104C56 120 46 154 44 210C70 216 140 216 166 210C164 154 154 120 136 104H74Z" fill="#4338CA" stroke="#312E81" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#4F46E5" stroke="#312E81" stroke-width="4.5"/>
+  <!-- Golden stars on robe bottom -->
+  <path d="M72 172L74.5 177.5L80 180L74.5 182.5L72 188L69.5 182.5L64 180L69.5 177.5L72 172Z" fill="#FFC800"/>
+  <path d="M138 175L140 179.5L144.5 181.5L140 183.5L138 188L136 183.5L131.5 181.5L136 179.5L138 175Z" fill="#FFC800"/>
+
+  <!-- Wizard robe handle shaft -->
+  <rect x="86" y="96" width="38" height="62" rx="6" fill="#4F46E5" stroke="#312E81" stroke-width="4.5"/>
+  <!-- Gold wizard sash -->
+  <rect x="86" y="140" width="38" height="10" fill="#FFC800" stroke="#B45309" stroke-width="2.5"/>
+
+  <!-- Left wizard sleeve -->
+  <path d="M86 118C70 121 59 131 56 141C54 147 61 151 67 146C73 141 79 135 86 133" fill="#4F46E5" stroke="#312E81" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right wizard arm casting spell -->
+  <path d="M124 118C139 112 150 102 156 90C159 84 166 88 163 95C157 109 144 123 124 131" fill="#4F46E5" stroke="#312E81" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Star-tipped magic wand -->
+  <line x1="160" y1="88" x2="186" y2="57" stroke="#78350F" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M188 42L191.5 51L201 54L191.5 57.5L188 67L184.5 57.5L175 54L184.5 51L188 42Z" fill="#FFC800" stroke="#D49B00" stroke-width="2.5" stroke-linejoin="round"/>
+
+  <!-- Top plate (face) -->
+  <rect x="47" y="49" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Pointed starry wizard hat -->
+  <path d="M62 49L98 9C101 5 108 6 111 11L148 49H62Z" fill="#4338CA" stroke="#312E81" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Crescent moon & star on hat -->
+  <path d="M107 19C101 19 97 24 98 30C99 35 104 38 110 37C105 35 103 31 104 26C104 23 106 20 107 19Z" fill="#FFC800"/>
+  <circle cx="116" cy="27" r="2.5" fill="#FDE68A"/>
+  <!-- Wide floppy brim -->
+  <ellipse cx="105" cy="49" rx="64" ry="11" fill="#4F46E5" stroke="#312E81" stroke-width="4.5"/>
+
+  <!-- Twinkling eyes -->
+  <ellipse cx="84" cy="75" rx="11.5" ry="13" fill="#FFFFFF"/>
+  <circle cx="86" cy="74" r="6.5" fill="#1A2B3C"/>
+  <circle cx="83.5" cy="70.5" r="2.6" fill="#FFFFFF"/>
+  <ellipse cx="126" cy="75" rx="11.5" ry="13" fill="#FFFFFF"/>
+  <circle cx="128" cy="74" r="6.5" fill="#1A2B3C"/>
+  <circle cx="125.5" cy="70.5" r="2.6" fill="#FFFFFF"/>
+
+  <!-- Cute fluffy wizard beard + cheerful smile -->
+  <path d="M88 94C89 109 96 119 105 121C114 119 121 109 122 94C116 97 94 97 88 94Z" fill="#F8FAFC" stroke="#CBD5E1" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M95 88C99 94 111 94 115 88" stroke="#1A2B3C" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Magic spell sparkles & note -->
+  <path d="M27 72L30 79L37 82L30 85L27 92L24 85L17 82L24 79L27 72Z" fill="#14B8A6"/>
+  <circle cx="164" cy="30" r="4" fill="#38BDF8"/>
+  <circle cx="176" cy="22" r="3" fill="#FFC800"/>
+</svg>

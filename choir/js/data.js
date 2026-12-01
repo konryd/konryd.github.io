@@ -1,13 +1,27 @@
 (function (global) {
   'use strict';
 
+  // Switch all dumbbell mascots to Santa Claus costumes strictly between Dec 20 and Dec 27
+  function isSantaSeason(now) {
+    const d = now instanceof Date ? now : new Date();
+    return d.getMonth() === 11 && d.getDate() >= 20 && d.getDate() <= 27;
+  }
+
+  const MASCOT_DIR = isSantaSeason() ? './assets/mascots/santa' : './assets/mascots';
+
   const MASCOT_ASSETS = {
-    conduct: './assets/mascots/dumbbell-conduct.svg',
-    sing: './assets/mascots/dumbbell-sing.svg',
-    tea: './assets/mascots/dumbbell-tea.svg',
-    stretch: './assets/mascots/dumbbell-stretch.svg',
-    headphones: './assets/mascots/dumbbell-headphones.svg',
-    celebrate: './assets/mascots/dumbbell-celebrate.svg'
+    conduct: `${MASCOT_DIR}/dumbbell-conduct.svg`,
+    sing: `${MASCOT_DIR}/dumbbell-sing.svg`,
+    tea: `${MASCOT_DIR}/dumbbell-tea.svg`,
+    stretch: `${MASCOT_DIR}/dumbbell-stretch.svg`,
+    headphones: `${MASCOT_DIR}/dumbbell-headphones.svg`,
+    celebrate: `${MASCOT_DIR}/dumbbell-celebrate.svg`,
+    tuxedo: `${MASCOT_DIR}/dumbbell-tuxedo.svg`,
+    opera: `${MASCOT_DIR}/dumbbell-opera.svg`,
+    wizard: `${MASCOT_DIR}/dumbbell-wizard.svg`,
+    disco: `${MASCOT_DIR}/dumbbell-disco.svg`,
+    chef: `${MASCOT_DIR}/dumbbell-chef.svg`,
+    pirate: `${MASCOT_DIR}/dumbbell-pirate.svg`
   };
 
   const BYSTANDER_POOL = [
@@ -40,16 +54,209 @@
       id: 'celebrate',
       image: MASCOT_ASSETS.celebrate,
       alt: 'Hantel świętuje w koronie'
+    },
+    {
+      id: 'tuxedo',
+      image: MASCOT_ASSETS.tuxedo,
+      alt: 'Hantel w smokingu, cylindrze i monoklu'
+    },
+    {
+      id: 'opera',
+      image: MASCOT_ASSETS.opera,
+      alt: 'Hantel w operowym hełmie z rogami i pelerynie'
+    },
+    {
+      id: 'wizard',
+      image: MASCOT_ASSETS.wizard,
+      alt: 'Hantel czarodziej z magiczną różdżką'
+    },
+    {
+      id: 'disco',
+      image: MASCOT_ASSETS.disco,
+      alt: 'Hantel w stylu disco z gwiezdnymi okularami'
+    },
+    {
+      id: 'chef',
+      image: MASCOT_ASSETS.chef,
+      alt: 'Hantel kucharz w czapce szefa kuchni'
+    },
+    {
+      id: 'pirate',
+      image: MASCOT_ASSETS.pirate,
+      alt: 'Hantel pirat śpiewa szanty'
     }
   ];
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
-  const SOLO_SCORE = './musicxml/solo2-sab-abcde.musicxml';
+  const SOLO_SCORE = './musicxml/solo2-sab-abcdefg.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
   const BAS_AUDIO_40 = './assets/audio/bas_bpm40.m4a';
   const UPTEMPO_OPTIONS = [70, 80, 90, 100];
+  const ALTO_SEC3_TEMPO_OPTIONS = [30, 40, 50, 60, 70];
+  const ALTO_SEC4_TEMPO_OPTIONS = [30, 40, 50, 60, 70, 80];
+  const SECTION_G_FULL_SEGMENTS = [
+    { partId: 'P4', startMeasure: 49, endMeasure: 56, rehearsal: 'G' }
+  ];
+
+  function buildDrugaProbaSection(prefix, sectionNumber, hasMoreComing) {
+    const sNum = sectionNumber;
+    return {
+      id: `${prefix}-sec-${sNum}`,
+      number: sNum,
+      title: 'Druga próba',
+      subtitle: 'Sekcja G: „You will make a new sensation… go, go, go!”',
+      hasMoreComing: Boolean(hasMoreComing),
+      stations: [
+        {
+          id: `${prefix}-s${sNum}-e1`,
+          code: `Ćwiczenie ${sNum}.1`,
+          number: 1,
+          title: 'Czytanie rytmiczne całego pasażu',
+          badge: 'turtle',
+          badgeLabel: 'Wolno',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          emphasizeSyllableWords: ['rhythm'],
+          playRhythmHits: true,
+          playPitchedNotes: false,
+          tempo: 40,
+          tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Bardzo wolne, rytmiczne czytanie całego tekstu na głos („You will make a new sensation… go, go, go!”). Zwróć uwagę na wyraźne dwie sylaby w „rhy-thm”. Domyślne tempo 40 BPM możesz zmieniać od 30 do 70 BPM.'
+        },
+        {
+          id: `${prefix}-s${sNum}-e2`,
+          code: `Ćwiczenie ${sNum}.2`,
+          number: 2,
+          title: 'Akcent 1 z 4 (da-ba)',
+          badge: 'turtle',
+          badgeLabel: 'Wolno',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          syllableMode: 'daba',
+          sixteenthAccentCount: 1,
+          referenceText: 'You will make a new sensation… go, go, go!',
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 40,
+          tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Podkreśl (zaśpiewaj głośniej i wyraźniej) pierwszy dźwięk każdej czwórki szesnastek — w nutach oznaczony akcentem (>), a w tekście pogrubionym DA. Pozostałe 3 nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 40 BPM (30–70 BPM).'
+        },
+        {
+          id: `${prefix}-s${sNum}-e3`,
+          code: `Ćwiczenie ${sNum}.3`,
+          number: 3,
+          title: 'Akcent 1–2 z 4 (da-ba)',
+          badge: 'turtle',
+          badgeLabel: 'Wolno',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          syllableMode: 'daba',
+          sixteenthAccentCount: 2,
+          referenceText: 'You will make a new sensation… go, go, go!',
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 40,
+          tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Podkreśl (głośniej i wyraźniej) pierwsze dwa dźwięki każdej czwórki szesnastek — oznaczone w nutach akcentami (>) oraz pogrubionym DA-BA. Dwie pozostałe nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 40 BPM (30–70 BPM).'
+        },
+        {
+          id: `${prefix}-s${sNum}-e4`,
+          code: `Ćwiczenie ${sNum}.4`,
+          number: 4,
+          title: 'Melodia na sylabach „da-ba”',
+          badge: 'turtle',
+          badgeLabel: 'Wolno',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          syllableMode: 'daba',
+          referenceText: 'You will make a new sensation… go, go, go!',
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 40,
+          tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Zaśpiewaj równą melodię całego pasażu na sylabach „da-ba” z podpowiedzią wysokości dźwięku. Tempo możesz regulować od 30 do 70 BPM.'
+        },
+        {
+          id: `${prefix}-s${sNum}-e5`,
+          code: `Ćwiczenie ${sNum}.5`,
+          number: 5,
+          title: 'Melodia z tekstem',
+          badge: 'turtle',
+          badgeLabel: 'Wolno',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          emphasizeSyllableWords: ['rhythm'],
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 40,
+          tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Połącz melodię i tekst w całym pasażu („You will make a new sensation… go, go, go!”), z wyraźnym podziałem na dwie sylaby „rhy-thm”. Tempo 40 BPM z regulacją 30–70 BPM.'
+        }
+      ]
+    };
+  }
+
+  function buildCalyPasazSection(prefix, sectionNumber, hasMoreComing) {
+    const sNum = sectionNumber;
+    return {
+      id: `${prefix}-sec-${sNum}`,
+      number: sNum,
+      title: 'Cały pasaż razem',
+      subtitle: 'Sekcja G w całości: „You will make a new sensation… go, go, go!”',
+      hasMoreComing: Boolean(hasMoreComing),
+      stations: [
+        {
+          id: `${prefix}-s${sNum}-e1`,
+          code: `Ćwiczenie ${sNum}.1`,
+          number: 1,
+          title: 'Cały pasaż z pauzami co 4 nuty',
+          badge: 'metronome',
+          badgeLabel: '50 BPM',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          emphasizeSyllableWords: ['rhythm'],
+          pauseAfterFourSixteenths: true,
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 50,
+          tempoOptions: ALTO_SEC4_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Cały szybki pasaż w jednym ćwiczeniu z automatyczną pauzą po każdej czwórce szesnastek („You will make a” / „new sensation,” / …). Gdy pojawi się pauza, dotknij obszaru tekstu (lub kliknij „Dalej”), aby przejść do kolejnej czwórki, albo kliknij „Powtórz”, aby zagrać ją jeszcze raz. Domyślne tempo 50 BPM (regulacja 30–80 BPM).'
+        },
+        {
+          id: `${prefix}-s${sNum}-e2`,
+          code: `Ćwiczenie ${sNum}.2`,
+          number: 2,
+          title: 'Cały pasaż bez pauz',
+          badge: 'metronome',
+          badgeLabel: '50 BPM',
+          type: 'rhythm-score',
+          scoreUrl: SOLO_SCORE,
+          partSegments: SECTION_G_FULL_SEGMENTS,
+          emphasizeSyllableWords: ['rhythm'],
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 50,
+          tempoOptions: ALTO_SEC4_TEMPO_OPTIONS,
+          countInMeasures: 2,
+          instruction: 'Zaśpiewaj cały szybki pasaż Sekcji G („You will make a new sensation… go, go, go!”) płynnie od początku do końca bez pauz. Domyślne tempo 50 BPM (regulacja 30–80 BPM).'
+        }
+      ]
+    };
+  }
 
   // Soft fade-in cues under the 2 count-in measures for parts that enter mid-song
   const SOLO_FADE_BEFORE_AND_THE = {
@@ -71,6 +278,12 @@
     minGain: 0.08,
     maxGain: 0.56
   };
+
+  // Section F merged into one continuous 8-measure soloist phrase (P2 M41-M44 + P1 M45-M48)
+  const SOLO_SECTION_F_SEGMENTS = [
+    { partId: 'P2', startMeasure: 41, endMeasure: 44, rehearsal: 'F' },
+    { partId: 'P1', startMeasure: 45, endMeasure: 48 }
+  ];
 
   const SOLO_PHRASES = [
     {
@@ -241,7 +454,7 @@
           number: 2,
           title: 'Po pierwszej próbie',
           subtitle: 'Alternatywne zakończenia frazy na końcu sekcji',
-          hasMoreComing: true,
+          hasMoreComing: false,
           stations: [
             {
               id: 'alt-s2-e1',
@@ -359,7 +572,9 @@
               instruction: 'Zaśpiewaj cały fragment szybciej z innymi głosami w tle. Domyślne tempo to 70 BPM — możesz je zwiększyć aż do 100 BPM.'
             }
           ]
-        }
+        },
+        buildDrugaProbaSection('alt', 3, false),
+        buildCalyPasazSection('alt', 4, true)
       ]
     },
 
@@ -462,7 +677,7 @@
           number: 2,
           title: 'Po pierwszej próbie',
           subtitle: 'Szczegóły trudniejszych fraz i alternatywne zakończenia',
-          hasMoreComing: true,
+          hasMoreComing: false,
           stations: [
             {
               id: 'sop-s2-e1',
@@ -624,7 +839,9 @@
               instruction: 'Zaśpiewaj cały fragment szybciej z altem i basem w tle. Domyślne tempo to 70 BPM — możesz je zwiększyć aż do 100 BPM.'
             }
           ]
-        }
+        },
+        buildDrugaProbaSection('sop', 3, false),
+        buildCalyPasazSection('sop', 4, true)
       ]
     },
 
@@ -803,7 +1020,7 @@
           number: 5,
           title: 'Cała partia razem',
           subtitle: 'Dwie ścieżki: 5a (Solo 1) i 5b (Solo 2) — osobno oraz z drugim głosem w tle (70 i 90 BPM)',
-          hasMoreComing: true,
+          hasMoreComing: false,
           branches: [
             { id: '5a', label: '5a · Solo 1', themeClass: 'path-branch--a' },
             { id: '5b', label: '5b · Solo 2', themeClass: 'path-branch--b' }
@@ -924,6 +1141,75 @@
               instruction: 'Zaśpiewaj całą partię Solo 2 z cichszym Solo 1 w tle — końcówka Solo 1 narasta już na odliczaniu, a potem towarzyszy Ci w „Go, go, go!”. Tempo 70 i 90 BPM.'
             }
           ]
+        },
+        {
+          id: 'solo-sec-6',
+          number: 6,
+          title: 'Sekcja F',
+          subtitle: '„Go and spread the gospel in Milwaukee… Manhattan Bridge” — całość jako jedna partia',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'solo-s6-e1',
+              code: 'Ćwiczenie 6.1',
+              number: 1,
+              title: 'Czytanie bez śpiewania',
+              badge: 'metronome',
+              badgeLabel: '50 / 80 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partSegments: SOLO_SECTION_F_SEGMENTS,
+              playRhythmHits: true,
+              playPitchedNotes: false,
+              countInMeasures: 2,
+              tempo: 50,
+              subparts: [
+                { mode: 'play', bpm: 50 },
+                { mode: 'play', bpm: 80 }
+              ],
+              instruction: 'Czytaj rytmicznie na głos całą sekcję F (od „Go and spread the gospel in Milwaukee” aż do „Manhattan Bridge”) w tempie 50 i 80 BPM.'
+            },
+            {
+              id: 'solo-s6-e2',
+              code: 'Ćwiczenie 6.2',
+              number: 2,
+              title: 'Melodia z tekstem (50 / 80 BPM)',
+              badge: 'metronome',
+              badgeLabel: '50 / 80 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partSegments: SOLO_SECTION_F_SEGMENTS,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 50,
+              subparts: [
+                { mode: 'play', bpm: 50 },
+                { mode: 'play', bpm: 80 }
+              ],
+              instruction: 'Zaśpiewaj całą sekcję F z melodią i tekstem w tempie 50 i 80 BPM.'
+            },
+            {
+              id: 'solo-s6-e3',
+              code: 'Ćwiczenie 6.3',
+              number: 3,
+              title: 'Szybciej (70 / 90 BPM)',
+              badge: 'rabbit',
+              badgeLabel: '70 / 90 BPM',
+              type: 'subpart-score',
+              scoreUrl: SOLO_SCORE,
+              partSegments: SOLO_SECTION_F_SEGMENTS,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 70,
+              subparts: [
+                { mode: 'play', bpm: 70 },
+                { mode: 'play', bpm: 90 }
+              ],
+              instruction: 'Zaśpiewaj całą sekcję F płynnie w tempie 70 i 90 BPM.'
+            }
+          ]
         }
       ]
     }
@@ -944,6 +1230,7 @@
     MASCOT_ASSETS,
     BYSTANDER_POOL,
     VOICES,
+    isSantaSeason,
     getAllStations
   };
 })(window);

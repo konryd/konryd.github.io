@@ -415,8 +415,9 @@ self.addEventListener('fetch', (event) => {
       const assetsCache = await caches.open(activeCacheName);
 
       const scopeUrl = new URL(self.registration.scope);
+      const hasStaticAssetExt = /\.(?:svg|png|jpe?g|webp|gif|ico|m4a|mp3|wav|musicxml|xml|json|css|js)$/i.test(url.pathname);
       const isRootRequest =
-        req.mode === 'navigate' ||
+        (!hasStaticAssetExt && req.mode === 'navigate') ||
         url.pathname === scopeUrl.pathname ||
         url.pathname === `${scopeUrl.pathname}index.html`;
 

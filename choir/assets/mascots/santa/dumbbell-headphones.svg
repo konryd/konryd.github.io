@@ -1,0 +1,67 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <g transform="rotate(4 105 140)">
+    <!-- Bottom nub & plates -->
+    <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <!-- Santa Claus coat & belt -->
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="50" y="191" width="110" height="14" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="48" y="162" width="114" height="15" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+  <rect x="93" y="159" width="24" height="21" rx="4" fill="#FFC800" stroke="#B45309" stroke-width="3.5"/>
+  <rect x="99" y="165" width="12" height="9" rx="2" fill="#1E293B"/>
+
+    <!-- Handle shaft -->
+    <!-- Santa coat torso -->
+  <rect x="86" y="96" width="38" height="62" rx="6" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="100" y="101" width="10" height="53" rx="5" fill="#FFFFFF"/>
+  <circle cx="105" cy="118" r="2.2" fill="#1E293B"/>
+  <circle cx="105" cy="134" r="2.2" fill="#1E293B"/>
+
+    <!-- Arms vibing to the beat -->
+    <path d="M88 120C74 123 64 134 61 143C59 149 66 153 71 148C76 142 81 136 88 134" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M122 120C138 117 151 107 157 98C161 92 153 86 148 92C142 101 133 107 122 109" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Top nub & plates -->
+    
+    
+    <rect x="47" y="47" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Headphone band & earcups -->
+    <path d="M39 74V62C39 28 69 10 105 10C141 10 171 28 171 62V74" stroke="#0D9488" stroke-width="7" stroke-linecap="round"/>
+    <rect x="30" y="59" width="18" height="34" rx="9" fill="#14B8A6" stroke="#0D9488" stroke-width="4"/>
+    <rect x="162" y="59" width="18" height="34" rx="9" fill="#14B8A6" stroke="#0D9488" stroke-width="4"/>
+
+      <!-- Santa Claus hat -->
+  <path d="M60 47C63 20 91 10 117 12C140 14 158 27 162 45L147 47C145 39 140 36 134 38C141 42 147 47 149 48H60Z" fill="#DC2626" stroke="#991B1B" stroke-width="4.2" stroke-linejoin="round"/>
+  <rect x="53" y="41" width="104" height="15" rx="7.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+  <circle cx="161" cy="46" r="9.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+
+    <!-- Happy vibing eyes -->
+    <ellipse cx="84" cy="73" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="87" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="84.5" cy="68.5" r="2.4" fill="#FFFFFF"/>
+    <ellipse cx="126" cy="73" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="129" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="126.5" cy="68.5" r="2.4" fill="#FFFFFF"/>
+
+    <!-- Cute whistling / humming mouth -->
+    <path d="M94 87C98 93 112 93 116 87" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+      <!-- Fluffy white Santa beard -->
+  <path d="M79 96C80 112 92 121 105 123C118 121 130 112 131 96C122 101 88 101 79 96Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5" stroke-linejoin="round"/>
+  </g>
+
+  <!-- Music beat notes -->
+  <circle cx="24" cy="36" r="5" fill="#FFC800"/>
+  <path d="M29 36V19L41 15V31" stroke="#FFC800" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="31" r="5" fill="#FFC800"/>
+  <path d="M184 32V50C182 49 179 49 177 51C175 53 175 56 178 57C180 59 184 58 186 55C187 53 187 51 187 49V38L196 34V29L184 32Z" fill="#1CB0F6"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.85">
+    <path d="M24 22V36M17 29H31M19.5 24.5L28.5 33.5M28.5 24.5L19.5 33.5"/>
+    <path d="M186 144V154M181 149H191M182.5 145.5L189.5 152.5M189.5 145.5L182.5 152.5"/>
+  </g>
+</svg>

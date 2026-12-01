@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <!-- Santa Claus coat & belt -->
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="50" y="191" width="110" height="14" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="48" y="162" width="114" height="15" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+  <rect x="93" y="159" width="24" height="21" rx="4" fill="#FFC800" stroke="#B45309" stroke-width="3.5"/>
+  <rect x="99" y="165" width="12" height="9" rx="2" fill="#1E293B"/>
+  
+
+  <!-- Tuxedo torso (handle shaft dressed in black jacket + crisp white shirt V) -->
+  <!-- Santa coat torso -->
+  <rect x="86" y="96" width="38" height="62" rx="6" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="100" y="101" width="10" height="53" rx="5" fill="#FFFFFF"/>
+  <circle cx="105" cy="118" r="2.2" fill="#1E293B"/>
+  <circle cx="105" cy="134" r="2.2" fill="#1E293B"/>
+  <!-- Left gloved arm tucked politely -->
+  <path d="M84 120C68 122 57 132 54 142C52 148 59 152 65 148C71 143 77 137 84 134" fill="#DC2626" stroke="#991B1B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="58" cy="144" r="6.5" fill="#FFFFFF" stroke="#4D5C6B" stroke-width="3"/>
+
+  <!-- Right gloved arm holding golden gentleman cane -->
+  <path d="M126 120C141 118 153 124 159 135C162 140 155 146 150 142C143 137 136 132 126 133" fill="#DC2626" stroke="#991B1B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Gentleman's cane -->
+  <line x1="158" y1="138" x2="171" y2="225" stroke="#1E293B" stroke-width="5" stroke-linecap="round"/>
+  <circle cx="157" cy="136" r="7" fill="#FFC800" stroke="#B45309" stroke-width="3"/>
+  <circle cx="156" cy="140" r="6" fill="#FFFFFF" stroke="#4D5C6B" stroke-width="3"/>
+
+  <!-- Top plate (face) -->
+  <rect x="47" y="47" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Santa Claus hat -->
+  <path d="M60 47C63 20 91 10 117 12C140 14 158 27 162 45L147 47C145 39 140 36 134 38C141 42 147 47 149 48H60Z" fill="#DC2626" stroke="#991B1B" stroke-width="4.2" stroke-linejoin="round"/>
+  <rect x="53" y="41" width="104" height="15" rx="7.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+  <circle cx="161" cy="46" r="9.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+
+  <!-- Eyes -->
+  <ellipse cx="84" cy="73" rx="11.5" ry="13" fill="#FFFFFF"/>
+  <circle cx="86" cy="73" r="6.5" fill="#1A2B3C"/>
+  <circle cx="83.5" cy="69.5" r="2.4" fill="#FFFFFF"/>
+
+  <ellipse cx="126" cy="73" rx="11.5" ry="13" fill="#FFFFFF"/>
+  <circle cx="128" cy="73" r="6.5" fill="#1A2B3C"/>
+  <circle cx="125.5" cy="69.5" r="2.4" fill="#FFFFFF"/>
+
+  <!-- Golden monocle + chain on right eye -->
+  <circle cx="126" cy="73" r="15.5" stroke="#FFC800" stroke-width="3.5" fill="#E0F2FE" fill-opacity="0.22"/>
+  <path d="M141 77C146 89 144 103 133 114" stroke="#D49B00" stroke-width="2.5" stroke-dasharray="3 3" stroke-linecap="round"/>
+
+  <!-- Dapper smile + tiny curled mustache -->
+  <path d="M90 88C95 83 101 84 105 87C109 84 115 83 120 88C115 91 109 91 105 89C101 91 95 91 90 88Z" fill="#1E293B"/>
+  <path d="M97 93C101 97 109 97 113 93" stroke="#1A2B3C" stroke-width="3.5" stroke-linecap="round"/>
+
+    <!-- Fluffy white Santa beard -->
+  <path d="M79 95C80 111 92 120 105 122C118 120 130 111 131 95C122 100 88 100 79 95Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Crimson formal bow tie -->
+  <path d="M79 98C79 94 83 92 87 95L101 104L87 113C83 116 79 113 79 109V98Z" fill="#F46055" stroke="#C83E35" stroke-width="3.5" stroke-linejoin="round"/>
+  <path d="M131 98C131 94 127 92 123 95L109 104L123 113C127 116 131 113 131 109V98Z" fill="#F46055" stroke="#C83E35" stroke-width="3.5" stroke-linejoin="round"/>
+  <rect x="98" y="98" width="14" height="12" rx="5" fill="#F46055" stroke="#C83E35" stroke-width="3.5"/>
+
+  <!-- Fancy sparkles -->
+  <path d="M27 42L30 49L37 52L30 55L27 62L24 55L17 52L24 49L27 42Z" fill="#FFC800"/>
+  <path d="M181 62L183 68L189 70L183 72L181 78L179 72L173 70L179 68L181 62Z" fill="#FFC800"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.85">
+    <path d="M24 22V36M17 29H31M19.5 24.5L28.5 33.5M28.5 24.5L19.5 33.5"/>
+    <path d="M186 144V154M181 149H191M182.5 145.5L189.5 152.5M189.5 145.5L182.5 152.5"/>
+  </g>
+</svg>

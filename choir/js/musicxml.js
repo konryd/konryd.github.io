@@ -133,6 +133,7 @@
           let text = getText(lyricEl, 'text').replace(/`/g, '\u2019');
           if (text === 'bot,') text = 'bor,';
           else if (text === 'shou') text = 'you';
+          else if (text === 'goi') text = 'go';
           const syllabic = getText(lyricEl, 'syllabic') || 'single';
           if (text) {
             lyric = { text, syllabic };
@@ -267,30 +268,82 @@
     }
 
     if (opts.syllableMode === 'daba') {
-      const sounding = [];
+      // Pair sounding notes into da-ba within contiguous non-rest phrases so rests reset pairing cleanly
+      const phrases = [];
+      let currentPhrase = [];
       measures.forEach((m) => {
         m.notes.forEach((n) => {
-          if (n.isRest) return;
+          if (n.isRest) {
+            if (currentPhrase.length) {
+              phrases.push(currentPhrase);
+              currentPhrase = [];
+            }
+            return;
+          }
           if (n.ties && n.ties.includes('stop')) return;
-          sounding.push(n);
+          currentPhrase.push(n);
         });
       });
+      if (currentPhrase.length) {
+        phrases.push(currentPhrase);
+      }
 
-      sounding.forEach((n, idx) => {
-        const isFirstOfPair = idx % 2 === 0;
-        const hasPartner = idx + 1 < sounding.length;
-        if (isFirstOfPair) {
-          n.lyric = {
-            text: 'da',
-            syllabic: hasPartner ? 'begin' : 'single',
-            displayHyphen: hasPartner
-          };
-        } else {
-          n.lyric = {
-            text: 'ba',
-            syllabic: 'end',
-            displayHyphen: false
-          };
+      phrases.forEach((phrase) => {
+        phrase.forEach((n, idx) => {
+          const isFirstOfPair = idx % 2 === 0;
+          const hasPartner = idx + 1 < phrase.length;
+          if (isFirstOfPair) {
+            n.lyric = {
+              text: 'da',
+              syllabic: hasPartner ? 'begin' : 'single',
+              displayHyphen: hasPartner
+            };
+          } else {
+            n.lyric = {
+              text: 'ba',
+              syllabic: 'end',
+              displayHyphen: false
+            };
+          }
+        });
+      });
+    }
+
+    // Optional emphasis on the first N (1 or 2) notes of every 4-sixteenth-note passage
+    const accentCount = typeof opts.sixteenthAccentCount === 'number' ? opts.sixteenthAccentCount : 0;
+    if (accentCount > 0) {
+      measures.forEach((m) => {
+        const notes = m.notes || [];
+        let i = 0;
+        while (i <= notes.length - 4) {
+          const first = notes[i];
+          const startsOnBeat = first && !first.isRest && Math.abs(first.offsetBeats - Math.round(first.offsetBeats)) < 0.02;
+          const isFourSixteenths = startsOnBeat &&
+            [0, 1, 2, 3].every((k) => {
+              const nk = notes[i + k];
+              return nk && !nk.isRest && Math.abs(nk.durationBeats - 0.25) < 0.02;
+            });
+
+          if (isFourSixteenths) {
+            for (let k = 0; k < 4; k++) {
+              const nk = notes[i + k];
+              if (k < accentCount) {
+                nk.gainScale = 1.48;
+                nk.toneStyle = 'accent';
+                nk.accentText = true;
+                if (nk.lyric && nk.lyric.text && opts.syllableMode === 'daba') {
+                  nk.lyric.text = nk.lyric.text.toUpperCase();
+                }
+              } else {
+                nk.gainScale = 0.34;
+                nk.toneStyle = 'soft';
+                nk.softText = true;
+              }
+            }
+            i += 4;
+          } else {
+            i += 1;
+          }
         }
       });
     }
@@ -328,7 +381,9 @@
             displayHyphen: Boolean(n.lyric.displayHyphen),
             startBeat: n.startBeat,
             endBeat: n.endBeat,
-            hasScoop: n.hasScoop
+            hasScoop: n.hasScoop,
+            accentText: Boolean(n.accentText),
+            softText: Boolean(n.softText)
           });
         } else if (!n.isRest && !n.lyric && rawTokens.length > 0) {
           // Melisma continuation note without its own lyric extends the previous syllable's endBeat
@@ -350,7 +405,13 @@
     }
 
     // Detect repeated verse passes by matching the opening 4-syllable signature of Pass 1
-    // (works for Alto "And the rhy thm" AND Soprano "To feel the rhy"!)
+    // (skip for da-ba syllable drills where every pair repeats "da-ba"!)
+    const isDaBaTokens =
+      mergedTokens.length > 0 &&
+      mergedTokens.every((t) => {
+        const lw = t.text.toLowerCase();
+        return lw === 'da' || lw === 'ba';
+      });
     const sigLen = Math.min(4, mergedTokens.length);
     const openingSig = mergedTokens.slice(0, sigLen).map((t) => t.text.toLowerCase());
 
@@ -358,7 +419,7 @@
     let currentPass = [];
     for (let i = 0; i < mergedTokens.length; i++) {
       let isNewPass = false;
-      if (currentPass.length >= 16 && sigLen >= 3 && i + sigLen <= mergedTokens.length) {
+      if (!isDaBaTokens && currentPass.length >= 16 && sigLen >= 3 && i + sigLen <= mergedTokens.length) {
         let matches = true;
         for (let k = 0; k < sigLen; k++) {
           if (mergedTokens[i + k].text.toLowerCase() !== openingSig[k]) {
@@ -399,6 +460,8 @@
         syllabic: tok.syllabic,
         displayHyphen: Boolean(tok.displayHyphen),
         hasScoop: Boolean(tok.hasScoop),
+        accentText: Boolean(tok.accentText),
+        softText: Boolean(tok.softText),
         timings
       };
 
@@ -417,13 +480,13 @@
       }
 
       const isLineEndPunct =
-        ((/[.!?”"]$/.test(tok.text) && tok.text !== 'Yes!' && !/^[„"]/.test(tok.text)) ||
+        ((/[.!?;”"]$/.test(tok.text) && tok.text !== 'Yes!' && !/^[„"]/.test(tok.text)) ||
           (/,$/.test(tok.text) && currentLine.length >= 3)) &&
         idx < templatePass.length - 1;
 
       const isDaBaLineBreak =
         tok.syllabic === 'end' &&
-        tok.text === 'ba' &&
+        tok.text.toLowerCase() === 'ba' &&
         currentLine.length >= 4 &&
         idx < templatePass.length - 1;
 
@@ -712,7 +775,40 @@
       throw new Error(`Błąd ładowania nut (${res.status})`);
     }
     const xmlText = await res.text();
-    const parsed = parseMusicXML(xmlText, options);
+    let parsed;
+    if (options && Array.isArray(options.partSegments) && options.partSegments.length) {
+      const segmentResults = options.partSegments.map((seg) =>
+        parseMusicXML(xmlText, {
+          partId: seg.partId || null,
+          measureRange: {
+            startMeasure: seg.startMeasure,
+            endMeasure: seg.endMeasure,
+            startBeatInFirst: seg.startBeatInFirst,
+            endBeatInLast: seg.endBeatInLast
+          },
+          syllableMode: options.syllableMode || null,
+          sixteenthAccentCount: options.sixteenthAccentCount || 0
+        })
+      );
+      const first = segmentResults[0];
+      const mergedMeasures = [];
+      segmentResults.forEach((segRes, idx) => {
+        const segCfg = options.partSegments[idx];
+        segRes.measures.forEach((m, mIdx) => {
+          const copy = Object.assign({}, m);
+          if (mIdx === 0 && segCfg && segCfg.rehearsal && !copy.rehearsal) {
+            copy.rehearsal = segCfg.rehearsal;
+          }
+          mergedMeasures.push(copy);
+        });
+      });
+      parsed = Object.assign({}, first, {
+        measures: mergedMeasures,
+        suppressAutoRehearsal: true
+      });
+    } else {
+      parsed = parseMusicXML(xmlText, options);
+    }
     const score = buildSingleLineScore(parsed, countInMeasures);
     const cueConfigs = [];
     if (options && options.fadeInCue) {

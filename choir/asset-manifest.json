@@ -1,6 +1,6 @@
 {
-  "version": "681894747f71",
-  "generatedAt": "2026-11-30T10:18:41Z",
+  "version": "30c8e0446276",
+  "generatedAt": "2026-12-01T11:41:09Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -66,13 +66,29 @@
       "hash": "d6c425ca7f358690c5ab057bcbbbb9b4eb7c8b4c7875a8c8e676e8a9e933c346",
       "size": 2934
     },
+    "assets/mascots/dumbbell-chef.svg": {
+      "hash": "c756a94e08f6d10a521201b25f6eea382aa6cb54617bb6739d96c98c5260d1e6",
+      "size": 4083
+    },
     "assets/mascots/dumbbell-conduct.svg": {
       "hash": "4cfa1ee8778cd63f1c1dfc472b5cbf7f4d7d3dadc35683983cbdf61b097169fc",
       "size": 3220
     },
+    "assets/mascots/dumbbell-disco.svg": {
+      "hash": "d3748435a6126ac0502b47f9b1d088ec00c880751be539713a8f6fd22e5feb1e",
+      "size": 3665
+    },
     "assets/mascots/dumbbell-headphones.svg": {
       "hash": "72580297c846a1ef05a33094a35acaee9386f9d9dea7dd982913c3bdda45b351",
       "size": 2952
+    },
+    "assets/mascots/dumbbell-opera.svg": {
+      "hash": "fdfc19bec98f0dcbcda13dc36bf0e9f343c99bcbb1bc7a49ed2f2f69670d9e66",
+      "size": 4300
+    },
+    "assets/mascots/dumbbell-pirate.svg": {
+      "hash": "05e694a25d51251a5a8540c460085a1b4ac20358a735a2d7005fe28e99a3c997",
+      "size": 4022
     },
     "assets/mascots/dumbbell-sing.svg": {
       "hash": "5f848e46daf04498fec6b6a2cc5ee22145ce106e5c3f37116b98f0805c176b8d",
@@ -86,9 +102,65 @@
       "hash": "7b3ddbd5fefa6898093d4b5c5ea2d35cf9deed610dac7d5d258d79c4ee676220",
       "size": 2856
     },
+    "assets/mascots/dumbbell-tuxedo.svg": {
+      "hash": "d897e1beb0f47db39b6e7099e4e74f3d40301a7c555744887d4be35f16a4559c",
+      "size": 4499
+    },
+    "assets/mascots/dumbbell-wizard.svg": {
+      "hash": "90faa1f2f95b9fc6edb3691b46aeb33b365d7b4044b8c966e8cede3ba7d7ad9b",
+      "size": 3580
+    },
+    "assets/mascots/santa/dumbbell-celebrate.svg": {
+      "hash": "2262dea5345e5c9aa97a2c61d1f8b14adc84709c6dbdc2760ea7bb4e5df47bef",
+      "size": 3572
+    },
+    "assets/mascots/santa/dumbbell-chef.svg": {
+      "hash": "fd114db1f8df3b31fc190f0f8d6a4dbfb928dcccebcdba93f4fe96fad4d79bd6",
+      "size": 4023
+    },
+    "assets/mascots/santa/dumbbell-conduct.svg": {
+      "hash": "7a15594a57a2437be79b4ddc215cf72b065b3f54645c3aef651c6784e23ca631",
+      "size": 3918
+    },
+    "assets/mascots/santa/dumbbell-disco.svg": {
+      "hash": "a186f9ae00b541397fd82c3793c02c851ebb72c93a77b026f5bd2dc4e9de6f38",
+      "size": 4797
+    },
+    "assets/mascots/santa/dumbbell-headphones.svg": {
+      "hash": "b5bc801993968c326461e9704fb5fe95f612faba01da8afd42ae5a515067b1ce",
+      "size": 4101
+    },
+    "assets/mascots/santa/dumbbell-opera.svg": {
+      "hash": "1c0514bd4d5b7314b589bb3e1151df4b59d31bf45932f1e95d25d4cef7995aad",
+      "size": 5321
+    },
+    "assets/mascots/santa/dumbbell-pirate.svg": {
+      "hash": "e71f17acc55724ca295b05b54e40e71805dc397918c5281ba52a65126b6a0e9e",
+      "size": 4478
+    },
+    "assets/mascots/santa/dumbbell-sing.svg": {
+      "hash": "adee0049e848a339053b80e613507b276d69eff6ed7487c763a60f4341ac0c14",
+      "size": 4181
+    },
+    "assets/mascots/santa/dumbbell-stretch.svg": {
+      "hash": "efca88c3808328355815cb1d0c1a620eceb60bff3f56274f0f2ec8bc0feefa69",
+      "size": 3653
+    },
+    "assets/mascots/santa/dumbbell-tea.svg": {
+      "hash": "58d4f50ad215a5709c26cd24daf6a0ae4fdcef0c6d92ef7b7fde2bdf5e8bcfe9",
+      "size": 4001
+    },
+    "assets/mascots/santa/dumbbell-tuxedo.svg": {
+      "hash": "4c66766b7fd44894861e4a929ac877acd0409bf852ff8fee96b4d1947f11b327",
+      "size": 4820
+    },
+    "assets/mascots/santa/dumbbell-wizard.svg": {
+      "hash": "2785d8dadfa9c06475342c0ffa09f81d6b323883d600092909734b75ff27902a",
+      "size": 3997
+    },
     "css/styles.css": {
-      "hash": "fa88c41931076a660ba70c797f0baeab4f2ff19ef189f0d343cc0fa2d01e2ef7",
-      "size": 71495
+      "hash": "9721f03cc6e258064c0a7249d5e69cea269bb25103a4a05b003dda96fe62bd92",
+      "size": 77824
     },
     "icons/icon-180.png": {
       "hash": "365d569a5f11b7c3224221f3421cb0a9b28e1f337cb6037a6c8d16848f48fd27",
@@ -107,12 +179,12 @@
       "size": 159304
     },
     "index.html": {
-      "hash": "36a78f80e424b78c584e67669f44681a7817caa5925c37a62ac3f7224f1b5181",
-      "size": 33619
+      "hash": "36ca818eae651ad87b1f8b88de7b3050d69dd1dce062cf322d0884ff005bb2ba",
+      "size": 36455
     },
     "js/app.js": {
-      "hash": "8dd79b3fc68d0e8ba54436b11a54445e3b0af32bc2c9b1d24500e755088b0c57",
-      "size": 103432
+      "hash": "0ba0d1ab87a17386433dba7ae836666938b9db317bd242dae46bdf7396b02d74",
+      "size": 122458
     },
     "js/audio.js": {
       "hash": "cac96512fbceb22a833c6734461cea00acbe18de24e3eacf5a002dcb5350be5a",
@@ -123,27 +195,27 @@
       "size": 3792
     },
     "js/data.js": {
-      "hash": "77d3d252c8e23de117ee92319e7ed6d6560d55bac5182b5faddf3ba193a97eca",
-      "size": 38853
+      "hash": "4177d364993de08381c6bc2c363a0cd3fd7542348961a5c71705e033c721101f",
+      "size": 50119
     },
     "js/musicxml.js": {
-      "hash": "18401ef56e2c0c4aad2e8e3f6ea999fd06971185be34cc8036fee405bf8c1071",
-      "size": 23764
+      "hash": "15fc913c4a4827c8904febb09c3b4f24eb7bebb2b87c9c6d72490d750cbaefc6",
+      "size": 27281
     },
     "js/pwa.js": {
       "hash": "d69560ec73b3cda2d45b57f6456cde3d7425ec7e88bbbf9b2b6084ed3b1bd8ff",
       "size": 14856
     },
     "js/rhythm-player.js": {
-      "hash": "7b7280957dcc821af0538e8521e1fb8faa809292e52d018e73ef28a724bb38b8",
-      "size": 25212
+      "hash": "5c70272d0eab2f4c37399d0c2534d3c9efd2ba2e7835a57aa007055c6326a83d",
+      "size": 26869
     },
     "js/score-renderer.js": {
-      "hash": "48a26a05f6a6ccbaf25bfb72b990c8e07998081c649c1bc80db7bbbb572bf5b6",
-      "size": 28873
+      "hash": "bbc0b04cf8a6df519eec9e426501367cf39b75339267e6b3583c061341e77f37",
+      "size": 30574
     },
     "js/version.js": {
-      "hash": "138f13f3ceeafd8a5ab15e8389637a95b876c0aef498c346b0bf0a8943398dc3",
+      "hash": "05a84159ca7aa8b8c2ca897660afd363ba189ca9d23237d03a9c9e7dd191d976",
       "size": 47
     },
     "manifest.json": {
@@ -225,6 +297,30 @@
     "musicxml/solo2-sab-abcde.musicxml": {
       "hash": "8cdf36d72d50fd1fb081482bb7a2204e07665d57ba32d6aa52b74b3d5c3441d2",
       "size": 276291
+    },
+    "musicxml/solo2-sab-abcdefg-Alto.musicxml": {
+      "hash": "ace0c24a2649e767d734a5a518aa3afc44629f91939e8893ddadd8ba1107a8e6",
+      "size": 121775
+    },
+    "musicxml/solo2-sab-abcdefg-Basso.musicxml": {
+      "hash": "3f646b6e30be850397a7a37759bc1943f091271a4b4bf207c7447b3eeffcce99",
+      "size": 28258
+    },
+    "musicxml/solo2-sab-abcdefg-Soprano.musicxml": {
+      "hash": "8d64bcd9943054da44d7c8e3ce22c7aa5342d65d2b2f8b2f0e9aed9b050abc65",
+      "size": 54980
+    },
+    "musicxml/solo2-sab-abcdefg-Soprano_(1).musicxml": {
+      "hash": "18b1b19ca1a8b50ffc5d081d22e8d09ab3350fc517e2b7c0439936e3f44d4de0",
+      "size": 52497
+    },
+    "musicxml/solo2-sab-abcdefg-Soprano_(2).musicxml": {
+      "hash": "b707336aacca59bfa2080122190dc09fae9b8ec8f99cbadfc76068dbbe2b9ca5",
+      "size": 52541
+    },
+    "musicxml/solo2-sab-abcdefg.musicxml": {
+      "hash": "a2789d79b7bb6d395000439292e0292d00bd74c3a50eac672a1230c09a2547fd",
+      "size": 326070
     }
   }
 }

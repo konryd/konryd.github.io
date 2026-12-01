@@ -1,0 +1,79 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="50" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Dramatic flowing crimson opera cape behind body -->
+  <path d="M74 102C47 116 32 152 26 212C54 222 80 218 105 215C130 218 156 222 184 212C178 152 163 116 136 102H74Z" fill="#E11D48" stroke="#9F1239" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M44 206C54 166 64 134 78 112" stroke="#FB7185" stroke-width="4" stroke-linecap="round" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <!-- Santa Claus coat & belt -->
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="50" y="191" width="110" height="14" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="48" y="162" width="114" height="15" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+  <rect x="93" y="159" width="24" height="21" rx="4" fill="#FFC800" stroke="#B45309" stroke-width="3.5"/>
+  <rect x="99" y="165" width="12" height="9" rx="2" fill="#1E293B"/>
+
+  <!-- Handle shaft -->
+  <!-- Santa coat torso -->
+  <rect x="86" y="96" width="38" height="62" rx="6" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="100" y="101" width="10" height="53" rx="5" fill="#FFFFFF"/>
+  <circle cx="105" cy="118" r="2.2" fill="#1E293B"/>
+  <circle cx="105" cy="134" r="2.2" fill="#1E293B"/>
+
+  <!-- Dramatic opera arms outstretched -->
+  <path d="M88 122C68 120 50 112 39 101C34 96 40 88 47 93C57 101 72 108 88 111" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M122 122C142 120 160 112 171 101C176 96 170 88 163 93C153 101 138 108 122 111" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Golden cape clasp -->
+  <circle cx="94" cy="105" r="6" fill="#FFC800" stroke="#B45309" stroke-width="3"/>
+  <circle cx="116" cy="105" r="6" fill="#FFC800" stroke="#B45309" stroke-width="3"/>
+  <path d="M99 107C103 111 107 111 111 107" stroke="#FFC800" stroke-width="3.5" stroke-linecap="round"/>
+
+  <!-- Golden braided opera pigtails peeking out -->
+  <path d="M47 72C36 86 35 112 42 135" stroke="#FBBF24" stroke-width="14" stroke-linecap="round"/>
+  <path d="M47 72C36 86 35 112 42 135" stroke="#B45309" stroke-width="3.5" stroke-dasharray="6 9" stroke-linecap="round"/>
+  <circle cx="42" cy="136" r="5" fill="#E11D48" stroke="#9F1239" stroke-width="2.5"/>
+
+  <path d="M163 72C174 86 175 112 168 135" stroke="#FBBF24" stroke-width="14" stroke-linecap="round"/>
+  <path d="M163 72C174 86 175 112 168 135" stroke="#B45309" stroke-width="3.5" stroke-dasharray="6 9" stroke-linecap="round"/>
+  <circle cx="168" cy="136" r="5" fill="#E11D48" stroke="#9F1239" stroke-width="2.5"/>
+
+  <!-- Top plate (face) -->
+  <rect x="47" y="48" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Viking / Opera horned helmet -->
+  <!-- Left & right ivory horns -->
+  <path d="M65 37C46 34 33 21 31 6C42 12 52 19 67 24" fill="#FEF3C7" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M145 37C164 34 177 21 179 6C168 12 158 19 143 24" fill="#FEF3C7" stroke="#B45309" stroke-width="4" stroke-linejoin="round"/>
+    <!-- Santa Claus hat -->
+  <path d="M60 48C63 21 91 11 117 13C140 15 158 28 162 46L147 48C145 40 140 37 134 39C141 43 147 48 149 49H60Z" fill="#DC2626" stroke="#991B1B" stroke-width="4.2" stroke-linejoin="round"/>
+  <rect x="53" y="42" width="104" height="15" rx="7.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+  <circle cx="161" cy="47" r="9.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+
+  <!-- Passionate closed singing eyes -->
+  <path d="M72 74C76 66 88 66 92 74" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M118 74C122 66 134 66 138 74" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+  <!-- Rosy opera cheeks -->
+  <ellipse cx="67" cy="83" rx="8" ry="4.5" fill="#FB7185" opacity="0.55"/>
+  <ellipse cx="143" cy="83" rx="8" ry="4.5" fill="#FB7185" opacity="0.55"/>
+
+  <!-- Big operatic "O" high-C mouth -->
+  <ellipse cx="105" cy="86" rx="11" ry="12" fill="#1A2B3C"/>
+  <ellipse cx="105" cy="92" rx="6.5" ry="4" fill="#F48FB1"/>
+
+    <!-- Fluffy white Santa beard -->
+  <path d="M79 97C80 113 92 122 105 124C118 122 130 113 131 97C122 102 88 102 79 97Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- High-C musical notes -->
+  <path d="M185 38V58C183 57 180 57 178 59C175 61 175 65 178 66C181 68 185 67 187 64C188 62 188 60 188 58V44L199 40V34L185 38Z" fill="#F46055"/>
+  <path d="M18 46V64C16 63 13 63 11 65C9 67 9 70 12 71C14 73 18 72 20 69C21 67 21 65 21 64V52L30 48V43L18 46Z" fill="#FFC800"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.85">
+    <path d="M24 22V36M17 29H31M19.5 24.5L28.5 33.5M28.5 24.5L19.5 33.5"/>
+    <path d="M186 144V154M181 149H191M182.5 145.5L189.5 152.5M189.5 145.5L182.5 152.5"/>
+  </g>
+</svg>

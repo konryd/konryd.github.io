@@ -508,16 +508,21 @@
 
           // Notehead (hollow for half/whole notes, filled for quarters/eighths/16ths)
           const isHollow = note.type === 'half' || note.type === 'whole';
+          const isAccentNote = note.toneStyle === 'accent';
+          const isSoftNote = note.toneStyle === 'soft';
           const headAttrs = {
             cx: x,
             cy: y,
-            rx: 5.3,
-            ry: 4.0,
+            rx: isAccentNote ? 6.0 : (isSoftNote ? 4.8 : 5.3),
+            ry: isAccentNote ? 4.5 : (isSoftNote ? 3.6 : 4.0),
             transform: `rotate(-20 ${x} ${y})`,
             fill: isHollow ? '#FFFFFF' : '#1F2937',
             class: isHollow ? 'score-notehead score-notehead--hollow' : 'score-notehead',
             'data-uid': note.uid
           };
+          if (isSoftNote) {
+            headAttrs.opacity = '0.42';
+          }
           if (isHollow) {
             headAttrs.stroke = '#1F2937';
             headAttrs['stroke-width'] = 1.9;
@@ -530,6 +535,31 @@
             endBeat: note.endBeat,
             el: head
           });
+
+          // Crisp musical accent mark (>) opposite the stem for emphasized notes
+          if (isAccentNote) {
+            const staffTopY = topY + STAFF_TOP_IN_LINE;
+            const staffBottomY = topY + STAFF_BOTTOM_IN_LINE;
+            const accY = pn.stemDown
+              ? Math.min(y - 11, staffTopY - 8)
+              : Math.max(y + 11, staffBottomY + 9);
+            const accPath = svgEl('path', {
+              d: `M ${(x - 5.2).toFixed(1)} ${(accY - 3.2).toFixed(1)} L ${(x + 5.2).toFixed(1)} ${accY.toFixed(1)} L ${(x - 5.2).toFixed(1)} ${(accY + 3.2).toFixed(1)}`,
+              fill: 'none',
+              stroke: '#1F2937',
+              'stroke-width': 2.0,
+              'stroke-linecap': 'round',
+              'stroke-linejoin': 'round',
+              class: 'score-scoop',
+              'data-uid': note.uid
+            });
+            lineGroup.appendChild(accPath);
+            scoopRefs.push({
+              uid: note.uid,
+              startBeat: note.startBeat,
+              el: accPath
+            });
+          }
 
           // Augmentation dot(s)
           if (note.dots > 0) {
@@ -548,14 +578,18 @@
           // Stem (omitted for whole notes)
           if (note.type !== 'whole') {
             const finalStemEndY = pn.beamY !== undefined ? pn.beamY : pn.stemTopY;
-            lineGroup.appendChild(svgEl('line', {
+            const stemAttrs = {
               x1: pn.stemX,
               y1: pn.stemDown ? y + 1 : y - 1,
               x2: pn.stemX,
               y2: finalStemEndY,
               stroke: '#1F2937',
-              'stroke-width': 1.65
-            }));
+              'stroke-width': isAccentNote ? 1.95 : 1.65
+            };
+            if (isSoftNote) {
+              stemAttrs.opacity = '0.42';
+            }
+            lineGroup.appendChild(svgEl('line', stemAttrs));
 
             // Unbeamed eighth/16th flag
             if (!note.beams['1'] && (note.type === 'eighth' || note.type === '16th')) {
@@ -610,16 +644,22 @@
             }
 
             const baseFontSize = (fitWidth && measureLayouts.length > 1) ? 11.2 : 12.5;
-            const lyricFontSize = note.accentText ? baseFontSize + 1.5 : baseFontSize;
-            const lyricEl = svgEl('text', {
+            const lyricFontSize = note.accentText
+              ? baseFontSize + 1.5
+              : (note.softText ? baseFontSize - 1.2 : baseFontSize);
+            const lyricAttrs = {
               x,
               y: topY + LYRIC_Y_OFFSET,
               'text-anchor': 'middle',
               'font-size': lyricFontSize,
-              'font-weight': note.accentText ? '900' : '700',
+              'font-weight': note.accentText ? '900' : (note.softText ? '600' : '700'),
               class: note.accentText ? 'score-lyric score-lyric--accent' : 'score-lyric',
               'data-uid': note.uid
-            }, displayText);
+            };
+            if (note.softText) {
+              lyricAttrs.opacity = '0.52';
+            }
+            const lyricEl = svgEl('text', lyricAttrs, displayText);
             lineGroup.appendChild(lyricEl);
 
             lyricRefs.push({

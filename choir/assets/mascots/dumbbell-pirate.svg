@@ -1,0 +1,64 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Pirate belt + gold buckle on bottom plate -->
+  <rect x="48" y="160" width="114" height="15" fill="#78350F" stroke="#451A03" stroke-width="3.5"/>
+  <rect x="94" y="157" width="22" height="21" rx="4" fill="#FFC800" stroke="#B45309" stroke-width="3.5"/>
+  <rect x="100" y="163" width="10" height="9" rx="2" fill="#78350F"/>
+
+  <!-- Striped sailor shirt on handle shaft -->
+  <rect x="87" y="96" width="36" height="62" rx="5" fill="#FFFFFF" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="89" y="108" width="32" height="8" fill="#1E293B"/>
+  <rect x="89" y="124" width="32" height="8" fill="#1E293B"/>
+  <rect x="89" y="140" width="32" height="8" fill="#1E293B"/>
+
+  <!-- Left arm -->
+  <path d="M87 120C70 123 59 133 56 143C54 149 61 153 67 148C73 142 79 136 87 134" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right arm holding rolled treasure music scroll -->
+  <path d="M123 120C138 116 149 107 156 97C159 91 166 95 163 102C157 115 143 127 123 132" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Rolled treasure map / sheet music scroll -->
+  <g transform="rotate(24 166 88)">
+    <rect x="155" y="64" width="22" height="44" rx="6" fill="#FEF3C7" stroke="#B45309" stroke-width="3.5"/>
+    <line x1="160" y1="76" x2="172" y2="76" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+    <line x1="160" y1="84" x2="172" y2="84" stroke="#D97706" stroke-width="2.5" stroke-linecap="round"/>
+    <rect x="153" y="88" width="26" height="6" rx="3" fill="#E11D48"/>
+  </g>
+
+  <!-- Red pirate bandana knot peeking on the side -->
+  <path d="M159 57L176 49L173 61L183 68L161 68Z" fill="#E11D48" stroke="#9F1239" stroke-width="3" stroke-linejoin="round"/>
+
+  <!-- Top plate (face) -->
+  <rect x="47" y="49" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+  <!-- Red pirate bandana strip -->
+  <path d="M51 58C51 50 58 49 65 49H145C152 49 159 50 159 58V63H51V58Z" fill="#E11D48" stroke="#9F1239" stroke-width="3.5"/>
+
+  <!-- Tricorne Pirate Captain Hat with golden eighth note emblem! -->
+  <path d="M40 50C52 38 66 15 105 12C144 15 158 38 170 50C148 56 62 56 40 50Z" fill="#1E293B" stroke="#0F172A" stroke-width="4.5" stroke-linejoin="round"/>
+  <path d="M48 48C66 43 144 43 162 48" stroke="#FFC800" stroke-width="3.5" stroke-linecap="round"/>
+  <!-- Golden musical note emblem on pirate hat -->
+  <circle cx="101" cy="36" r="4.5" fill="#FFC800"/>
+  <path d="M105 36V22L116 19V25L105 28" stroke="#FFC800" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Left eye (normal bright eye) -->
+  <ellipse cx="84" cy="76" rx="11.5" ry="12.5" fill="#FFFFFF"/>
+  <circle cx="86" cy="76" r="6.5" fill="#1A2B3C"/>
+  <circle cx="83.5" cy="72.5" r="2.4" fill="#FFFFFF"/>
+
+  <!-- Right eye: pirate eyepatch! -->
+  <line x1="99" y1="62" x2="157" y2="79" stroke="#0F172A" stroke-width="4" stroke-linecap="round"/>
+  <path d="M113 67H139V76C139 84 133 89 126 89C119 89 113 84 113 76V67Z" fill="#1E293B" stroke="#0F172A" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Mischievous pirate grin -->
+  <path d="M90 89C96 97 113 97 120 88" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+  <path d="M111 93L116 93L115 97" fill="#FFFFFF"/>
+
+  <!-- Sea shanty note -->
+  <path d="M24 38V56C22 55 19 55 17 57C15 59 15 62 18 63C20 65 24 64 26 61C27 59 27 57 27 56V44L36 40V35L24 38Z" fill="#1CB0F6"/>
+</svg>

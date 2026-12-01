@@ -1,0 +1,66 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="102" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Bottom nub & plates -->
+  <rect x="86" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <rect x="64" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+  <!-- Santa Claus coat & belt -->
+  <rect x="44" y="154" width="116" height="52" rx="18" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="47" y="191" width="110" height="14" rx="7" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5"/>
+  <rect x="45" y="162" width="114" height="15" fill="#1E293B" stroke="#0F172A" stroke-width="3.5"/>
+  <rect x="90" y="159" width="24" height="21" rx="4" fill="#FFC800" stroke="#B45309" stroke-width="3.5"/>
+  <rect x="96" y="165" width="12" height="9" rx="2" fill="#1E293B"/>
+
+  <!-- Handle shaft -->
+  <!-- Santa coat torso -->
+  <rect x="83" y="96" width="38" height="62" rx="6" fill="#DC2626" stroke="#991B1B" stroke-width="4.5"/>
+  <rect x="97" y="101" width="10" height="53" rx="5" fill="#FFFFFF"/>
+  <circle cx="102" cy="118" r="2.2" fill="#1E293B"/>
+  <circle cx="102" cy="134" r="2.2" fill="#1E293B"/>
+
+  <!-- Left arm resting out -->
+  <path d="M85 119C70 120 60 130 57 139C55 144 61 149 67 146C73 142 78 135 85 133" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Right arm raised conducting -->
+  <path d="M119 119C134 114 146 104 152 93C155 87 162 90 159 97C154 110 140 124 119 131" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <!-- Conductor baton -->
+  <line x1="156" y1="90" x2="188" y2="54" stroke="#92400E" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="155" cy="91" r="4" fill="#D97706" stroke="#78350F" stroke-width="2"/>
+
+  <!-- Top nub & plates -->
+  
+  
+  <rect x="44" y="45" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Santa Claus hat -->
+  <path d="M57 45C60 18 88 8 114 10C137 12 155 25 159 43L144 45C142 37 137 34 131 36C138 40 144 45 146 46H57Z" fill="#DC2626" stroke="#991B1B" stroke-width="4.2" stroke-linejoin="round"/>
+  <rect x="50" y="39" width="104" height="15" rx="7.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+  <circle cx="158" cy="44" r="9.5" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.8"/>
+
+  <!-- Eyes -->
+  <ellipse cx="81" cy="70" rx="12" ry="14" fill="#FFFFFF"/>
+  <circle cx="84" cy="71" r="7" fill="#1A2B3C"/>
+  <circle cx="81" cy="67" r="2.6" fill="#FFFFFF"/>
+  <ellipse cx="123" cy="70" rx="12" ry="14" fill="#FFFFFF"/>
+  <circle cx="126" cy="71" r="7" fill="#1A2B3C"/>
+  <circle cx="123" cy="67" r="2.6" fill="#FFFFFF"/>
+
+  <!-- Happy mouth -->
+  <path d="M90 83C90 83 96 95 102 95C108 95 114 83 114 83C114 83 108 85 102 85C96 85 90 83 90 83Z" fill="#1A2B3C"/>
+  <ellipse cx="102" cy="90.5" rx="5.5" ry="3" fill="#F48FB1"/>
+
+    <!-- Fluffy white Santa beard -->
+  <path d="M76 95C77 111 89 120 102 122C115 120 127 111 128 95C119 100 85 100 76 95Z" fill="#FFFFFF" stroke="#94A3B8" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Floating musical notes -->
+  <path d="M180 20V41C178 40 175 40 173 42C170 44 170 48 173 49C176 51 180 50 182 47C183 45 183 43 183 41V27L194 23V17L180 20Z" fill="#14B8A6"/>
+  <circle cx="24" cy="46" r="5" fill="#F46055"/>
+  <path d="M29 46V28L41 24V40" stroke="#F46055" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="36" cy="40" r="5" fill="#F46055"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.85">
+    <path d="M24 22V36M17 29H31M19.5 24.5L28.5 33.5M28.5 24.5L19.5 33.5"/>
+    <path d="M186 144V154M181 149H191M182.5 145.5L189.5 152.5M189.5 145.5L182.5 152.5"/>
+  </g>
+</svg>

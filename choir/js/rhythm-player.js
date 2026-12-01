@@ -158,8 +158,10 @@
     return arr;
   }
 
-  function schedulePitchedNote(ctx, time, freq, durationSec, gainScale, glissandoSpec) {
+  function schedulePitchedNote(ctx, time, freq, durationSec, gainScale, glissandoSpec, toneStyle) {
     const scale = typeof gainScale === 'number' ? gainScale : 1.0;
+    const isAccentTone = toneStyle === 'accent';
+    const isSoftTone = toneStyle === 'soft';
 
     // Glottal-inspired source (warm sawtooth with spectral tilt + clean fundamental sine)
     const osc = ctx.createOscillator();
@@ -170,16 +172,17 @@
 
     osc.type = 'sawtooth';
     subOsc.type = 'sine';
-    subGain.gain.setValueAtTime(0.32, time);
+    subGain.gain.setValueAtTime(isSoftTone ? 0.52 : (isAccentTone ? 0.26 : 0.32), time);
 
     tiltFilter.type = 'lowpass';
-    tiltFilter.Q.setValueAtTime(0.7, time);
+    tiltFilter.Q.setValueAtTime(isAccentTone ? 1.05 : 0.7, time);
 
-    // Stationary vocal-tract formant resonators (fixed frequencies so pitch glides THROUGH the vocal tract!)
+    // Stationary vocal-tract formant resonators (brighter upper formants on accented notes, darker hum on soft notes)
+    const upperBoost = isAccentTone ? 1.32 : (isSoftTone ? 0.45 : 1.0);
     const formants = [
-      { freq: 440, q: 4.2, gain: 0.92 },
-      { freq: 1950, q: 5.5, gain: 0.44 },
-      { freq: 2900, q: 6.5, gain: 0.22 }
+      { freq: isSoftTone ? 390 : 440, q: 4.2, gain: isSoftTone ? 0.85 : 0.92 },
+      { freq: isAccentTone ? 2100 : 1950, q: 5.5, gain: 0.44 * upperBoost },
+      { freq: isAccentTone ? 3050 : 2900, q: 6.5, gain: 0.22 * upperBoost }
     ];
 
     osc.connect(tiltFilter);
@@ -276,15 +279,16 @@
       osc.frequency.setValueAtTime(freq, time);
       subOsc.frequency.setValueAtTime(freq, time);
 
-      tiltFilter.frequency.setValueAtTime(
-        scale < 0.6 ? 1150 : (scale > 1.2 ? 3000 : 1750),
-        time
-      );
+      const tiltFreq = isAccentTone
+        ? 3300
+        : (isSoftTone ? 780 : (scale < 0.6 ? 1150 : (scale > 1.2 ? 3000 : 1750)));
+      tiltFilter.frequency.setValueAtTime(tiltFreq, time);
 
-      const peak = Math.min(0.88, Math.max(0.001, 0.38 * scale));
-      const sustain = Math.min(0.60, Math.max(0.0005, 0.23 * scale));
+      const attackSec = isAccentTone ? 0.011 : (isSoftTone ? 0.024 : 0.016);
+      const peak = Math.min(0.92, Math.max(0.001, 0.38 * scale));
+      const sustain = Math.min(0.64, Math.max(0.0005, 0.23 * scale));
       masterGain.gain.setValueAtTime(0.0001, time);
-      masterGain.gain.linearRampToValueAtTime(peak, time + 0.016);
+      masterGain.gain.linearRampToValueAtTime(peak, time + attackSec);
       masterGain.gain.exponentialRampToValueAtTime(sustain, time + dur * 0.58);
       masterGain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
@@ -329,6 +333,10 @@
     const onProgress = options.onProgress || function () {};
     const onStateChange = options.onStateChange || function () {};
     const onComplete = options.onComplete || function () {};
+    const onStopBeat = typeof options.onStopBeat === 'function' ? options.onStopBeat : null;
+    let stopAtBeat = typeof options.stopAtBeat === 'number' && !Number.isNaN(options.stopAtBeat)
+      ? options.stopAtBeat
+      : null;
 
     let beatsPerSec = tempo / 60;
     let baseBeatsPerSec = baseTempo / 60;
@@ -384,6 +392,7 @@
           durationBeats: n.durationBeats,
           freq: pitchToFreq(n.pitch),
           gainScale: typeof n.gainScale === 'number' ? n.gainScale : 1.0,
+          toneStyle: n.toneStyle || null,
           isAccent: isOnBeat && n.offsetBeats === 0,
           glissandoTo: null
         };
@@ -505,6 +514,7 @@
 
       while (nextMetroIdx < metronomeBeats.length) {
         const ev = metronomeBeats[nextMetroIdx];
+        if (stopAtBeat !== null && ev.beat >= stopAtBeat - 0.001) break;
         const evTime = startAudioTime + ev.beat / beatsPerSec;
         if (evTime > horizonTime) break;
         if (evTime >= ctx.currentTime - 0.03) {
@@ -516,6 +526,7 @@
 
       while (nextNoteIdx < noteEvents.length) {
         const ev = noteEvents[nextNoteIdx];
+        if (stopAtBeat !== null && ev.beat >= stopAtBeat - 0.001) break;
         const evTime = startAudioTime + ev.beat / beatsPerSec;
         if (evTime > horizonTime) break;
         if (evTime >= ctx.currentTime - 0.03) {
@@ -534,7 +545,8 @@
               ev.freq,
               (ev.durationBeats || 0.25) / beatsPerSec,
               ev.gainScale,
-              glissSpec
+              glissSpec,
+              ev.toneStyle
             );
           } else {
             scheduleRhythmHit(ctx, t, ev.isAccent, ev.gainScale);
@@ -565,6 +577,22 @@
       if (!ctx) return;
 
       const beat = getCurrentBeat(ctx);
+      if (stopAtBeat !== null && beat >= stopAtBeat) {
+        const reached = Math.min(totalBeats, stopAtBeat);
+        const visualBeat = reached < totalBeats ? Math.max(0, reached - 0.002) : reached;
+        onProgress(visualBeat, buildPhaseInfo(visualBeat), false);
+        pauseInternal(true);
+        pausedAtBeat = reached;
+        onStateChange(false);
+        if (onStopBeat) {
+          onStopBeat(reached);
+        } else if (reached >= totalBeats - 0.001) {
+          pausedAtBeat = 0;
+          onComplete();
+        }
+        return;
+      }
+
       if (beat >= totalBeats) {
         onProgress(totalBeats, buildPhaseInfo(totalBeats), false);
         pauseInternal(true);
@@ -690,6 +718,10 @@
       }
     }
 
+    function setStopBeat(beat) {
+      stopAtBeat = typeof beat === 'number' && !Number.isNaN(beat) ? beat : null;
+    }
+
     function destroy() {
       isDestroyed = true;
       pauseInternal(true);
@@ -702,6 +734,7 @@
       toggle,
       seekToBeat,
       setTempo,
+      setStopBeat,
       destroy,
       isPlaying: () => isPlaying,
       getTempo: () => tempo,

@@ -1,0 +1,53 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <g transform="rotate(-4 105 140)">
+    <!-- Bottom nub & plates -->
+    <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="47" y="154" width="116" height="52" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Handle shaft -->
+    <rect x="88" y="96" width="34" height="62" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <!-- Groovy disco open shirt collar + gold medallion -->
+    <path d="M84 99L105 124L126 99L132 117L105 135L78 117L84 99Z" fill="#EC4899" stroke="#9D174D" stroke-width="3.5" stroke-linejoin="round"/>
+    <path d="M97 104C97 118 113 118 113 104" stroke="#FFC800" stroke-width="3" stroke-linecap="round"/>
+    <circle cx="105" cy="117" r="6" fill="#FFC800" stroke="#B45309" stroke-width="2.5"/>
+
+    <!-- Classic Saturday Night Fever disco arms! -->
+    <!-- Left arm pointing down-out -->
+    <path d="M88 124C71 128 57 141 51 154C48 160 55 165 61 159C67 149 77 140 88 136" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <!-- Right arm pointing high to the sky! -->
+    <path d="M122 118C142 110 158 94 166 76C169 69 161 63 156 71C148 86 136 99 122 106" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Big fluffy disco afro behind/above top plate -->
+    <circle cx="64" cy="44" r="22" fill="#3B2314" stroke="#23140B" stroke-width="4"/>
+    <circle cx="146" cy="44" r="22" fill="#3B2314" stroke="#23140B" stroke-width="4"/>
+    <circle cx="85" cy="30" r="21" fill="#3B2314" stroke="#23140B" stroke-width="4"/>
+    <circle cx="125" cy="30" r="21" fill="#3B2314" stroke="#23140B" stroke-width="4"/>
+    <circle cx="105" cy="27" r="22" fill="#3B2314" stroke="#23140B" stroke-width="4"/>
+    <!-- Fill interior of afro seamlessly -->
+    <ellipse cx="105" cy="41" rx="52" ry="24" fill="#3B2314"/>
+    <path d="M78 24C84 19 94 19 100 23" stroke="#6B4423" stroke-width="4" stroke-linecap="round" opacity="0.7"/>
+
+    <!-- Top plate (face) -->
+    <rect x="47" y="48" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    <!-- Funky star-shaped disco sunglasses -->
+    <path d="M84 56L89 67L101 68L92 76L95 88L84 82L73 88L76 76L67 68L79 67L84 56Z" fill="#EC4899" stroke="#831843" stroke-width="3.2" stroke-linejoin="round"/>
+    <path d="M126 56L131 67L143 68L134 76L137 88L126 82L115 88L118 76L109 68L121 67L126 56Z" fill="#14B8A6" stroke="#115E59" stroke-width="3.2" stroke-linejoin="round"/>
+    <line x1="97" y1="71" x2="113" y2="71" stroke="#FFC800" stroke-width="4" stroke-linecap="round"/>
+    <!-- Lens shine -->
+    <line x1="78" y1="69" x2="84" y2="75" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.8"/>
+    <line x1="120" y1="69" x2="126" y2="75" stroke="#FFFFFF" stroke-width="2.8" stroke-linecap="round" opacity="0.8"/>
+
+    <!-- Cool groovy grin -->
+    <path d="M92 88C98 96 112 96 118 88" stroke="#1A2B3C" stroke-width="4.5" stroke-linecap="round"/>
+  </g>
+
+  <!-- Disco sparkles -->
+  <path d="M24 58L27 65L34 68L27 71L24 78L21 71L14 68L21 65L24 58Z" fill="#EC4899"/>
+  <path d="M186 42L189 50L197 53L189 56L186 64L183 56L175 53L183 50L186 42Z" fill="#FFC800"/>
+  <path d="M182 126L184 132L190 134L184 136L182 142L180 136L174 134L180 132L182 126Z" fill="#14B8A6"/>
+</svg>
