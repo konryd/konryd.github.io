@@ -89,7 +89,7 @@
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
-  const SOLO_SCORE = './musicxml/solo2-sab-abcdefg.musicxml';
+  const SOLO_SCORE = './musicxml/all-a-h.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
   const BAS_AUDIO_40 = './assets/audio/bas_bpm40.m4a';

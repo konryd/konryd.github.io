@@ -1,6 +1,6 @@
 {
-  "version": "3e952ffcdf2c",
-  "generatedAt": "2026-12-01T18:06:20Z",
+  "version": "5de781984bc9",
+  "generatedAt": "2026-12-01T18:31:14Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -195,8 +195,8 @@
       "size": 3792
     },
     "js/data.js": {
-      "hash": "1a232f16da50ffa1812ca178f905f730cfaff23366a722b035acf3bd38752e21",
-      "size": 52523
+      "hash": "b003378b79172d64cd9092e2c35503a70730419788862aa0e3db23265c994b1f",
+      "size": 52513
     },
     "js/musicxml.js": {
       "hash": "15fc913c4a4827c8904febb09c3b4f24eb7bebb2b87c9c6d72490d750cbaefc6",
@@ -215,12 +215,16 @@
       "size": 30574
     },
     "js/version.js": {
-      "hash": "6acb98e4e67a25046969ac62f99991f281b424faeb3f16e6943f805b1e700e74",
+      "hash": "0b56b8e46078c0181083cbeb2527bf2fbe726604a95ddf1892d1ebde161a34d5",
       "size": 47
     },
     "manifest.json": {
       "hash": "e7c268aa8fbd26bc23d272e7dbeae20281272497af050d02f37674b10d10ad43",
       "size": 594
+    },
+    "musicxml/all-a-h.musicxml": {
+      "hash": "945a6980d1ace9f7fd5f84e4d7a800a661507ecf15224f051572f1da594211e7",
+      "size": 457366
     },
     "musicxml/alt-cde.musicxml": {
       "hash": "be41417a6bda10f45cd2c4bb55c9d00dec83e781f355fb7c031c378072e24f56",
