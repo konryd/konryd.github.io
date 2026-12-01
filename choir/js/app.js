@@ -2857,6 +2857,7 @@
           : (Array.isArray(score.fadeInPickupNotes) ? score.fadeInPickupNotes : []),
         playPitchedNotes: usePitchedNotes,
         playRhythmHits: useRhythmHits,
+        eighthChirps: Boolean(station.eighthChirps),
         stopAtBeat: (state.isChunkPause && state.pauseChunks.length)
           ? state.pauseChunks[0].endBeat
           : null,

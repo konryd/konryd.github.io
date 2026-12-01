@@ -171,7 +171,8 @@
           playPitchedNotes: false,
           tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Bardzo wolne, rytmiczne czytanie całego tekstu na głos („You will make a new sensation… go, go, go!”). Zwróć uwagę na wyraźne dwie sylaby w „rhy-thm”. Domyślne tempo 20 BPM możesz zmieniać od 10 do 70 BPM.'
         },
         {
@@ -205,7 +206,8 @@
           playPitchedNotes: true,
           tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Podkreśl (zaśpiewaj głośniej i wyraźniej) pierwszy dźwięk każdej czwórki szesnastek — w nutach oznaczony akcentem (>), a w tekście pogrubionym DA. Pozostałe 3 nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 20 BPM (10–70 BPM).'
         },
         {
@@ -225,7 +227,8 @@
           playPitchedNotes: true,
           tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Podkreśl (głośniej i wyraźniej) pierwsze dwa dźwięki każdej czwórki szesnastek — oznaczone w nutach akcentami (>) oraz pogrubionym DA-BA. Dwie pozostałe nuty w czwórce grają i śpiewaj ciszej (da-ba). Tempo 20 BPM (10–70 BPM).'
         },
         {
@@ -244,7 +247,8 @@
           playPitchedNotes: true,
           tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Zaśpiewaj równą melodię całego pasażu na sylabach „da-ba” z podpowiedzią wysokości dźwięku. Domyślne tempo 20 BPM możesz regulować od 10 do 70 BPM.'
         },
         {
@@ -262,7 +266,8 @@
           playPitchedNotes: true,
           tempo: 20,
           tempoOptions: ALTO_SEC3_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Połącz melodię i tekst w całym pasażu („You will make a new sensation… go, go, go!”), z wyraźnym podziałem na dwie sylaby „rhy-thm”. Tempo 20 BPM z regulacją 10–70 BPM.'
         }
       ]
@@ -294,7 +299,8 @@
           playPitchedNotes: true,
           tempo: 30,
           tempoOptions: ALTO_SEC4_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Cały szybki pasaż w jednym ćwiczeniu z automatyczną pauzą po każdej czwórce szesnastek („You will make a” / „new sensation,” / …). Gdy pojawi się pauza, dotknij obszaru tekstu (lub kliknij „Dalej”), aby przejść do kolejnej czwórki, albo kliknij „Powtórz”, aby zagrać ją jeszcze raz. Domyślne tempo 30 BPM (regulacja 20–80 BPM).'
         },
         {
@@ -312,7 +318,8 @@
           playPitchedNotes: true,
           tempo: 30,
           tempoOptions: ALTO_SEC4_TEMPO_OPTIONS,
-          countInMeasures: 2,
+          countInMeasures: 1,
+          eighthChirps: true,
           instruction: 'Zaśpiewaj cały szybki pasaż Sekcji G („You will make a new sensation… go, go, go!”) płynnie od początku do końca bez pauz. Domyślne tempo 30 BPM (regulacja 20–80 BPM).'
         }
       ]

@@ -59,6 +59,27 @@
     noise.stop(time + 0.022);
   }
 
+  // Teeny-tiny gentle chirp on off-beat eighths for slow-tempo subdivision
+  function scheduleEighthChirp(ctx, time, gainScale) {
+    const scale = typeof gainScale === 'number' ? gainScale : 1;
+    const osc = ctx.createOscillator();
+    const gain = ctx.createGain();
+    osc.type = 'sine';
+    osc.frequency.setValueAtTime(1180, time);
+    osc.frequency.exponentialRampToValueAtTime(1520, time + 0.018);
+
+    const peak = 0.026 * scale;
+    const decay = 0.024;
+    gain.gain.setValueAtTime(0.0001, time);
+    gain.gain.linearRampToValueAtTime(peak, time + 0.0025);
+    gain.gain.exponentialRampToValueAtTime(0.0001, time + decay);
+
+    osc.connect(gain);
+    gain.connect(ctx.destination);
+    osc.start(time);
+    osc.stop(time + decay + 0.006);
+  }
+
   // Soft, warm hand-drum (muted conga/tom) tap for rhythmic reading exercises
   function scheduleRhythmHit(ctx, time, isAccent, gainScale) {
     const scale = typeof gainScale === 'number' ? gainScale : 1.0;
@@ -330,6 +351,7 @@
     const playRhythmHits = options.playRhythmHits !== undefined
       ? options.playRhythmHits
       : (!hasAudio && !playPitchedNotes);
+    const eighthChirps = Boolean(options.eighthChirps);
     const onProgress = options.onProgress || function () {};
     const onStateChange = options.onStateChange || function () {};
     const onComplete = options.onComplete || function () {};
@@ -348,8 +370,17 @@
       metronomeBeats.push({
         beat: b,
         isDownbeat: (b % score.beatsPerMeasure) === 0,
-        isCountIn: b < countInBeats
+        isCountIn: b < countInBeats,
+        isSubdivision: false
       });
+      if (eighthChirps && b + 0.5 < totalBeats) {
+        metronomeBeats.push({
+          beat: b + 0.5,
+          isDownbeat: false,
+          isCountIn: b < countInBeats,
+          isSubdivision: true
+        });
+      }
     }
 
     const noteEvents = [];
@@ -519,7 +550,11 @@
         if (evTime > horizonTime) break;
         if (evTime >= ctx.currentTime - 0.03) {
           const gainScale = (hasAudio && !ev.isCountIn) ? 0.50 : 1.0;
-          scheduleMetronomeTick(ctx, Math.max(ctx.currentTime, evTime), ev.isDownbeat, gainScale);
+          if (ev.isSubdivision) {
+            scheduleEighthChirp(ctx, Math.max(ctx.currentTime, evTime), gainScale);
+          } else {
+            scheduleMetronomeTick(ctx, Math.max(ctx.currentTime, evTime), ev.isDownbeat, gainScale);
+          }
         }
         nextMetroIdx += 1;
       }
