@@ -1884,7 +1884,7 @@
       els.btnStepPlayDiv.classList.toggle('is-playing', isPlayingDiv);
     }
     if (els.btnStepPlayDivLabel) {
-      els.btnStepPlayDivLabel.textContent = isPlayingDiv ? 'Stop' : 'Takt 40 BPM';
+      els.btnStepPlayDivLabel.textContent = isPlayingDiv ? 'Stop' : 'Graj 40 BPM';
     }
     if (els.iconStepDivPlay && els.iconStepDivStop) {
       if (isPlayingDiv) {
@@ -2981,27 +2981,46 @@
       state.focusCountInBeats = score.countInMeasures * score.beatsPerMeasure;
       if (state.isFocusDrill || state.isStepScore) {
         const musicNotes = [];
-        const divisions = [];
         score.measures.forEach((m) => {
           if (m.isCountIn) return;
-          const firstNoteIdx = musicNotes.length;
-          const divIdx = divisions.length;
           m.notes.forEach((n) => {
             if (n.isRest) return;
             if (n.ties && n.ties.includes('stop')) return;
-            n.divisionIdx = divIdx;
             musicNotes.push(n);
           });
-          if (musicNotes.length > firstNoteIdx) {
+        });
+
+        const divisions = [];
+        if (state.isStepScore) {
+          const rawChunks = buildFourSixteenthChunks(score, station.emphasizeSyllableWords);
+          rawChunks.forEach((ch) => {
+            const firstNoteIdx = musicNotes.findIndex(
+              (n) => n.startBeat >= ch.startBeat - 0.001 && n.startBeat < ch.endBeat - 0.001
+            );
+            if (firstNoteIdx < 0) return;
+            let lastNoteIdx = firstNoteIdx;
+            for (let i = firstNoteIdx; i < musicNotes.length; i++) {
+              if (musicNotes[i].startBeat < ch.endBeat - 0.001) {
+                lastNoteIdx = i;
+              } else {
+                break;
+              }
+            }
+            const divIdx = divisions.length;
+            for (let i = firstNoteIdx; i <= lastNoteIdx; i++) {
+              musicNotes[i].divisionIdx = divIdx;
+            }
             divisions.push({
               index: divIdx,
-              startBeat: m.startBeat,
-              endBeat: m.endBeat,
+              startBeat: ch.startBeat,
+              endBeat: ch.endBeat,
               firstNoteIdx,
-              lastNoteIdx: musicNotes.length - 1
+              lastNoteIdx,
+              label: ch.label || ''
             });
-          }
-        });
+          });
+        }
+
         state.focusNotes = musicNotes;
         state.stepDivisions = divisions;
         updateFocusCountInUI(-1);
