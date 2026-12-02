@@ -1,6 +1,6 @@
 {
-  "version": "130e375bb2a2",
-  "generatedAt": "2026-12-01T20:02:54Z",
+  "version": "177a0b1ff765",
+  "generatedAt": "2026-12-02T06:07:22Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -159,8 +159,8 @@
       "size": 3997
     },
     "css/styles.css": {
-      "hash": "8c143b19a3875bb149e13117eeb4f73032a285dcafddab770f6004f2ebabe0cf",
-      "size": 88297
+      "hash": "011469cfd0f8b810168793425b9e6b7664d732d64f93c00fd523ce4e0f8d0d69",
+      "size": 89454
     },
     "icons/icon-180.png": {
       "hash": "365d569a5f11b7c3224221f3421cb0a9b28e1f337cb6037a6c8d16848f48fd27",
@@ -179,12 +179,12 @@
       "size": 159304
     },
     "index.html": {
-      "hash": "2083e5e2838673abeec5123f691b33168fb314cd1d52c8f93e01a20d910d3300",
-      "size": 39564
+      "hash": "4753fbad36a9b22e52442f5fd8a0a1fa1176b33ab65c330676f842bf8891a0d6",
+      "size": 41796
     },
     "js/app.js": {
-      "hash": "9b7d0c3f2e77967f68b41e2be7ae196b21fc210cbdd3f62d8383ae648c4adb13",
-      "size": 132287
+      "hash": "e3f619746450583bfa0dd4db4ae202e7d688cc785dfde2ae6280d861c85d7cb9",
+      "size": 141938
     },
     "js/audio.js": {
       "hash": "79328b9c7aa52592a803236dc4796ab36c3003d545c42fa90c3005a7e8268f84",
@@ -195,8 +195,8 @@
       "size": 3792
     },
     "js/data.js": {
-      "hash": "868e9c4959d6d36e6df8673f625d6f79e4204e35ac65e9f585ab20c3d60fce39",
-      "size": 52723
+      "hash": "107f1d43796f3938e19eb53fe1e0653ac6e9cb32ef31ee076613fb2713f863c8",
+      "size": 52796
     },
     "js/musicxml.js": {
       "hash": "15fc913c4a4827c8904febb09c3b4f24eb7bebb2b87c9c6d72490d750cbaefc6",
@@ -207,15 +207,15 @@
       "size": 14856
     },
     "js/rhythm-player.js": {
-      "hash": "57de705134fa891b3c7d869d7b6353470d4df40d0a343fd3338f10756c623904",
-      "size": 28086
+      "hash": "99b8c3f3992e9d4d3b74a3c58e18ad48dfcde3441d62640199bd8ca8d140cc0e",
+      "size": 28870
     },
     "js/score-renderer.js": {
       "hash": "bbc0b04cf8a6df519eec9e426501367cf39b75339267e6b3583c061341e77f37",
       "size": 30574
     },
     "js/version.js": {
-      "hash": "acecdb2503e4ed469e99f5cd359de09197dbc0f1a6e3d51ed5401ff8006e5c56",
+      "hash": "279a32bcb15655999742d060b39fff1fdff61c05b3df3d4c370ca45c31eba38e",
       "size": 47
     },
     "manifest.json": {

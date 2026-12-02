@@ -3038,6 +3038,65 @@ button:focus-visible {
   transform: none;
 }
 
+/* Note-by-note dedicated 4-button controls */
+.step-score-controls {
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+}
+
+.step-score-controls[hidden] {
+  display: none;
+}
+
+.step-score-controls__next {
+  width: 100%;
+  padding: 16px 18px;
+  font-size: 17px;
+  font-weight: 900;
+  box-shadow: 0 5px 0 var(--duo-turquoise-dark), 0 0 0 3px rgba(20, 184, 166, 0.18);
+}
+
+.step-score-controls__row {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.step-score-controls__btn {
+  padding: 10px 6px;
+  font-size: 12.5px;
+  font-weight: 800;
+  gap: 5px;
+  white-space: nowrap;
+}
+
+.step-score-controls__btn svg {
+  width: 15px;
+  height: 15px;
+  flex-shrink: 0;
+}
+
+.step-score-controls__btn:disabled {
+  opacity: 0.42;
+  cursor: default;
+  transform: none;
+}
+
+.step-score-controls__btn.is-playing {
+  background: var(--duo-coral-light);
+  border-color: var(--duo-coral);
+  color: var(--duo-coral-dark);
+  box-shadow: 0 4px 0 var(--duo-coral-dark);
+}
+
+.step-score-controls__btn.is-boosted {
+  background: #FFFBEB;
+  border-color: #F59E0B;
+  color: #B45309;
+  box-shadow: 0 4px 0 #D97706, 0 0 0 3px rgba(245, 158, 11, 0.24);
+}
+
 .focus-nav-controls .btn-duo {
   padding: 13px 14px;
   font-size: 15px;

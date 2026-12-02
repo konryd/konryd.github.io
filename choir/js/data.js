@@ -187,7 +187,7 @@
           partSegments: SECTION_G_FULL_SEGMENTS,
           emphasizeSyllableWords: ['rhythm'],
           countInMeasures: 0,
-          instruction: 'Dotykaj obszaru tekstu (lub naciskaj spację / strzałkę w prawo), aby przechodzić nuta po nucie we własnym tempie z prawdziwym tekstem („You will make a new sensation… go, go, go!”). Zwróć uwagę na dwie sylaby „rhy-thm”.'
+          instruction: 'Przechodź nuta po nucie we własnym tempie przyciskiem „Następna nuta”. Możesz też cofnąć się przed początek taktu („Poprz. takt”), powtórzyć bieżący dźwięk („Powtórz” — 3 szybkie kliknięcia grają głośniej i dłużej) lub posłuchać jednego taktu w 40 BPM („Takt 40 BPM”).'
         },
         {
           id: `${prefix}-s${sNum}-e4`,

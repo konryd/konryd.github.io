@@ -426,6 +426,40 @@
             <span class="chunk-pause-banner__state" id="chunk-pause-state">Pauza po czwórce</span>
           </div>
 
+          <div class="step-score-controls" id="step-score-controls" hidden>
+            <button type="button" id="btn-step-next" class="btn-duo btn-duo--primary btn-duo--lg step-score-controls__next">
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                <polygon points="6 4 20 12 6 20 6 4"/>
+              </svg>
+              <span id="btn-step-next-label">Następna nuta</span>
+            </button>
+            <div class="step-score-controls__row">
+              <button type="button" id="btn-step-prev-div" class="btn-duo btn-duo--secondary step-score-controls__btn" title="Poprzedni takt (przed pierwszą nutą)">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <line x1="6" y1="5" x2="6" y2="19"/>
+                  <polygon points="18 6 9 12 18 18 18 6" fill="currentColor"/>
+                </svg>
+                <span>Poprz. takt</span>
+              </button>
+              <button type="button" id="btn-step-repeat" class="btn-duo btn-duo--secondary step-score-controls__btn" title="Powtórz bieżącą nutę">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M3 12a9 9 0 1 0 3-6.7L3 8"/>
+                  <polyline points="3 3 3 8 8 8"/>
+                </svg>
+                <span>Powtórz</span>
+              </button>
+              <button type="button" id="btn-step-play-div" class="btn-duo btn-duo--secondary step-score-controls__btn" title="Zagraj jeden takt w tempie 40 BPM">
+                <svg id="icon-step-div-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+                  <polygon points="6 4 20 12 6 20 6 4"/>
+                </svg>
+                <svg id="icon-step-div-stop" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+                  <rect x="6" y="6" width="12" height="12" rx="2"/>
+                </svg>
+                <span id="btn-step-play-div-label">Takt 40 BPM</span>
+              </button>
+            </div>
+          </div>
+
           <div class="focus-nav-controls" id="focus-nav-controls" hidden>
             <button type="button" id="btn-step-back" class="btn-duo btn-duo--secondary btn-step-back" aria-label="Cofnij o jedną nutę" title="Poprzednia nuta" hidden disabled>
               <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">

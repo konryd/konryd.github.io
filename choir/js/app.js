@@ -97,6 +97,10 @@
     focusCountInBeats: 4,
     focusNotes: [],
     focusStepIndex: -1,
+    stepDivisions: [],
+    stepPlayingDivIdx: -1,
+    stepRepeatStreak: 0,
+    stepRepeatEndMs: 0,
     focusPickupNotes: [],
     activeBystanders: [],
     activeScoreRenderer: null,
@@ -196,6 +200,15 @@
     chunkPauseCounter: document.getElementById('chunk-pause-counter'),
     chunkPauseText: document.getElementById('chunk-pause-text'),
     chunkPauseState: document.getElementById('chunk-pause-state'),
+    stepScoreControls: document.getElementById('step-score-controls'),
+    btnStepNext: document.getElementById('btn-step-next'),
+    btnStepNextLabel: document.getElementById('btn-step-next-label'),
+    btnStepPrevDiv: document.getElementById('btn-step-prev-div'),
+    btnStepRepeat: document.getElementById('btn-step-repeat'),
+    btnStepPlayDiv: document.getElementById('btn-step-play-div'),
+    btnStepPlayDivLabel: document.getElementById('btn-step-play-div-label'),
+    iconStepDivPlay: document.getElementById('icon-step-div-play'),
+    iconStepDivStop: document.getElementById('icon-step-div-stop'),
     focusNavControls: document.getElementById('focus-nav-controls'),
     btnStepBack: document.getElementById('btn-step-back'),
     btnFocusRedo: document.getElementById('btn-focus-redo'),
@@ -1833,22 +1846,188 @@
     global.setTimeout(() => ripple.remove(), 480);
   }
 
-  function updateStepScoreCueUI() {
-    if (!state.isStepScore || !els.lyricsChunkCue || !els.lyricsChunkCueText) return;
+  function updateStepScoreControlsUI() {
+    if (!state.isStepScore) return;
     const total = state.focusNotes.length || 0;
-    els.lyricsChunkCue.hidden = false;
-    els.lyricsChunkCue.classList.add('lyrics-chunk-cue--step');
-    if (state.focusStepIndex < 0) {
-      els.lyricsChunkCueText.textContent = 'Dotknij tekstu, aby zagrać nutę';
-    } else if (state.focusStepIndex >= total - 1) {
-      els.lyricsChunkCueText.textContent = 'Koniec — dotknij od początku lub zakończ';
-    } else {
-      const nextNote = state.focusNotes[state.focusStepIndex + 1];
-      const nextText = nextNote && nextNote.lyric && nextNote.lyric.text ? nextNote.lyric.text.trim() : '';
-      els.lyricsChunkCueText.textContent = nextText
-        ? `Dotknij tekstu → „${nextText}” (${state.focusStepIndex + 2} / ${total})`
-        : `Dotknij tekstu · nuta ${state.focusStepIndex + 1} / ${total}`;
+    const isPlayingDiv = Boolean(
+      state.stepPlayingDivIdx >= 0 && state.activePlayer && state.activePlayer.isPlaying()
+    );
+
+    if (els.btnStepNextLabel) {
+      if (!total) {
+        els.btnStepNextLabel.textContent = 'Następna nuta';
+      } else if (state.focusStepIndex >= total - 1) {
+        const firstTxt = state.focusNotes[0] && state.focusNotes[0].lyric && state.focusNotes[0].lyric.text
+          ? state.focusNotes[0].lyric.text.trim()
+          : '';
+        els.btnStepNextLabel.textContent = firstTxt
+          ? `Od początku · „${firstTxt}”`
+          : 'Od początku';
+      } else {
+        const nextNote = state.focusNotes[state.focusStepIndex + 1];
+        const nextTxt = nextNote && nextNote.lyric && nextNote.lyric.text
+          ? nextNote.lyric.text.trim()
+          : '';
+        els.btnStepNextLabel.textContent = nextTxt
+          ? `Następna nuta · „${nextTxt}”`
+          : 'Następna nuta';
+      }
     }
+
+    if (els.btnStepPrevDiv) {
+      els.btnStepPrevDiv.disabled = state.focusStepIndex < 0 && !isPlayingDiv;
+    }
+    if (els.btnStepRepeat) {
+      els.btnStepRepeat.disabled = state.focusStepIndex < 0;
+    }
+    if (els.btnStepPlayDiv) {
+      els.btnStepPlayDiv.classList.toggle('is-playing', isPlayingDiv);
+    }
+    if (els.btnStepPlayDivLabel) {
+      els.btnStepPlayDivLabel.textContent = isPlayingDiv ? 'Stop' : 'Takt 40 BPM';
+    }
+    if (els.iconStepDivPlay && els.iconStepDivStop) {
+      if (isPlayingDiv) {
+        els.iconStepDivPlay.setAttribute('hidden', '');
+        els.iconStepDivStop.removeAttribute('hidden');
+      } else {
+        els.iconStepDivPlay.removeAttribute('hidden');
+        els.iconStepDivStop.setAttribute('hidden', '');
+      }
+    }
+  }
+
+  function stopStepDivisionPlayback() {
+    state.stepPlayingDivIdx = -1;
+    if (state.activePlayer && state.activePlayer.isPlaying()) {
+      state.activePlayer.pause();
+    }
+    updateStepScoreControlsUI();
+  }
+
+  function stepScoreNextNote() {
+    if (!state.isStepScore || !state.focusNotes.length) return;
+    stopStepDivisionPlayback();
+    state.stepRepeatStreak = 0;
+    state.stepRepeatEndMs = 0;
+
+    const nextIdx = (state.focusStepIndex + 1) % state.focusNotes.length;
+    state.focusStepIndex = nextIdx;
+    const note = state.focusNotes[nextIdx];
+
+    if (global.ChoirRhythmPlayer && global.ChoirRhythmPlayer.playSingleNote) {
+      const durSec = Math.max(0.44, (note.durationBeats || 0.25) * 0.9);
+      global.ChoirRhythmPlayer.playSingleNote(note.pitch, durSec, 1.0);
+    }
+    if (state.activeScoreRenderer) {
+      state.activeScoreRenderer.updateProgress(note.startBeat + 0.001, true, true);
+    }
+    if (state.activeLyricsController) {
+      state.activeLyricsController.updateProgress(note.endBeat - 0.001);
+    }
+    updateFocusCountInUI(-1);
+    updateStepScoreControlsUI();
+  }
+
+  function stepScorePrevDivision() {
+    if (!state.isStepScore || !state.focusNotes.length || !state.stepDivisions.length) return;
+    stopStepDivisionPlayback();
+    state.stepRepeatStreak = 0;
+    state.stepRepeatEndMs = 0;
+    if (state.focusStepIndex < 0) return;
+
+    const curNote = state.focusNotes[state.focusStepIndex];
+    const curDivIdx = typeof curNote.divisionIdx === 'number' ? curNote.divisionIdx : 0;
+    const curDiv = state.stepDivisions[curDivIdx];
+    const targetIdx = curDiv ? (curDiv.firstNoteIdx - 1) : -1;
+    state.focusStepIndex = targetIdx;
+
+    if (targetIdx < 0) {
+      if (state.activeScoreRenderer) state.activeScoreRenderer.resetVisuals();
+      if (state.activeLyricsController) state.activeLyricsController.reset();
+    } else {
+      const upcomingFirst = state.focusNotes[targetIdx + 1];
+      const visualBeat = upcomingFirst
+        ? Math.max(0, upcomingFirst.startBeat - 0.002)
+        : state.focusNotes[targetIdx].endBeat - 0.001;
+      if (state.activeScoreRenderer) {
+        state.activeScoreRenderer.updateProgress(visualBeat, true, true);
+      }
+      if (state.activeLyricsController) {
+        state.activeLyricsController.updateProgress(visualBeat);
+      }
+    }
+    updateFocusCountInUI(-1);
+    updateStepScoreControlsUI();
+  }
+
+  function stepScoreRepeatCurrentNote() {
+    if (!state.isStepScore || !state.focusNotes.length || state.focusStepIndex < 0) return;
+    stopStepDivisionPlayback();
+    const note = state.focusNotes[state.focusStepIndex];
+    if (!note) return;
+
+    const nowMs = global.performance ? global.performance.now() : Date.now();
+    const isRapidTap = nowMs <= state.stepRepeatEndMs + 120;
+    state.stepRepeatStreak = isRapidTap ? (state.stepRepeatStreak + 1) : 1;
+    const isBoosted = state.stepRepeatStreak >= 3;
+
+    const durSec = isBoosted ? 1.45 : Math.max(0.44, (note.durationBeats || 0.25) * 0.9);
+    const gainScale = isBoosted ? 1.85 : 1.0;
+    const toneStyle = isBoosted ? 'accent' : null;
+
+    state.stepRepeatEndMs = nowMs + durSec * 1000;
+    if (isBoosted) {
+      state.stepRepeatStreak = 0;
+    }
+
+    if (global.ChoirRhythmPlayer && global.ChoirRhythmPlayer.playSingleNote) {
+      global.ChoirRhythmPlayer.playSingleNote(note.pitch, durSec, gainScale, toneStyle);
+    }
+
+    if (els.btnStepRepeat) {
+      els.btnStepRepeat.classList.remove('is-boosted');
+      if (isBoosted) {
+        void els.btnStepRepeat.offsetWidth;
+        els.btnStepRepeat.classList.add('is-boosted');
+        global.setTimeout(() => {
+          if (els.btnStepRepeat) els.btnStepRepeat.classList.remove('is-boosted');
+        }, 650);
+      }
+    }
+  }
+
+  function stepScoreTogglePlayDivision() {
+    if (!state.isStepScore || !state.stepDivisions.length || !state.activePlayer) return;
+    if (state.activePlayer.isPlaying()) {
+      stopStepDivisionPlayback();
+      return;
+    }
+
+    state.stepRepeatStreak = 0;
+    state.stepRepeatEndMs = 0;
+
+    let targetDivIdx = 0;
+    if (state.focusStepIndex >= 0 && state.focusNotes[state.focusStepIndex]) {
+      const curDivIdx = state.focusNotes[state.focusStepIndex].divisionIdx;
+      const curDiv = state.stepDivisions[curDivIdx];
+      if (curDiv && state.focusStepIndex >= curDiv.lastNoteIdx) {
+        // Already positioned between sections -> play the next section (or replay last if at end)
+        targetDivIdx = Math.min(state.stepDivisions.length - 1, curDivIdx + 1);
+      } else {
+        targetDivIdx = curDivIdx;
+      }
+    }
+
+    const targetDiv = state.stepDivisions[targetDivIdx];
+    if (!targetDiv) return;
+
+    state.stepPlayingDivIdx = targetDiv.index;
+    state.activePlayer.setTempo(40);
+    state.activePlayer.setStopBeat(targetDiv.endBeat);
+    state.activePlayer.seekToBeat(targetDiv.startBeat);
+    state.activePlayer.play();
+    updateStepScoreControlsUI();
   }
 
   function stepFocusNote(tapCoords, delta) {
@@ -1889,7 +2068,7 @@
       els.btnStepBack.disabled = state.focusStepIndex <= 0;
     }
     if (state.isStepScore) {
-      updateStepScoreCueUI();
+      updateStepScoreControlsUI();
     } else {
       updateFocusReplayHint();
     }
@@ -2234,22 +2413,23 @@
   // ==================== SINGLE EXERCISE RUNNER ====================
   function syncFocusStepSurfaceUI() {
     const isStep = isCurrentFocusStepMode();
+    const isFocusTapStep = isStep && !state.isStepScore;
     if (els.playerControlsPrimary) {
       els.playerControlsPrimary.hidden = state.isVariantCompare || state.isSlideshow || isStep;
     }
     if (els.lyricsPanel) {
-      els.lyricsPanel.classList.toggle('lyrics-panel--tap-surface', isStep);
-      els.lyricsPanel.classList.toggle('lyrics-panel--step-scroll', state.isStepScore);
+      els.lyricsPanel.classList.toggle('lyrics-panel--tap-surface', isFocusTapStep);
+      els.lyricsPanel.classList.remove('lyrics-panel--step-scroll');
     }
     if (els.scorePanel) {
-      els.scorePanel.classList.toggle('score-panel--tap-surface', isStep);
+      els.scorePanel.classList.toggle('score-panel--tap-surface', isFocusTapStep);
     }
     if (els.focusNavControls) {
-      els.focusNavControls.classList.toggle('is-step-mode', isStep);
+      els.focusNavControls.classList.toggle('is-step-mode', isFocusTapStep);
     }
     if (els.btnStepBack) {
-      els.btnStepBack.hidden = !isStep;
-      els.btnStepBack.disabled = !isStep || state.focusStepIndex <= 0;
+      els.btnStepBack.hidden = !isFocusTapStep;
+      els.btnStepBack.disabled = !isFocusTapStep || state.focusStepIndex <= 0;
     }
   }
 
@@ -2622,6 +2802,10 @@
     state.focusPlayCounts = state.focusSubparts.map(() => 0);
     state.focusNotes = [];
     state.focusStepIndex = -1;
+    state.stepDivisions = [];
+    state.stepPlayingDivIdx = -1;
+    state.stepRepeatStreak = 0;
+    state.stepRepeatEndMs = 0;
     state.focusPickupNotes = state.isFocusDrill && station.pickupCue && Array.isArray(station.pickupCue.notes)
       ? station.pickupCue.notes
       : [];
@@ -2665,12 +2849,12 @@
       els.lyricsChunkCue.hidden = true;
       els.lyricsChunkCue.classList.remove('lyrics-chunk-cue--step');
     }
-    els.focusNavControls.hidden = !(state.hasSubparts || state.isChunkPause || state.isStepScore);
-    els.focusNavControls.classList.remove('is-chunk-waiting');
-    if (state.isStepScore && els.btnFocusNextLabel) {
-      els.btnFocusNextLabel.textContent = 'Zakończ i oceń';
+    if (els.stepScoreControls) {
+      els.stepScoreControls.hidden = !state.isStepScore;
     }
-    els.btnFinishExercise.hidden = state.hasSubparts || state.isStepScore || state.isSlideshow;
+    els.focusNavControls.hidden = !(state.hasSubparts || state.isChunkPause);
+    els.focusNavControls.classList.remove('is-chunk-waiting');
+    els.btnFinishExercise.hidden = state.hasSubparts || state.isSlideshow;
 
     els.scorePanel.classList.toggle('score-panel--fit', state.isFocusDrill);
     els.scoreViewport.classList.toggle('score-viewport--fit', state.isFocusDrill);
@@ -2797,18 +2981,32 @@
       state.focusCountInBeats = score.countInMeasures * score.beatsPerMeasure;
       if (state.isFocusDrill || state.isStepScore) {
         const musicNotes = [];
+        const divisions = [];
         score.measures.forEach((m) => {
           if (m.isCountIn) return;
+          const firstNoteIdx = musicNotes.length;
+          const divIdx = divisions.length;
           m.notes.forEach((n) => {
             if (n.isRest) return;
             if (n.ties && n.ties.includes('stop')) return;
+            n.divisionIdx = divIdx;
             musicNotes.push(n);
           });
+          if (musicNotes.length > firstNoteIdx) {
+            divisions.push({
+              index: divIdx,
+              startBeat: m.startBeat,
+              endBeat: m.endBeat,
+              firstNoteIdx,
+              lastNoteIdx: musicNotes.length - 1
+            });
+          }
         });
         state.focusNotes = musicNotes;
+        state.stepDivisions = divisions;
         updateFocusCountInUI(-1);
         if (state.isStepScore) {
-          updateStepScoreCueUI();
+          updateStepScoreControlsUI();
         } else {
           updateFocusReplayHint();
         }
@@ -2842,15 +3040,15 @@
         updateChunkPauseUI();
       }
 
-      const usePitchedNotes = state.isFocusDrill || Boolean(station.playPitchedNotes);
+      const usePitchedNotes = state.isFocusDrill || state.isStepScore || Boolean(station.playPitchedNotes);
       const useRhythmHits = station.playRhythmHits !== undefined
         ? Boolean(station.playRhythmHits)
         : (!usePitchedNotes && decodedTracks.length === 0);
 
       const player = global.ChoirRhythmPlayer.createPlayer({
         score,
-        tempo: state.currentTempo,
-        baseTempo: station.tempo || state.currentTempo || 40,
+        tempo: state.isStepScore ? 40 : state.currentTempo,
+        baseTempo: state.isStepScore ? 40 : (station.tempo || state.currentTempo || 40),
         audioTracks: decodedTracks,
         pickupNotes: state.isFocusDrill
           ? state.focusPickupNotes
@@ -2862,6 +3060,16 @@
           ? state.pauseChunks[0].endBeat
           : null,
         onStopBeat: () => {
+          if (state.isStepScore) {
+            const playingIdx = state.stepPlayingDivIdx;
+            state.stepPlayingDivIdx = -1;
+            if (playingIdx >= 0 && state.stepDivisions[playingIdx]) {
+              state.focusStepIndex = state.stepDivisions[playingIdx].lastNoteIdx;
+            }
+            updateFocusCountInUI(-1);
+            updateStepScoreControlsUI();
+            return;
+          }
           if (!state.isChunkPause) return;
           state.pauseChunkWaiting = true;
           updateChunkPauseUI();
@@ -2872,12 +3080,31 @@
           lyricsController.updateProgress(beat);
           if (state.isFocusDrill) {
             updateFocusCountInUI(beat);
+          } else if (state.isStepScore) {
+            if (state.stepPlayingDivIdx >= 0) {
+              let liveIdx = -1;
+              for (let i = 0; i < state.focusNotes.length; i++) {
+                if (beat >= state.focusNotes[i].startBeat - 0.001) {
+                  liveIdx = i;
+                } else {
+                  break;
+                }
+              }
+              if (liveIdx >= 0) {
+                state.focusStepIndex = liveIdx;
+                updateFocusCountInUI(-1);
+              }
+            }
           } else {
             updateSeekerUI(beat, score.totalBeats, state.currentTempo);
           }
         },
         onStateChange: (isPlaying) => {
           updatePlayButtonUI(isPlaying);
+          if (state.isStepScore) {
+            if (!isPlaying) state.stepPlayingDivIdx = -1;
+            updateStepScoreControlsUI();
+          }
         },
         onComplete: () => {
           updatePlayButtonUI(false);
@@ -2935,10 +3162,13 @@
     if (state.isFocusDrill || state.isStepScore) {
       if (state.isStepScore) {
         state.focusStepIndex = -1;
+        state.stepPlayingDivIdx = -1;
+        state.stepRepeatStreak = 0;
+        state.stepRepeatEndMs = 0;
       }
       updateFocusCountInUI(-1);
       if (state.isStepScore) {
-        updateStepScoreCueUI();
+        updateStepScoreControlsUI();
       }
     }
     updatePlayButtonUI(false);
@@ -3152,11 +3382,40 @@
 
   if (els.exerciseBody) {
     els.exerciseBody.addEventListener('click', (e) => {
-      if (state.currentView !== 'exercise' || !isCurrentFocusStepMode()) return;
+      if (state.currentView !== 'exercise' || !isCurrentFocusStepMode() || state.isStepScore) return;
       if (!els.introModal.hidden || !els.ratingModal.hidden) return;
       if (e.target.closest('button, input, a, .focus-subparts, .player-controls')) return;
       global.ChoirAudio.unlock();
       stepFocusNote({ x: e.clientX, y: e.clientY });
+    });
+  }
+
+  if (els.btnStepNext) {
+    els.btnStepNext.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      stepScoreNextNote();
+    });
+  }
+
+  if (els.btnStepPrevDiv) {
+    els.btnStepPrevDiv.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      global.ChoirAudio.playTap();
+      stepScorePrevDivision();
+    });
+  }
+
+  if (els.btnStepRepeat) {
+    els.btnStepRepeat.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      stepScoreRepeatCurrentNote();
+    });
+  }
+
+  if (els.btnStepPlayDiv) {
+    els.btnStepPlayDiv.addEventListener('click', () => {
+      global.ChoirAudio.unlock();
+      stepScoreTogglePlayDivision();
     });
   }
 
@@ -3211,6 +3470,22 @@
       } else if (e.code === 'ArrowLeft') {
         e.preventDefault();
         advanceSlide(-1);
+      }
+      return;
+    }
+    if (state.isStepScore) {
+      if (e.code === 'Space' || e.code === 'ArrowRight') {
+        e.preventDefault();
+        global.ChoirAudio.unlock();
+        stepScoreNextNote();
+      } else if (e.code === 'ArrowLeft') {
+        e.preventDefault();
+        global.ChoirAudio.unlock();
+        stepScorePrevDivision();
+      } else if (e.code === 'KeyR') {
+        e.preventDefault();
+        global.ChoirAudio.unlock();
+        stepScoreRepeatCurrentNote();
       }
       return;
     }

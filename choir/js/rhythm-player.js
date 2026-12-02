@@ -295,7 +295,8 @@
 
       stopTime = endTime + 0.04;
     } else {
-      const dur = Math.max(0.08, Math.min(durationSec * 0.92, 0.9));
+      const maxDur = durationSec > 0.9 ? 1.85 : 0.9;
+      const dur = Math.max(0.08, Math.min(durationSec * 0.92, maxDur));
 
       osc.frequency.setValueAtTime(freq, time);
       subOsc.frequency.setValueAtTime(freq, time);
@@ -307,10 +308,10 @@
 
       const attackSec = isAccentTone ? 0.011 : (isSoftTone ? 0.024 : 0.016);
       const peak = Math.min(0.92, Math.max(0.001, 0.38 * scale));
-      const sustain = Math.min(0.64, Math.max(0.0005, 0.23 * scale));
+      const sustain = Math.min(0.68, Math.max(0.0005, (durationSec > 0.9 ? 0.28 : 0.23) * scale));
       masterGain.gain.setValueAtTime(0.0001, time);
       masterGain.gain.linearRampToValueAtTime(peak, time + attackSec);
-      masterGain.gain.exponentialRampToValueAtTime(sustain, time + dur * 0.58);
+      masterGain.gain.exponentialRampToValueAtTime(sustain, time + dur * 0.62);
       masterGain.gain.exponentialRampToValueAtTime(0.0001, time + dur);
 
       stopTime = time + dur + 0.03;
@@ -322,16 +323,42 @@
     osc.stop(stopTime);
     subOsc.stop(stopTime);
     if (vibOsc) vibOsc.stop(stopTime);
+
+    return function stopNow() {
+      try {
+        const now = ctx.currentTime;
+        masterGain.gain.cancelScheduledValues(now);
+        masterGain.gain.setValueAtTime(Math.max(0.0001, masterGain.gain.value || 0.01), now);
+        masterGain.gain.exponentialRampToValueAtTime(0.0001, now + 0.014);
+        osc.stop(now + 0.02);
+        subOsc.stop(now + 0.02);
+        if (vibOsc) vibOsc.stop(now + 0.02);
+      } catch (_) {}
+    };
   }
 
-  function playSingleNote(pitch, durationSec, gainScale) {
+  let stopActiveSingleNote = null;
+
+  function playSingleNote(pitch, durationSec, gainScale, toneStyle) {
     const ctx = global.ChoirAudio && global.ChoirAudio.getContext();
     if (!ctx || !pitch) return;
     if (ctx.state === 'suspended') {
       ctx.resume().catch(() => {});
     }
+    if (typeof stopActiveSingleNote === 'function') {
+      stopActiveSingleNote();
+      stopActiveSingleNote = null;
+    }
     const freq = pitchToFreq(pitch);
-    schedulePitchedNote(ctx, ctx.currentTime + 0.01, freq, durationSec || 0.42, gainScale);
+    stopActiveSingleNote = schedulePitchedNote(
+      ctx,
+      ctx.currentTime + 0.01,
+      freq,
+      durationSec || 0.42,
+      gainScale,
+      null,
+      toneStyle
+    );
   }
 
   function createPlayer(options) {
