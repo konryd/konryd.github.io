@@ -187,7 +187,7 @@
           partSegments: SECTION_G_FULL_SEGMENTS,
           emphasizeSyllableWords: ['rhythm'],
           countInMeasures: 0,
-          instruction: 'Przechodź nuta po nucie we własnym tempie przyciskiem „Następna nuta”. Możesz też cofnąć się przed początek czwórki („Poprz. 4”), powtórzyć bieżący dźwięk („Powtórz” — 3 szybkie kliknięcia grają głośniej i dłużej) lub posłuchać jednej czwórki w 40 BPM („Graj 40 BPM”).'
+          instruction: 'Przechodź nuta po nucie we własnym tempie przyciskiem „Następna nuta”. Możesz też cofnąć się przed początek czwórki („Poprz. 4”), powtórzyć bieżący dźwięk („Ta nuta” — 3 szybkie kliknięcia grają głośniej i dłużej) lub posłuchać jednej czwórki w 40 BPM („Graj 40 BPM”).'
         },
         {
           id: `${prefix}-s${sNum}-e4`,

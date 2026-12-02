@@ -3097,6 +3097,22 @@ button:focus-visible {
   box-shadow: 0 4px 0 #D97706, 0 0 0 3px rgba(245, 158, 11, 0.24);
 }
 
+.step-score-controls__repeat {
+  background: #F0F9FF;
+  border-color: #BAE6FD;
+  color: #0369A1;
+  box-shadow: 0 4px 0 #7DD3FC;
+}
+
+.step-score-controls__repeat svg {
+  width: 17px;
+  height: 17px;
+}
+
+.step-score-controls__repeat:active:not(:disabled) {
+  box-shadow: 0 1px 0 #7DD3FC;
+}
+
 .focus-nav-controls .btn-duo {
   padding: 13px 14px;
   font-size: 15px;
