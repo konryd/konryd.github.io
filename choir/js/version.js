@@ -1,1 +1,1 @@
-window.__CHOIR_APP_VERSION__ = "bdbc888a32ca";
+window.__CHOIR_APP_VERSION__ = "7aeaeadda02a";
