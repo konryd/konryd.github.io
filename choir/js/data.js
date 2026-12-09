@@ -941,30 +941,6 @@
               id: 'kontralt-s1-e1',
               code: 'Ćwiczenie 1.1',
               number: 1,
-              title: 'Sama melodia („da-ba”)',
-              badge: 'metronome',
-              badgeLabel: '50 / 80 BPM',
-              type: 'subpart-score',
-              scoreUrl: KONTRALT_SCORE,
-              partId: 'P5',
-              measureRange: { startMeasure: 33, endMeasure: 40 },
-              fadeInCue: KONTRALT_FADE_BEFORE_E,
-              syllableMode: 'daba',
-              referenceText: 'Go, go, go! … Tell them ev’rything you know!',
-              playRhythmHits: false,
-              playPitchedNotes: true,
-              countInMeasures: 2,
-              tempo: 50,
-              subparts: [
-                { mode: 'play', bpm: 50 },
-                { mode: 'play', bpm: 80 }
-              ],
-              instruction: 'Zaśpiewaj samą melodię kontraltu w sekcji E na sylabach „da-ba” (50 i 80 BPM). Podczas odliczania cicho narasta końcówka sekcji D w alcie, żeby ustawić tonację (zapis w kluczu wiolinowym z ósemką u dołu — brzmi oktawę niżej).'
-            },
-            {
-              id: 'kontralt-s1-e2',
-              code: 'Ćwiczenie 1.2',
-              number: 2,
               title: 'Melodia z tekstem',
               badge: 'metronome',
               badgeLabel: '50 / 80 BPM',
@@ -984,9 +960,9 @@
               instruction: 'Zaśpiewaj partię kontraltu w sekcji E z tekstem: „Go, go, go! Tell them ev’rything you know!” (50 i 80 BPM) — końcówka idzie w górę jak w sekcji B, unikając najniższych dźwięków basu.'
             },
             {
-              id: 'kontralt-s1-e3',
-              code: 'Ćwiczenie 1.3',
-              number: 3,
+              id: 'kontralt-s1-e2',
+              code: 'Ćwiczenie 1.2',
+              number: 2,
               title: 'Z Altem i Sopranem w tle',
               badge: 'rabbit',
               badgeLabel: '70 / 90 BPM',
