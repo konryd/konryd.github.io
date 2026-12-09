@@ -90,6 +90,7 @@
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
   const SOLO_SCORE = './musicxml/all-a-h.musicxml';
+  const KONTRALT_SCORE = './musicxml/kontralt-b-e.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
   const BAS_AUDIO_40 = './assets/audio/bas_bpm40.m4a';
@@ -345,6 +346,15 @@
     targetStartBeat: 0,
     minGain: 0.08,
     maxGain: 0.56
+  };
+
+  const KONTRALT_FADE_BEFORE_E = {
+    partId: 'P4',
+    startMeasure: 31,
+    endMeasure: 32,
+    targetStartBeat: 0,
+    minGain: 0.08,
+    maxGain: 0.46
   };
 
   // Section F merged into one continuous 8-measure soloist phrase (P2 M41-M44 + P1 M45-M48)
@@ -910,6 +920,115 @@
         },
         buildDrugaProbaSection('sop', 3, false),
         buildCalyPasazSection('sop', 4, true)
+      ]
+    },
+
+    kontralt: {
+      id: 'kontralt',
+      name: 'Kontralt',
+      themeClass: 'theme-kontralt',
+      description: 'Ciepły niski głos żeński — „Go, go, go!” w sekcji E',
+      comingSoon: false,
+      sections: [
+        {
+          id: 'kontralt-sec-1',
+          number: 1,
+          title: 'Sekcja E: „Go, go, go!”',
+          subtitle: 'Melodia z sekcji B przeniesiona niżej do f-moll (skala E♭3–B♭3)',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'kontralt-s1-e1',
+              code: 'Ćwiczenie 1.1',
+              number: 1,
+              title: 'Sama melodia („da-ba”)',
+              badge: 'metronome',
+              badgeLabel: '50 / 80 BPM',
+              type: 'subpart-score',
+              scoreUrl: KONTRALT_SCORE,
+              partId: 'P5',
+              measureRange: { startMeasure: 33, endMeasure: 40 },
+              fadeInCue: KONTRALT_FADE_BEFORE_E,
+              syllableMode: 'daba',
+              referenceText: 'Go, go, go! … Tell them ev’rything you know!',
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 50,
+              subparts: [
+                { mode: 'play', bpm: 50 },
+                { mode: 'play', bpm: 80 }
+              ],
+              instruction: 'Zaśpiewaj samą melodię kontraltu w sekcji E na sylabach „da-ba” (50 i 80 BPM). Podczas odliczania cicho narasta końcówka sekcji D w alcie, żeby ustawić tonację (zapis w kluczu wiolinowym z ósemką u dołu — brzmi oktawę niżej).'
+            },
+            {
+              id: 'kontralt-s1-e2',
+              code: 'Ćwiczenie 1.2',
+              number: 2,
+              title: 'Melodia z tekstem',
+              badge: 'metronome',
+              badgeLabel: '50 / 80 BPM',
+              type: 'subpart-score',
+              scoreUrl: KONTRALT_SCORE,
+              partId: 'P5',
+              measureRange: { startMeasure: 33, endMeasure: 40 },
+              fadeInCue: KONTRALT_FADE_BEFORE_E,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 50,
+              subparts: [
+                { mode: 'play', bpm: 50 },
+                { mode: 'play', bpm: 80 }
+              ],
+              instruction: 'Zaśpiewaj partię kontraltu w sekcji E z tekstem: „Go, go, go! Tell them ev’rything you know!” (50 i 80 BPM) — końcówka idzie w górę jak w sekcji B, unikając najniższych dźwięków basu.'
+            },
+            {
+              id: 'kontralt-s1-e3',
+              code: 'Ćwiczenie 1.3',
+              number: 3,
+              title: 'Z Altem i Sopranem w tle',
+              badge: 'rabbit',
+              badgeLabel: '70 / 90 BPM',
+              mixBadge: 'Kontralt + cichy Alt i Sopran',
+              type: 'subpart-score',
+              scoreUrl: KONTRALT_SCORE,
+              partId: 'P5',
+              measureRange: { startMeasure: 33, endMeasure: 40 },
+              backgroundVoices: [
+                {
+                  partId: 'P4',
+                  startMeasure: 31,
+                  endMeasure: 40,
+                  targetStartBeat: 0,
+                  minGain: 0.06,
+                  maxGain: 0.35,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.24
+                },
+                {
+                  partId: 'P3',
+                  startMeasure: 31,
+                  endMeasure: 40,
+                  targetStartBeat: 0,
+                  minGain: 0.05,
+                  maxGain: 0.30,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.22
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              countInMeasures: 2,
+              tempo: 70,
+              subparts: [
+                { mode: 'play', bpm: 70 },
+                { mode: 'play', bpm: 90 }
+              ],
+              instruction: 'Po 2 pustych taktach zaśpiewaj partię kontraltu w sekcji E (70 i 90 BPM) — w tle usłyszysz ciszej alt i sopran wchodzące już na odliczaniu.'
+            }
+          ]
+        }
       ]
     },
 

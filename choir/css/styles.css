@@ -127,6 +127,12 @@ button:focus-visible {
   --voice-accent-light: var(--duo-blue-light);
 }
 
+.theme-kontralt {
+  --voice-accent: #9333EA;
+  --voice-accent-dark: #7E22CE;
+  --voice-accent-light: #FAF5FF;
+}
+
 .theme-bas {
   --voice-accent: #4F46E5;
   --voice-accent-dark: #3730A3;
@@ -1087,6 +1093,12 @@ button:focus-visible {
   box-shadow: 0 5px 0 var(--duo-blue-dark);
 }
 
+.voice-card--kontralt:hover,
+.voice-card--kontralt:focus-visible {
+  border-color: #9333EA;
+  box-shadow: 0 5px 0 #7E22CE;
+}
+
 .voice-card--bas:hover,
 .voice-card--bas:focus-visible {
   border-color: #4F46E5;
@@ -1122,6 +1134,11 @@ button:focus-visible {
 .voice-card--sopran .voice-card__icon {
   background: var(--duo-blue-light);
   color: var(--duo-blue-dark);
+}
+
+.voice-card--kontralt .voice-card__icon {
+  background: #FAF5FF;
+  color: #7E22CE;
 }
 
 .voice-card--bas .voice-card__icon {

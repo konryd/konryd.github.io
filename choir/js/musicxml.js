@@ -8,8 +8,9 @@
     return el ? (el.textContent || '').trim() : '';
   }
 
-  function pitchToStaffSteps(step, octave, clefSign) {
-    const diatonic = octave * 7 + (STEP_TO_DIATONIC[step] || 0);
+  function pitchToStaffSteps(step, octave, clefSign, clefOctaveChange) {
+    const displayedOctave = octave - (clefOctaveChange || 0);
+    const diatonic = displayedOctave * 7 + (STEP_TO_DIATONIC[step] || 0);
     // Treble (G2): bottom line = E4; Bass (F4): bottom line = G2
     const refLine = clefSign === 'F'
       ? (2 * 7 + STEP_TO_DIATONIC.G)
@@ -38,6 +39,7 @@
     let beatType = 4;
     let keyFifths = 0;
     let clefSign = 'G';
+    let clefOctaveChange = 0;
     let tempo = 80;
 
     // Also inspect P1 for global tempo if this part doesn't specify one
@@ -66,6 +68,9 @@
 
         const signText = getText(attrs, 'clef > sign');
         if (signText) clefSign = signText;
+
+        const octChangeText = getText(attrs, 'clef > clef-octave-change');
+        if (octChangeText !== '') clefOctaveChange = parseInt(octChangeText, 10) || 0;
       }
 
       const soundEl = mEl.querySelector('direction > sound[tempo], sound[tempo]');
@@ -103,7 +108,7 @@
             step,
             alter: alterText === '' ? 0 : parseInt(alterText, 10),
             octave,
-            staffStep: pitchToStaffSteps(step, octave, clefSign)
+            staffStep: pitchToStaffSteps(step, octave, clefSign, clefOctaveChange)
           };
         }
 
@@ -361,6 +366,7 @@
       beatType,
       keyFifths: activeKeyFifths,
       clefSign,
+      clefOctaveChange,
       tempo,
       trimmedLeadingMeasures: firstActiveIdx,
       suppressAutoRehearsal: Boolean(opts.measureRange || hasDocRehearsalA),
@@ -593,6 +599,7 @@
       beatType: parsed.beatType,
       keyFifths: parsed.keyFifths,
       clefSign: parsed.clefSign || 'G',
+      clefOctaveChange: parsed.clefOctaveChange || 0,
       tempo: parsed.tempo,
       countInMeasures: emptyCount,
       trimmedLeadingMeasures: parsed.trimmedLeadingMeasures || 0,

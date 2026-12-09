@@ -33,7 +33,7 @@
     return Math.round(measure.beatsPerMeasure * PX_PER_BEAT);
   }
 
-  function drawTrebleClef(group, x, lineTopY) {
+  function drawTrebleClef(group, x, lineTopY, clefOctaveChange) {
     const clef = svgEl('text', {
       x,
       y: lineTopY + STAFF_BOTTOM_IN_LINE + 4,
@@ -43,6 +43,18 @@
       'class': 'score-clef'
     }, '\uD834\uDD1E');
     group.appendChild(clef);
+    if (clefOctaveChange === -1) {
+      group.appendChild(svgEl('text', {
+        x: x + 15,
+        y: lineTopY + STAFF_BOTTOM_IN_LINE + 19,
+        'font-size': 12,
+        'font-weight': '800',
+        'font-style': 'italic',
+        'text-anchor': 'middle',
+        fill: '#334155',
+        'class': 'score-clef-octave'
+      }, '8'));
+    }
   }
 
   function drawBassClef(group, x, lineTopY) {
@@ -262,7 +274,7 @@
       if (score.clefSign === 'F') {
         drawBassClef(lineGroup, HEADER_LEFT_PAD + 3, topY);
       } else {
-        drawTrebleClef(lineGroup, HEADER_LEFT_PAD + 4, topY);
+        drawTrebleClef(lineGroup, HEADER_LEFT_PAD + 4, topY, score.clefOctaveChange || 0);
       }
       const keyUsedW = drawKeySignature(
         lineGroup,

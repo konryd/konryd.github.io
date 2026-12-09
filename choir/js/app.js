@@ -126,6 +126,7 @@
     voiceCards: document.querySelectorAll('.voice-card'),
     progressBadgeAlt: document.getElementById('progress-badge-alt'),
     progressBadgeSopran: document.getElementById('progress-badge-sopran'),
+    progressBadgeKontralt: document.getElementById('progress-badge-kontralt'),
     progressBadgeBas: document.getElementById('progress-badge-bas'),
     progressBadgeSolo: document.getElementById('progress-badge-solo'),
 
@@ -675,6 +676,7 @@
     const pairs = [
       { id: 'alt', el: els.progressBadgeAlt },
       { id: 'sopran', el: els.progressBadgeSopran },
+      { id: 'kontralt', el: els.progressBadgeKontralt },
       { id: 'bas', el: els.progressBadgeBas },
       { id: 'solo', el: els.progressBadgeSolo }
     ];
@@ -748,7 +750,7 @@
   }
 
   function applyVoiceTheme(voiceId) {
-    els.app.classList.remove('theme-alt', 'theme-sopran', 'theme-bas', 'theme-solo');
+    els.app.classList.remove('theme-alt', 'theme-sopran', 'theme-kontralt', 'theme-bas', 'theme-solo');
     const voice = global.ChoirData.VOICES[voiceId];
     if (voice && voice.themeClass) {
       els.app.classList.add(voice.themeClass);
@@ -756,11 +758,14 @@
   }
 
   // ==================== HASH DEEP-LINK ROUTING ====================
-  const VOICE_HASH_SLUGS = { alt: 'alt', sopran: 'sop', bas: 'bas', solo: 'solo' };
+  const VOICE_HASH_SLUGS = { alt: 'alt', sopran: 'sop', kontralt: 'kontralt', bas: 'bas', solo: 'solo' };
   const VOICE_HASH_ALIASES = {
     alt: 'alt',
     sop: 'sopran',
     sopran: 'sopran',
+    kontralt: 'kontralt',
+    contralto: 'kontralt',
+    kontr: 'kontralt',
     bas: 'bas',
     basso: 'bas',
     solo: 'solo',
@@ -818,8 +823,8 @@
       return { type: 'voice', voiceId: VOICE_HASH_ALIASES[cleaned] };
     }
 
-    // 2. Short exercise link: #sop-2-2, #alt-1-3, #bas-1-1, #solo-1-1, #solo-5a-1, #solo-5b-2
-    const match = cleaned.match(/^(alt|sop|sopran|bas|basso|solo|solista|solisci|soloist)[-/](?:s)?(\d+)([a-z]?)[-.](?:e)?(\d+)$/);
+    // 2. Short exercise link: #sop-2-2, #alt-1-3, #kontralt-1-1, #bas-1-1, #solo-1-1, #solo-5a-1, #solo-5b-2
+    const match = cleaned.match(/^(alt|sop|sopran|kontralt|contralto|kontr|bas|basso|solo|solista|solisci|soloist)[-/](?:s)?(\d+)([a-z]?)[-.](?:e)?(\d+)$/);
     if (match) {
       const voiceId = VOICE_HASH_ALIASES[match[1]];
       const secNum = parseInt(match[2], 10);
