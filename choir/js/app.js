@@ -150,6 +150,10 @@
     exerciseTempoText: document.getElementById('exercise-tempo-text'),
     exerciseMixPill: document.getElementById('exercise-mix-pill'),
     exerciseRetryPill: document.getElementById('exercise-retry-pill'),
+    entryCueBanner: document.getElementById('entry-cue-banner'),
+    entryCueText: document.getElementById('entry-cue-text'),
+    entryCueCountdown: document.getElementById('entry-cue-countdown'),
+    entryCueFill: document.getElementById('entry-cue-fill'),
     scorePanel: document.getElementById('score-panel'),
     scoreChunkBadge: document.getElementById('score-chunk-badge'),
     scoreChunkBadgeText: document.getElementById('score-chunk-badge-text'),
@@ -733,6 +737,15 @@
     }
     state.activeScoreRenderer = null;
     state.activeLyricsController = null;
+    state.updateFullSongCueUI = null;
+    if (els.views && els.views.exercise) {
+      els.views.exercise.classList.remove('is-full-song', 'is-waiting-rest', 'is-entry-ramp', 'is-entry-now');
+      els.views.exercise.style.setProperty('--entry-ramp', '0');
+    }
+    if (els.entryCueBanner) {
+      els.entryCueBanner.hidden = true;
+      els.entryCueBanner.classList.remove('is-waiting', 'is-ramping', 'is-entry-now', 'is-singing');
+    }
   }
 
   function showView(viewName) {
@@ -782,6 +795,9 @@
   function buildStationHash(voiceId, section, station) {
     const slug = VOICE_HASH_SLUGS[voiceId] || voiceId;
     if (!slug || !section || !station) return '';
+    if (station.hashSlug) {
+      return `#${slug}-${station.hashSlug}`;
+    }
     if (station.branch && station.branchNumber) {
       return `#${slug}-${station.branch}-${station.branchNumber}`;
     }
@@ -850,12 +866,20 @@
       }
     }
 
-    // 3. Exact station ID match: #sop-s2-e2, #alt-s1-e1
+    // 3. Exact station ID or custom hashSlug match: #sop-s2-e2, #alt-caly, #sop-caly, #sop-caly-wysoki
     const voiceIds = Object.keys(global.ChoirData.VOICES);
     for (const voiceId of voiceIds) {
       const voice = global.ChoirData.VOICES[voiceId];
+      const slug = VOICE_HASH_SLUGS[voiceId] || voiceId;
       const all = global.ChoirData.getAllStations(voice);
-      const found = all.find((item) => item.station.id.toLowerCase() === cleaned);
+      const found = all.find((item) => {
+        if (item.station.id.toLowerCase() === cleaned) return true;
+        if (item.station.hashSlug) {
+          const hs = item.station.hashSlug.toLowerCase();
+          return cleaned === `${slug}-${hs}` || cleaned === `${voiceId}-${hs}`;
+        }
+        return false;
+      });
       if (found) {
         return {
           type: 'exercise',
@@ -1043,9 +1067,18 @@
       bannerSticky.className = 'path-banner-sticky';
 
       const banner = document.createElement('div');
-      banner.className = 'path-banner';
+      banner.className = `path-banner${section.optional ? ' path-banner--optional' : ''}${section.unnumbered ? ' path-banner--fullsong' : ''}`;
+      const eyebrowText = section.unnumbered
+        ? (section.eyebrowLabel || 'CAŁY UTWÓR')
+        : `SEKCJA ${section.number}`;
+      const optionalBadgeMarkup = section.optional
+        ? `<span class="path-banner__optional-badge">${section.optionalLabel || 'Opcjonalna'}</span>`
+        : '';
       banner.innerHTML = `
-        <span class="path-banner__eyebrow">SEKCJA ${section.number}</span>
+        <div class="path-banner__eyebrow-row">
+          <span class="path-banner__eyebrow">${eyebrowText}</span>
+          ${optionalBadgeMarkup}
+        </div>
         <h2 class="path-banner__title">${section.title}</h2>
         <p class="path-banner__sub">${section.subtitle || ''}</p>
       `;
@@ -1066,7 +1099,7 @@
 
       function buildStationCard(station, isBranchNode) {
         const stationWrap = document.createElement('div');
-        stationWrap.className = 'station station--lesson';
+        stationWrap.className = `station station--lesson${station.optionalSmall ? ' station--optional-small' : ''}`;
         stationWrap.dataset.stationId = station.id;
 
         const isDone = isStationCompleted(station.id);
@@ -1177,7 +1210,18 @@
         stage.classList.add('path-stage--branched');
         nodesHost.classList.add('path-nodes--branched');
 
-        // Top-center visual fork hub where the road splits into 5a and 5b
+        // Render any shared pre-branch stations (e.g. motivational intro) centered above the fork hub
+        const preBranchStations = section.stations.filter((st) => !st.branch);
+        preBranchStations.forEach((station) => {
+          const row = document.createElement('div');
+          row.className = 'path-row path-row--prebranch';
+          const stationWrap = buildStationCard(station, false);
+          stationWrap.style.setProperty('--offset-x', '0px');
+          row.appendChild(stationWrap);
+          nodesHost.appendChild(row);
+        });
+
+        // Top-center visual fork hub where the road splits into branches
         const forkHub = document.createElement('div');
         forkHub.className = 'path-fork-hub';
         forkHub.dataset.forkOrigin = 'true';
@@ -1367,6 +1411,10 @@
         const mergePt = forkMergeEl ? centerPoint(forkMergeEl) : null;
 
         const branchPaths = [];
+        const preAnchors = Array.from(nodesHost.querySelectorAll('[data-trail-anchor="true"]'));
+        if (preAnchors.length) {
+          branchPaths.push(buildSmoothPath([...preAnchors.map(centerPoint), originPt]));
+        }
         branchCols.forEach((col) => {
           const anchors = Array.from(col.querySelectorAll('[data-branch-anchor="true"]'));
           if (!anchors.length) return;
@@ -1416,6 +1464,10 @@
       (opts && Array.isArray(opts.emphasizeSyllableWords) ? opts.emphasizeSyllableWords : [])
         .map((w) => String(w).toLowerCase())
     );
+    const fullSongMode = Boolean(opts && opts.fullSongMode);
+    const restSpans = (opts && Array.isArray(opts.restSpans)) ? opts.restSpans : [];
+    const restCues = (opts && Array.isArray(opts.restCues)) ? opts.restCues : [];
+    const lineMeta = Array.isArray(lyricsModel.lineMeta) ? lyricsModel.lineMeta : [];
 
     const passCount = Math.max(1, lyricsModel.passCount || 3);
     const dotEls = [];
@@ -1429,8 +1481,43 @@
     els.lyricsPassCounter.textContent = `1 / ${passCount}`;
 
     const syllableRefs = [];
+    const scrollItems = [];
+    const restCueRefs = [];
+    let nextRestSpanIdx = 0;
 
-    lyricsModel.lines.forEach((words) => {
+    function maybeInsertRestCueBeforeBeat(firstBeatOfLine) {
+      if (!fullSongMode) return;
+      while (nextRestSpanIdx < restSpans.length && restSpans[nextRestSpanIdx].entryBeat <= firstBeatOfLine + 0.05) {
+        const sp = restSpans[nextRestSpanIdx];
+        const cfg = restCues[nextRestSpanIdx] || {};
+        const cueEl = document.createElement('div');
+        cueEl.className = 'lyrics-rest-cue';
+        cueEl.innerHTML = `
+          <span>${cfg.label || 'Pauza — słuchaj innych głosów'}</span>
+          <span class="lyrics-rest-cue__badge">${cfg.badge || 'PAUZA'}</span>
+        `;
+        els.lyricsBody.appendChild(cueEl);
+        const refObj = { el: cueEl, startBeat: sp.startBeat, endBeat: sp.endBeat, entryBeat: sp.entryBeat };
+        restCueRefs.push(refObj);
+        scrollItems.push({ el: cueEl, startBeat: sp.startBeat, endBeat: sp.endBeat, isRestCue: true });
+        nextRestSpanIdx++;
+      }
+    }
+
+    lyricsModel.lines.forEach((words, lineIdx) => {
+      const firstTiming = words[0] && words[0].syllables[0] && words[0].syllables[0].timings[0];
+      if (firstTiming) {
+        maybeInsertRestCueBeforeBeat(firstTiming.startBeat);
+      }
+
+      const meta = lineMeta[lineIdx];
+      if (fullSongMode && meta && meta.sectionRehearsal) {
+        const secTag = document.createElement('span');
+        secTag.className = 'lyrics-section-tag';
+        secTag.textContent = `Sekcja ${meta.sectionRehearsal}`;
+        els.lyricsBody.appendChild(secTag);
+      }
+
       const lineEl = document.createElement('p');
       lineEl.className = 'lyrics-line';
 
@@ -1528,6 +1615,9 @@
       });
 
       els.lyricsBody.appendChild(lineEl);
+      if (firstTiming) {
+        scrollItems.push({ el: lineEl, startBeat: firstTiming.startBeat, isRestCue: false, lineIdx });
+      }
     });
 
     const lineEls = Array.from(els.lyricsBody.querySelectorAll('.lyrics-line'));
@@ -1543,7 +1633,7 @@
         refs: refsInLine
       });
     });
-    let lastScrolledLineIdx = -1;
+    let lastScrolledKey = null;
 
     function getActivePassIndex(beat) {
       const ranges = lyricsModel.passRanges || [];
@@ -1597,34 +1687,50 @@
         }
       }
 
-      // Auto-scroll long lyrics panels (e.g. full 16-bar solo) to keep active line visible
+      // Highlight active rest-cue cards in full-song mode
+      for (const rc of restCueRefs) {
+        const inSpan = beat >= rc.startBeat && beat < rc.entryBeat;
+        const inRamp = beat >= rc.entryBeat - 4 && beat < rc.entryBeat;
+        rc.el.classList.toggle('is-active', inSpan && !inRamp);
+        rc.el.classList.toggle('is-ramping', inRamp);
+      }
+
+      // Auto-scroll long lyrics panels (full-song / 16-bar solo) to keep active line or rest cue visible
       if (els.lyricsPanel && els.lyricsPanel.scrollHeight > els.lyricsPanel.clientHeight + 8) {
         if (beat < 0) {
-          lastScrolledLineIdx = -1;
+          lastScrolledKey = null;
           els.lyricsPanel.scrollTop = 0;
         } else {
-          let activeLineIdx = -1;
-          for (let i = 0; i < lineBeatRanges.length; i++) {
-            const refs = lineBeatRanges[i].refs;
-            if (!refs.length) continue;
-            const firstT = refs[0].timings[activePass];
-            if (firstT && beat >= firstT.startBeat) {
-              activeLineIdx = i;
+          let targetEl = null;
+          let targetKey = null;
+          if (fullSongMode && scrollItems.length) {
+            for (let i = 0; i < scrollItems.length; i++) {
+              if (beat >= scrollItems[i].startBeat - 0.05) {
+                targetEl = scrollItems[i].el;
+                targetKey = `item-${i}`;
+              }
+            }
+          } else {
+            for (let i = 0; i < lineBeatRanges.length; i++) {
+              const refs = lineBeatRanges[i].refs;
+              if (!refs.length) continue;
+              const firstT = refs[0].timings[activePass];
+              if (firstT && beat >= firstT.startBeat) {
+                targetEl = lineBeatRanges[i].el;
+                targetKey = `line-${i}`;
+              }
             }
           }
-          if (activeLineIdx >= 0 && activeLineIdx !== lastScrolledLineIdx) {
-            lastScrolledLineIdx = activeLineIdx;
-            const lineEl = lineBeatRanges[activeLineIdx].el;
-            if (lineEl) {
-              const panelRect = els.lyricsPanel.getBoundingClientRect();
-              const lineRect = lineEl.getBoundingClientRect();
-              const lineOffsetInPanel = (lineRect.top - panelRect.top) + els.lyricsPanel.scrollTop;
-              const targetTop = Math.max(
-                0,
-                lineOffsetInPanel - els.lyricsPanel.clientHeight * 0.35
-              );
-              els.lyricsPanel.scrollTo({ top: targetTop, behavior: 'smooth' });
-            }
+          if (targetEl && targetKey !== lastScrolledKey) {
+            lastScrolledKey = targetKey;
+            const panelRect = els.lyricsPanel.getBoundingClientRect();
+            const lineRect = targetEl.getBoundingClientRect();
+            const lineOffsetInPanel = (lineRect.top - panelRect.top) + els.lyricsPanel.scrollTop;
+            const targetTop = Math.max(
+              0,
+              lineOffsetInPanel - els.lyricsPanel.clientHeight * 0.32
+            );
+            els.lyricsPanel.scrollTo({ top: targetTop, behavior: 'smooth' });
           }
         }
       }
@@ -2866,6 +2972,17 @@
     els.scoreCanvasHost.classList.toggle('score-canvas-host--fit', state.isFocusDrill);
     els.lyricsPanel.classList.toggle('lyrics-panel--focus', state.isFocusDrill);
     els.lyricsBody.classList.toggle('lyrics-body--focus', state.isFocusDrill);
+    const isFullSong = Boolean(station.fullSongMode);
+    els.lyricsPanel.classList.toggle('lyrics-panel--fullsong', isFullSong);
+    if (els.views && els.views.exercise) {
+      els.views.exercise.classList.toggle('is-full-song', isFullSong);
+      els.views.exercise.classList.remove('is-waiting-rest', 'is-entry-ramp', 'is-entry-now');
+      els.views.exercise.style.setProperty('--entry-ramp', '0');
+    }
+    if (els.entryCueBanner) {
+      els.entryCueBanner.hidden = !isFullSong;
+      els.entryCueBanner.classList.remove('is-waiting', 'is-ramping', 'is-entry-now', 'is-singing');
+    }
 
     els.exerciseSectionLabel.textContent = station.code
       ? `${station.code} · ${section.title}`
@@ -2958,6 +3075,9 @@
             typeof station.countInMeasures === 'number' ? station.countInMeasures : 2,
             {
               partId: station.partId || null,
+              chordPick: station.chordPick || null,
+              copyRehearsalsFromP1: Boolean(station.copyRehearsalsFromP1),
+              disablePassCollapse: Boolean(station.disablePassCollapse),
               trimLeadingRests: Boolean(station.trimLeadingRests),
               measureRange: station.measureRange || null,
               partSegments: station.partSegments || null,
@@ -3045,16 +3165,131 @@
               hideCountInBars: true,
               pxPerBeat: (station.focusScore && station.focusScore.pxPerBeat) || 120
             }
-          : undefined
+          : (station.fullSongMode || station.measureCues || station.highlightEntries
+              ? {
+                  measureCues: station.measureCues || null,
+                  highlightEntries: Boolean(station.highlightEntries)
+                }
+              : undefined)
       );
       state.activeScoreRenderer = renderer;
 
       const lyricsController = createLyricsController(score.lyricsModel, {
-        emphasizeSyllableWords: station.emphasizeSyllableWords || null
+        emphasizeSyllableWords: station.emphasizeSyllableWords || null,
+        fullSongMode: Boolean(station.fullSongMode),
+        restSpans: score.restSpans || [],
+        restCues: station.restCues || []
       });
       state.activeLyricsController = lyricsController;
       if (!state.hasSubparts && !state.isVariantCompare) {
         els.lyricsPanelHeader.hidden = (score.lyricsModel.passCount || 1) <= 1;
+      }
+
+      const fullSongRestSpans = Array.isArray(score.restSpans) ? score.restSpans : [];
+      const fullSongLiveCues = Array.isArray(station.liveVoiceCues) ? station.liveVoiceCues : [];
+      const countInTotalBeats = (score.countInMeasures || 0) * (score.beatsPerMeasure || 2);
+      const entryVoiceName = station.entryVoiceLabel || voice.name || 'Głos';
+      const entryVoiceBadge = entryVoiceName.toUpperCase();
+
+      function updateFullSongCueUI(beat) {
+        if (!station.fullSongMode || !els.entryCueBanner || !els.views.exercise) return;
+        const viewEl = els.views.exercise;
+        const banner = els.entryCueBanner;
+        const beatsPerBar = score.beatsPerMeasure || 2;
+
+        if (beat < 0) {
+          viewEl.classList.remove('is-waiting-rest', 'is-entry-ramp', 'is-entry-now');
+          viewEl.style.setProperty('--entry-ramp', '0');
+          banner.classList.remove('is-waiting', 'is-ramping', 'is-entry-now', 'is-singing');
+          els.entryCueText.textContent = 'Naciśnij Odtwórz — po 2 taktach zaczynają soliści';
+          els.entryCueCountdown.textContent = '';
+          els.entryCueFill.style.width = '0%';
+          return;
+        }
+
+        if (beat < countInTotalBeats) {
+          viewEl.classList.add('is-waiting-rest');
+          viewEl.classList.remove('is-entry-ramp', 'is-entry-now');
+          viewEl.style.setProperty('--entry-ramp', '0');
+          banner.className = 'entry-cue-banner is-waiting';
+          els.entryCueText.textContent = 'Odliczanie · zaraz zaczynają soliści';
+          els.entryCueCountdown.textContent = `${Math.floor(beat) + 1} / ${countInTotalBeats}`;
+          els.entryCueFill.style.width = '0%';
+          return;
+        }
+
+        const currentMeasureNum = Math.floor((beat - countInTotalBeats) / beatsPerBar) + 1;
+        let activeCueLabel = 'Wszystkie głosy';
+        for (let i = fullSongLiveCues.length - 1; i >= 0; i--) {
+          if (currentMeasureNum >= fullSongLiveCues[i].fromMeasure) {
+            activeCueLabel = fullSongLiveCues[i].label;
+            break;
+          }
+        }
+
+        // Check if inside a long rest span or just entered
+        let activeRest = null;
+        let recentEntry = null;
+        for (let i = 0; i < fullSongRestSpans.length; i++) {
+          const sp = fullSongRestSpans[i];
+          if (beat >= sp.startBeat && beat < sp.entryBeat) {
+            activeRest = sp;
+            break;
+          }
+          if (beat >= sp.entryBeat && beat < sp.entryBeat + 3.2) {
+            recentEntry = sp;
+          }
+        }
+
+        if (activeRest) {
+          const beatsLeft = Math.max(0, activeRest.entryBeat - beat);
+          const rampWindow = 4; // Last 2 measures (4 beats) ramp up the whole background gradient!
+          if (beatsLeft <= rampWindow) {
+            const ramp = Math.min(1, Math.max(0, 1 - (beatsLeft / rampWindow)));
+            const curvedRamp = Math.pow(ramp, 1.15);
+            viewEl.classList.remove('is-waiting-rest', 'is-entry-now');
+            viewEl.classList.add('is-entry-ramp');
+            viewEl.style.setProperty('--entry-ramp', curvedRamp.toFixed(3));
+            banner.className = 'entry-cue-banner is-ramping';
+            const countNum = Math.max(1, Math.ceil(beatsLeft));
+            els.entryCueText.textContent = `Uwaga! Zaraz wchodzi ${entryVoiceName} (${activeCueLabel})`;
+            els.entryCueCountdown.textContent = `Za ${countNum}…`;
+            els.entryCueFill.style.width = `${(ramp * 100).toFixed(1)}%`;
+          } else {
+            viewEl.classList.add('is-waiting-rest');
+            viewEl.classList.remove('is-entry-ramp', 'is-entry-now');
+            viewEl.style.setProperty('--entry-ramp', '0');
+            banner.className = 'entry-cue-banner is-waiting';
+            const barsLeft = Math.ceil(beatsLeft / beatsPerBar);
+            els.entryCueText.textContent = `Pauza · ${activeCueLabel}`;
+            els.entryCueCountdown.textContent = `Wejście za ${barsLeft} t.`;
+            const spanTotal = Math.max(1, activeRest.entryBeat - activeRest.startBeat);
+            const pct = Math.min(100, Math.max(0, ((beat - activeRest.startBeat) / spanTotal) * 100));
+            els.entryCueFill.style.width = `${pct.toFixed(1)}%`;
+          }
+        } else if (recentEntry) {
+          const since = beat - recentEntry.entryBeat;
+          const fade = Math.max(0, 1 - since / 3.2);
+          viewEl.classList.remove('is-waiting-rest', 'is-entry-ramp');
+          viewEl.classList.add('is-entry-now');
+          viewEl.style.setProperty('--entry-ramp', (fade * 0.7).toFixed(3));
+          banner.className = 'entry-cue-banner is-entry-now';
+          els.entryCueText.textContent = `ŚPIEWAJ! · ${activeCueLabel}`;
+          els.entryCueCountdown.textContent = entryVoiceBadge;
+          els.entryCueFill.style.width = '100%';
+        } else {
+          viewEl.classList.remove('is-waiting-rest', 'is-entry-ramp', 'is-entry-now');
+          viewEl.style.setProperty('--entry-ramp', '0');
+          banner.className = 'entry-cue-banner is-singing';
+          els.entryCueText.textContent = `Śpiewasz · ${activeCueLabel}`;
+          els.entryCueCountdown.textContent = '';
+          els.entryCueFill.style.width = '0%';
+        }
+      }
+
+      state.updateFullSongCueUI = station.fullSongMode ? updateFullSongCueUI : null;
+      if (station.fullSongMode) {
+        updateFullSongCueUI(-1);
       }
 
       if (state.isChunkPause) {
@@ -3102,6 +3337,9 @@
         onProgress: (beat, _phase, isSeek) => {
           renderer.updateProgress(beat, true, Boolean(isSeek));
           lyricsController.updateProgress(beat);
+          if (station.fullSongMode) {
+            updateFullSongCueUI(beat);
+          }
           if (state.isFocusDrill) {
             updateFocusCountInUI(beat);
           } else if (state.isStepScore) {
@@ -3182,6 +3420,9 @@
     }
     if (state.activeLyricsController) {
       state.activeLyricsController.reset();
+    }
+    if (state.updateFullSongCueUI) {
+      state.updateFullSongCueUI(-1);
     }
     if (state.isFocusDrill || state.isStepScore) {
       if (state.isStepScore) {

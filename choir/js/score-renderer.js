@@ -184,6 +184,15 @@
     const fitWidth = Boolean(opts.fitWidth);
     const hideCountInBars = Boolean(opts.hideCountInBars);
     const pxPerBeat = opts.pxPerBeat || PX_PER_BEAT;
+    const measureCueMap = new Map();
+    if (Array.isArray(opts.measureCues)) {
+      opts.measureCues.forEach((c) => {
+        if (c && typeof c.measure === 'number') {
+          measureCueMap.set(c.measure, c);
+        }
+      });
+    }
+    const highlightEntries = Boolean(opts.highlightEntries);
     container.innerHTML = '';
 
     const HEADER_LEFT_PAD = 14;
@@ -198,9 +207,18 @@
         : line.measures;
       const headerWidth = HEADER_LEFT_PAD + CLEF_W + KEY_W + (lineIdx === 0 ? TIME_W : 6);
       let xCursor = headerWidth;
+      let runningKeyFifths = score.keyFifths;
 
       const measureLayouts = visibleMeasures.map((m) => {
-        const w = Math.round(m.beatsPerMeasure * pxPerBeat);
+        const hasKeyChange =
+          !m.isCountIn &&
+          typeof m.keyFifths === 'number' &&
+          m.keyFifths !== runningKeyFifths;
+        if (hasKeyChange) {
+          runningKeyFifths = m.keyFifths;
+        }
+        const keyChangePad = hasKeyChange ? Math.abs(m.keyFifths) * 9 + 14 : 0;
+        const w = Math.round(m.beatsPerMeasure * pxPerBeat) + keyChangePad;
         const startX = xCursor;
         const endX = xCursor + w;
         xCursor = endX;
@@ -209,7 +227,9 @@
           startX,
           endX,
           width: w,
-          innerStartX: startX + 12,
+          hasKeyChange,
+          keyChangePad,
+          innerStartX: startX + 12 + keyChangePad,
           innerEndX: endX - 6
         };
       });
@@ -295,8 +315,66 @@
 
       const beatAnchors = [];
 
+      // Rising coral gradient wash behind the staff for the 2 bars leading into each voice entrance
+      if (highlightEntries && Array.isArray(score.restSpans) && score.restSpans.length) {
+        const defs = svgEl('defs');
+        score.restSpans.forEach((sp, spIdx) => {
+          const grad = svgEl('linearGradient', {
+            id: `entry-ramp-grad-${layout.lineIdx}-${spIdx}`,
+            x1: '0%',
+            y1: '0%',
+            x2: '100%',
+            y2: '0%'
+          });
+          grad.appendChild(svgEl('stop', { offset: '0%', 'stop-color': '#F46055', 'stop-opacity': '0' }));
+          grad.appendChild(svgEl('stop', { offset: '60%', 'stop-color': '#F46055', 'stop-opacity': '0.16' }));
+          grad.appendChild(svgEl('stop', { offset: '100%', 'stop-color': '#F46055', 'stop-opacity': '0.34' }));
+          defs.appendChild(grad);
+        });
+        lineGroup.appendChild(defs);
+
+        const beatToApproxX = (targetBeat) => {
+          for (let i = 0; i < measureLayouts.length; i++) {
+            const ml = measureLayouts[i];
+            if (targetBeat >= ml.measure.startBeat - 0.001 && targetBeat <= ml.measure.endBeat + 0.001) {
+              const originX = ml.startX + 21 + (ml.keyChangePad || 0);
+              const spanPx = ml.width - 21 - (ml.keyChangePad || 0);
+              const frac = Math.min(1, Math.max(0, (targetBeat - ml.measure.startBeat) / ml.measure.beatsPerMeasure));
+              return originX + frac * spanPx;
+            }
+          }
+          return null;
+        };
+
+        score.restSpans.forEach((sp, spIdx) => {
+          const rampStart = Math.max(sp.startBeat, sp.entryBeat - 4);
+          const x1 = beatToApproxX(rampStart);
+          const x2 = beatToApproxX(sp.entryBeat);
+          if (x1 !== null && x2 !== null && x2 > x1 + 4) {
+            lineGroup.appendChild(svgEl('rect', {
+              x: x1,
+              y: topY + STAFF_TOP_IN_LINE - 8,
+              width: x2 - x1,
+              height: STAFF_BOTTOM_IN_LINE - STAFF_TOP_IN_LINE + 16,
+              rx: 6,
+              fill: `url(#entry-ramp-grad-${layout.lineIdx}-${spIdx})`
+            }));
+            lineGroup.appendChild(svgEl('line', {
+              x1: x2,
+              y1: topY + STAFF_TOP_IN_LINE - 10,
+              x2: x2,
+              y2: topY + STAFF_BOTTOM_IN_LINE + 10,
+              stroke: '#F46055',
+              'stroke-width': 3,
+              'stroke-linecap': 'round',
+              opacity: 0.9
+            }));
+          }
+        });
+      }
+
       measureLayouts.forEach((ml, mIdxInLine) => {
-        const { measure, startX, endX, width } = ml;
+        const { measure, startX, endX, width, hasKeyChange, keyChangePad } = ml;
 
         // Subtle count-in background and evenly spaced beat ticks (1, 2)
         if (measure.isCountIn) {
@@ -335,7 +413,26 @@
           }
         }
 
-        // Rehearsal mark (C, D, E)
+        // Mid-score key signature change (double barline + new flats/sharps)
+        if (hasKeyChange) {
+          lineGroup.appendChild(svgEl('line', {
+            x1: startX - 3.5,
+            y1: topY + STAFF_TOP_IN_LINE,
+            x2: startX - 3.5,
+            y2: topY + STAFF_BOTTOM_IN_LINE,
+            stroke: '#475569',
+            'stroke-width': 1.4
+          }));
+          drawKeySignature(
+            lineGroup,
+            startX + 4,
+            topY,
+            measure.keyFifths,
+            score.clefSign
+          );
+        }
+
+        // Rehearsal mark (A, B, C, ...)
         if (measure.rehearsal) {
           lineGroup.appendChild(svgEl('circle', {
             cx: startX + 6,
@@ -355,9 +452,38 @@
           }, measure.rehearsal));
         }
 
+        // Optional voice entrance cue pill right above the staff
+        const cue = !measure.isCountIn ? measureCueMap.get(measure.number) : null;
+        if (cue && cue.label) {
+          const isEntry = cue.tone === 'entry';
+          const pillX = startX + (measure.rehearsal ? 22 : 6);
+          const pillY = topY + 5;
+          const approxW = Math.max(52, cue.label.length * 6.8 + 16);
+          lineGroup.appendChild(svgEl('rect', {
+            x: pillX,
+            y: pillY,
+            width: approxW,
+            height: 18,
+            rx: 9,
+            fill: isEntry ? '#F46055' : '#EEF2FF',
+            stroke: isEntry ? '#D63E34' : '#C7D2FE',
+            'stroke-width': 1.2,
+            class: isEntry ? 'score-cue-pill score-cue-pill--entry' : 'score-cue-pill'
+          }));
+          lineGroup.appendChild(svgEl('text', {
+            x: pillX + approxW / 2,
+            y: pillY + 12.6,
+            'text-anchor': 'middle',
+            'font-size': 10.5,
+            'font-weight': '800',
+            fill: isEntry ? '#FFFFFF' : '#3730A3',
+            class: 'score-cue-pill__text'
+          }, cue.label));
+        }
+
         // Linear uniform beat-to-x mapping across the entire measure (no sudden speed-ups!)
-        const measureNoteOriginX = startX + 21;
-        const measureBeatSpanPx = width - 21;
+        const measureNoteOriginX = startX + 21 + (keyChangePad || 0);
+        const measureBeatSpanPx = width - 21 - (keyChangePad || 0);
         beatAnchors.push({ beat: measure.startBeat, x: measureNoteOriginX });
 
         const positionedNotes = measure.notes.map((n) => {
@@ -434,14 +560,27 @@
           if (note.isRest) return;
 
           if (note.pitch && note.pitch.staffStep <= -2) {
-            lineGroup.appendChild(svgEl('line', {
-              x1: x - 8,
-              y1: staffStepToY(topY, -2),
-              x2: x + 8,
-              y2: staffStepToY(topY, -2),
-              stroke: '#334155',
-              'stroke-width': 1.3
-            }));
+            for (let step = -2; step >= note.pitch.staffStep; step -= 2) {
+              lineGroup.appendChild(svgEl('line', {
+                x1: x - 8,
+                y1: staffStepToY(topY, step),
+                x2: x + 8,
+                y2: staffStepToY(topY, step),
+                stroke: '#334155',
+                'stroke-width': 1.3
+              }));
+            }
+          } else if (note.pitch && note.pitch.staffStep >= 10) {
+            for (let step = 10; step <= note.pitch.staffStep; step += 2) {
+              lineGroup.appendChild(svgEl('line', {
+                x1: x - 8,
+                y1: staffStepToY(topY, step),
+                x2: x + 8,
+                y2: staffStepToY(topY, step),
+                stroke: '#334155',
+                'stroke-width': 1.3
+              }));
+            }
           }
 
           if (note.accidental === 'natural') {

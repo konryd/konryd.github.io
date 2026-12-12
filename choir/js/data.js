@@ -89,7 +89,8 @@
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
-  const SOLO_SCORE = './musicxml/all-a-h.musicxml';
+  const SOLO_SCORE = './musicxml/all-a-k.musicxml';
+  const ALL_A_K_SCORE = SOLO_SCORE;
   const KONTRALT_SCORE = './musicxml/kontralt-b-e.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
   const SOP_AUDIO_40 = './assets/audio/sop_ex_1_2_bpm40.m4a';
@@ -100,6 +101,52 @@
   const SECTION_G_FULL_SEGMENTS = [
     { partId: 'P4', startMeasure: 49, endMeasure: 56, rehearsal: 'G' }
   ];
+  const SOP_SECTION_H_FULL_SEGMENTS = [
+    { partId: 'P3', startMeasure: 57, endMeasure: 64, rehearsal: 'H' },
+    { partId: 'P3', startMeasure: 65, endMeasure: 72, chordPick: 'bottom' }
+  ];
+  const SOP_FADE_BEFORE_H = {
+    partId: 'P4',
+    startMeasure: 55,
+    endMeasure: 56,
+    targetStartBeat: 0,
+    minGain: 0.08,
+    maxGain: 0.45
+  };
+  const SOP_SECTION_H_TOP_SEGMENTS = [
+    { partId: 'P3', startMeasure: 65, endMeasure: 72, rehearsal: 'H', chordPick: 'top' }
+  ];
+  const SOP_FADE_BEFORE_H2 = {
+    partId: 'P3',
+    startMeasure: 63,
+    endMeasure: 64,
+    targetStartBeat: 0,
+    minGain: 0.08,
+    maxGain: 0.48
+  };
+  const ALT_SECTION_IJK_SEGMENTS = [
+    { partId: 'P4', startMeasure: 73, endMeasure: 80, rehearsal: 'I' },
+    { partId: 'P4', startMeasure: 81, endMeasure: 88, rehearsal: 'J' },
+    { partId: 'P4', startMeasure: 89, endMeasure: 96, rehearsal: 'K' }
+  ];
+  const SOP_SECTION_IJK_LOW_SEGMENTS = [
+    { partId: 'P3', startMeasure: 73, endMeasure: 80, rehearsal: 'I' },
+    { partId: 'P3', startMeasure: 81, endMeasure: 88, rehearsal: 'J' },
+    { partId: 'P3', startMeasure: 89, endMeasure: 96, rehearsal: 'K', chordPick: 'bottom' }
+  ];
+  const SOP_SECTION_IJK_HIGH_SEGMENTS = [
+    { partId: 'P3', startMeasure: 73, endMeasure: 80, rehearsal: 'I' },
+    { partId: 'P3', startMeasure: 81, endMeasure: 88, rehearsal: 'J' },
+    { partId: 'P3', startMeasure: 89, endMeasure: 96, rehearsal: 'K', chordPick: 'top' }
+  ];
+  const FADE_BEFORE_I = {
+    partId: 'P4',
+    startMeasure: 71,
+    endMeasure: 72,
+    targetStartBeat: 0,
+    minGain: 0.08,
+    maxGain: 0.45
+  };
 
   function buildDrugaProbaSection(prefix, sectionNumber, hasMoreComing) {
     const sNum = sectionNumber;
@@ -652,7 +699,157 @@
           ]
         },
         buildDrugaProbaSection('alt', 3, false),
-        buildCalyPasazSection('alt', 4, true)
+        buildCalyPasazSection('alt', 4, false),
+        {
+          id: 'alt-sec-5',
+          number: 5,
+          title: 'Sekcje I, J, K',
+          subtitle: '„Flip your wings and fly up high! … You can do it if you try! … Like a bird up in the sky!”',
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'alt-s5-e1',
+              code: 'Ćwiczenie 5.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: ALT_SECTION_IJK_SEGMENTS,
+              fadeInCue: FADE_BEFORE_I,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K jako jedną sekwencję w wolnym tempie (50 BPM, regulacja 40–70 BPM). Podczas 2 taktów odliczania cicho narasta końcówka sekcji H.'
+            },
+            {
+              id: 'alt-s5-e2',
+              code: 'Ćwiczenie 5.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: ALT_SECTION_IJK_SEGMENTS,
+              fadeInCue: FADE_BEFORE_I,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K szybciej (domyślnie 70 BPM, regulacja 70–100 BPM) — zwróć uwagę na przejście w dół w sekcji K („Like a bird up in the sky!”).'
+            },
+            {
+              id: 'alt-s5-e3',
+              code: 'Ćwiczenie 5.3',
+              number: 3,
+              title: 'Szybko z cichym sopranem w tle',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Alt + cichy Sopran',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: ALT_SECTION_IJK_SEGMENTS,
+              backgroundVoices: [
+                {
+                  partId: 'P3',
+                  chordPick: 'bottom',
+                  startMeasure: 71,
+                  endMeasure: 96,
+                  targetStartBeat: 0,
+                  minGain: 0.06,
+                  maxGain: 0.34,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.24
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K szybciej (70–100 BPM) z cichym sopranem w tle — w sekcji I śpiewacie razem, a w J i K głosy rozchodzą się w harmonii.'
+            }
+          ]
+        },
+        {
+          id: 'alt-sec-full',
+          number: null,
+          unnumbered: true,
+          eyebrowLabel: 'CAŁY UTWÓR',
+          title: 'Cały utwór (A–K)',
+          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca z innymi głosami ciszej w tle',
+          hasMoreComing: true,
+          stations: [
+            {
+              id: 'alt-full-e1',
+              hashSlug: 'caly',
+              code: 'Cały utwór · A–K',
+              number: 1,
+              title: 'Całość utworu (A–K)',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              mixBadge: 'Alt + inne głosy',
+              entryVoiceLabel: 'Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partId: 'P4',
+              measureRange: { startMeasure: 1, endMeasure: 96 },
+              copyRehearsalsFromP1: true,
+              disablePassCollapse: true,
+              fullSongMode: true,
+              highlightEntries: true,
+              emphasizeSyllableWords: ['rhythm'],
+              measureCues: [
+                { measure: 1, label: 'Solo 1', tone: 'other' },
+                { measure: 8, label: '+ Solo 2', tone: 'other' },
+                { measure: 16, label: 'WCHODZI ALT!', tone: 'entry' },
+                { measure: 25, label: '+ Sopran', tone: 'other' },
+                { measure: 33, label: '+ Kontralt', tone: 'other' },
+                { measure: 41, label: 'Solo 2 (pauza)', tone: 'other' },
+                { measure: 45, label: '+ Solo 1', tone: 'other' },
+                { measure: 49, label: 'WCHODZI ALT!', tone: 'entry' },
+                { measure: 57, label: '+ Sopran', tone: 'other' },
+                { measure: 73, label: 'Alt + Sopran', tone: 'other' },
+                { measure: 81, label: '+ Harmonia', tone: 'other' }
+              ],
+              liveVoiceCues: [
+                { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
+                { fromMeasure: 8, label: 'Solo 1 i Solo 2 (Sekcja B)' },
+                { fromMeasure: 17, label: 'Sekcja C · Alt solo' },
+                { fromMeasure: 25, label: 'Sekcja D · Alt + Sopran' },
+                { fromMeasure: 33, label: 'Sekcja E · Alt + Sopran + Kontralt' },
+                { fromMeasure: 41, label: 'Solo 2 (Sekcja F)' },
+                { fromMeasure: 45, label: 'Solo 1 (Sekcja F)' },
+                { fromMeasure: 49, label: 'Sekcja G · szybki pasaż' },
+                { fromMeasure: 57, label: 'Sekcja H · pasaż pod Sopranem' },
+                { fromMeasure: 73, label: 'Sekcja I · Alt + Sopran unisono' },
+                { fromMeasure: 81, label: 'Sekcja J · Alt + Sopran' },
+                { fromMeasure: 89, label: 'Sekcja K · Alt + Sopran' }
+              ],
+              restCues: [
+                { label: 'Sekcje A–B · Grają Solo 1 i Solo 2 — zaraz wchodzi Alt', badge: 'PAUZA 16 t.' },
+                { label: 'Sekcja F · Grają Solo 2 i Solo 1 — zaraz wchodzi Alt', badge: 'PAUZA 8 t.' }
+              ],
+              backgroundVoices: [
+                { partId: 'P1', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P2', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.22 },
+                { partId: 'P5', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [50, 60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do K (domyślnie 70 BPM, regulacja 50–100 BPM). Pozostałe głosy brzmią ciszej w tle, na pięciolinii widać kiedy dołączają, a na 2 takty przed Twoim wejściem całe tło zaczyna narastać ciepłym gradientem.'
+            }
+          ]
+        }
       ]
     },
 
@@ -919,7 +1116,514 @@
           ]
         },
         buildDrugaProbaSection('sop', 3, false),
-        buildCalyPasazSection('sop', 4, true)
+        buildCalyPasazSection('sop', 4, false),
+        {
+          id: 'sop-sec-5',
+          number: 5,
+          title: 'Sekcja H',
+          subtitle: 'Cała linia główna sopranu: „You will make a new sensation… Like a Pied Piper blowing… go, go, go!”',
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s5-e1',
+              code: 'Ćwiczenie 5.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_H_FULL_SEGMENTS,
+              fadeInCue: SOP_FADE_BEFORE_H,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj całą sekcję H (obie zwrotki na głównej melodii sopranu) w wolnym tempie (50 BPM, regulacja 40–70 BPM). Podczas 2 taktów odliczania cicho narasta końcówka sekcji G w alcie („go, go, go!”).'
+            },
+            {
+              id: 'sop-s5-e2',
+              code: 'Ćwiczenie 5.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_H_FULL_SEGMENTS,
+              fadeInCue: SOP_FADE_BEFORE_H,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj całą sekcję H szybciej (domyślnie 70 BPM, regulacja 70–100 BPM) — obie części mają tę samą melodię, zmienia się tylko tekst.'
+            },
+            {
+              id: 'sop-s5-e3',
+              code: 'Ćwiczenie 5.3',
+              number: 3,
+              title: 'Szybko z cichymi altami w tle',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran + cichy Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_H_FULL_SEGMENTS,
+              backgroundVoices: [
+                {
+                  partId: 'P4',
+                  startMeasure: 55,
+                  endMeasure: 72,
+                  targetStartBeat: 0,
+                  minGain: 0.06,
+                  maxGain: 0.36,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.24
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj całą sekcję H szybciej (70–100 BPM) z cichymi altami w tle — partia altu wchodzi już na odliczaniu i towarzyszy przez cały fragment.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-6',
+          number: 6,
+          title: 'Sekcja H — wysoki sopran',
+          optional: true,
+          optionalLabel: 'Opcjonalna',
+          subtitle: 'Górny głos w drugiej części sekcji H: „Like a Pied Piper blowing… go, go, go!”',
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s6-e1',
+              code: 'Wstęp 6.1',
+              number: 1,
+              title: 'Zanim spróbujemy',
+              badge: 'sparkle',
+              badgeLabel: 'Opcjonalna',
+              type: 'slideshow',
+              slides: [
+                {
+                  mascot: 'opera',
+                  mascotAlt: 'Hantel w operowym hełmie',
+                  anim: 'drama',
+                  haloColor: 'rgba(244, 96, 85, 0.22)',
+                  text: 'Ta część dochodzi do wysokiego G, na granicy skali sopranu'
+                },
+                {
+                  mascot: 'stretch',
+                  mascotAlt: 'Hantel rozciąga się przed rozśpiewką',
+                  anim: 'bounce',
+                  haloColor: 'rgba(28, 176, 246, 0.24)',
+                  text: 'Spróbujmy czy uda się ją wyciągnąć po rozśpiewce'
+                },
+                {
+                  mascot: 'tea',
+                  mascotAlt: 'Hantel ze spokojem popija herbatę',
+                  anim: 'float',
+                  haloColor: 'rgba(20, 184, 166, 0.24)',
+                  text: 'Ta część jest opcjonalna - jeśli okaże się za wysoko, poradzimy sobie też bez niej'
+                }
+              ]
+            },
+            {
+              id: 'sop-s6-e2',
+              code: 'Ćwiczenie 6.2',
+              number: 2,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_H_TOP_SEGMENTS,
+              fadeInCue: SOP_FADE_BEFORE_H2,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Górny głos sopranu w drugiej części sekcji H („Like a Pied Piper blowing…”) w wolnym tempie (50 BPM, regulacja 40–70 BPM). Podczas odliczania cicho słychać poprzednią frazę.'
+            },
+            {
+              id: 'sop-s6-e3',
+              code: 'Ćwiczenie 6.3',
+              number: 3,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_H_TOP_SEGMENTS,
+              fadeInCue: SOP_FADE_BEFORE_H2,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Górny głos sopranu w drugiej części sekcji H w szybszym tempie (70 BPM, regulacja 70–100 BPM).'
+            },
+            {
+              id: 'sop-s6-e4',
+              code: 'Ćwiczenie 6.4',
+              number: 4,
+              title: 'Szybko z dolnym sopranem i altem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran 1 + Sopran 2 i Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_H_TOP_SEGMENTS,
+              backgroundVoices: [
+                {
+                  partId: 'P3',
+                  chordPick: 'bottom',
+                  startMeasure: 63,
+                  endMeasure: 72,
+                  targetStartBeat: 0,
+                  minGain: 0.06,
+                  maxGain: 0.36,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.28
+                },
+                {
+                  partId: 'P4',
+                  startMeasure: 63,
+                  endMeasure: 72,
+                  targetStartBeat: 0,
+                  minGain: 0.05,
+                  maxGain: 0.28,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.20
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Górny głos sopranu w drugiej części sekcji H (70–100 BPM) z cichym dolnym sopranem i altem w tle.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-7',
+          number: 7,
+          title: 'Sekcje I, J, K',
+          subtitle: 'Dolny sopran: „Flip your wings and fly up high! … You can do it if you try! … Like a bird up in the sky!”',
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s7-e1',
+              code: 'Ćwiczenie 7.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_IJK_LOW_SEGMENTS,
+              fadeInCue: FADE_BEFORE_I,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K (dolny głos w sekcji K) jako jedną sekwencję w wolnym tempie (50 BPM, regulacja 40–70 BPM). Podczas odliczania cicho narasta końcówka sekcji H.'
+            },
+            {
+              id: 'sop-s7-e2',
+              code: 'Ćwiczenie 7.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_IJK_LOW_SEGMENTS,
+              fadeInCue: FADE_BEFORE_I,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K szybciej (domyślnie 70 BPM, regulacja 70–100 BPM).'
+            },
+            {
+              id: 'sop-s7-e3',
+              code: 'Ćwiczenie 7.3',
+              number: 3,
+              title: 'Szybko z cichym altem w tle',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran + cichy Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_IJK_LOW_SEGMENTS,
+              backgroundVoices: [
+                {
+                  partId: 'P4',
+                  startMeasure: 71,
+                  endMeasure: 96,
+                  targetStartBeat: 0,
+                  minGain: 0.06,
+                  maxGain: 0.34,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.24
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K szybciej (70–100 BPM) z cichym altem w tle — w sekcji I śpiewacie razem, a w J i K sopran szybuje nad altem.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-8',
+          number: 8,
+          title: 'Sekcje I, J, K — wysoki sopran',
+          optional: true,
+          optionalLabel: 'Opcjonalna',
+          subtitle: 'Powtarza I i J ze zwykłego sopranu, a w sekcji K wchodzi na górny głos (do wysokiego A5)',
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s8-e1',
+              code: 'Ćwiczenie 8.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_IJK_HIGH_SEGMENTS,
+              fadeInCue: FADE_BEFORE_I,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Opcjonalna wersja wysokiego sopranu (50 BPM, regulacja 40–70 BPM): sekcje I i J śpiewasz tak samo jak zwykły sopran, a w sekcji K przechodzisz na górny głos aż do wysokiego A5 na „Fly”.'
+            },
+            {
+              id: 'sop-s8-e2',
+              code: 'Ćwiczenie 8.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_IJK_HIGH_SEGMENTS,
+              fadeInCue: FADE_BEFORE_I,
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K w wersji wysokiego sopranu szybciej (70–100 BPM).'
+            },
+            {
+              id: 'sop-s8-e3',
+              code: 'Ćwiczenie 8.3',
+              number: 3,
+              title: 'Szybko z dolnym sopranem i altem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran 1 + Sopran 2 i Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partSegments: SOP_SECTION_IJK_HIGH_SEGMENTS,
+              backgroundVoices: [
+                {
+                  partId: 'P4',
+                  startMeasure: 71,
+                  endMeasure: 96,
+                  targetStartBeat: 0,
+                  minGain: 0.06,
+                  maxGain: 0.30,
+                  fadeInEndBeat: 3.75,
+                  steadyGain: 0.22
+                },
+                {
+                  partId: 'P3',
+                  chordPick: 'bottom',
+                  startMeasure: 89,
+                  endMeasure: 96,
+                  targetStartBeat: 36,
+                  gain: 0.26
+                }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: UPTEMPO_OPTIONS,
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje I, J i K w wersji wysokiego sopranu (70–100 BPM) z cichym altem w tle oraz dolnym sopranem dołączającym przy rozdzieleniu głosów w sekcji K.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-full',
+          number: null,
+          unnumbered: true,
+          eyebrowLabel: 'CAŁY UTWÓR',
+          title: 'Cały utwór (A–K)',
+          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca — główna wersja sopranu oraz opcjonalny wysoki sopran',
+          hasMoreComing: true,
+          branches: [
+            { id: 'full-low', label: 'Sopran', themeClass: 'path-branch--b' },
+            { id: 'full-high', label: 'Wysoki (opcj.)', themeClass: 'path-branch--optional', optional: true }
+          ],
+          stations: [
+            {
+              id: 'sop-full-low',
+              hashSlug: 'caly',
+              code: 'Cały utwór · A–K',
+              number: 1,
+              branch: 'full-low',
+              branchNumber: 1,
+              title: 'Całość — Sopran',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              mixBadge: 'Sopran + inne głosy',
+              entryVoiceLabel: 'Sopran',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partId: 'P3',
+              chordPick: 'bottom',
+              measureRange: { startMeasure: 1, endMeasure: 96 },
+              copyRehearsalsFromP1: true,
+              disablePassCollapse: true,
+              fullSongMode: true,
+              highlightEntries: true,
+              emphasizeSyllableWords: ['rhythm'],
+              measureCues: [
+                { measure: 1, label: 'Solo 1', tone: 'other' },
+                { measure: 8, label: '+ Solo 2', tone: 'other' },
+                { measure: 17, label: 'Alt (pauza)', tone: 'other' },
+                { measure: 25, label: 'WCHODZI SOPRAN!', tone: 'entry' },
+                { measure: 33, label: '+ Kontralt', tone: 'other' },
+                { measure: 41, label: 'Solo 2 (pauza)', tone: 'other' },
+                { measure: 45, label: '+ Solo 1', tone: 'other' },
+                { measure: 49, label: 'WCHODZI SOPRAN!', tone: 'entry' },
+                { measure: 57, label: 'Melodia (H)', tone: 'other' },
+                { measure: 73, label: 'Sopran + Alt', tone: 'other' },
+                { measure: 81, label: '+ Harmonia', tone: 'other' }
+              ],
+              liveVoiceCues: [
+                { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
+                { fromMeasure: 8, label: 'Solo 1 i Solo 2 (Sekcja B)' },
+                { fromMeasure: 17, label: 'Alt solo (Sekcja C)' },
+                { fromMeasure: 25, label: 'Sekcja D · Sopran + Alt' },
+                { fromMeasure: 33, label: 'Sekcja E · Sopran + Alt + Kontralt' },
+                { fromMeasure: 41, label: 'Solo 2 (Sekcja F)' },
+                { fromMeasure: 45, label: 'Solo 1 (Sekcja F)' },
+                { fromMeasure: 49, label: 'Sekcja G · szybki pasaż' },
+                { fromMeasure: 57, label: 'Sekcja H · melodia nad Altem' },
+                { fromMeasure: 73, label: 'Sekcja I · Sopran + Alt unisono' },
+                { fromMeasure: 81, label: 'Sekcja J · Sopran nad Altem' },
+                { fromMeasure: 89, label: 'Sekcja K · dolny Sopran + Alt' }
+              ],
+              restCues: [
+                { label: 'Sekcje A–C · Grają Soliści i Alt — zaraz wchodzi Sopran', badge: 'PAUZA 24 t.' },
+                { label: 'Sekcja F · Grają Solo 2 i Solo 1 — zaraz wchodzi Sopran', badge: 'PAUZA 8 t.' }
+              ],
+              backgroundVoices: [
+                { partId: 'P1', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P2', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P4', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P5', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [50, 60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do K w głównej (dolnej) partii sopranu (70 BPM, regulacja 50–100 BPM). Pozostałe głosy brzmią ciszej w tle, a przed każdym wejściem Sopranu narasta gradient całego tła.'
+            },
+            {
+              id: 'sop-full-high',
+              hashSlug: 'caly-wysoki',
+              code: 'Opcjonalnie · A–K',
+              number: 2,
+              branch: 'full-high',
+              branchNumber: 1,
+              optionalSmall: true,
+              title: 'Wysoki sopran',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              mixBadge: 'Sopran 1 + inne głosy',
+              entryVoiceLabel: 'Sopran',
+              type: 'rhythm-score',
+              scoreUrl: ALL_A_K_SCORE,
+              partId: 'P3',
+              chordPick: 'top',
+              measureRange: { startMeasure: 1, endMeasure: 96 },
+              copyRehearsalsFromP1: true,
+              disablePassCollapse: true,
+              fullSongMode: true,
+              highlightEntries: true,
+              emphasizeSyllableWords: ['rhythm'],
+              measureCues: [
+                { measure: 1, label: 'Solo 1', tone: 'other' },
+                { measure: 8, label: '+ Solo 2', tone: 'other' },
+                { measure: 17, label: 'Alt (pauza)', tone: 'other' },
+                { measure: 25, label: 'WCHODZI SOPRAN!', tone: 'entry' },
+                { measure: 33, label: '+ Kontralt', tone: 'other' },
+                { measure: 41, label: 'Solo 2 (pauza)', tone: 'other' },
+                { measure: 45, label: '+ Solo 1', tone: 'other' },
+                { measure: 49, label: 'WCHODZI SOPRAN!', tone: 'entry' },
+                { measure: 57, label: 'Melodia (H)', tone: 'other' },
+                { measure: 65, label: 'Górny głos (G5)', tone: 'entry' },
+                { measure: 73, label: 'Sopran + Alt', tone: 'other' },
+                { measure: 89, label: 'Górny głos (A5)', tone: 'entry' }
+              ],
+              liveVoiceCues: [
+                { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
+                { fromMeasure: 8, label: 'Solo 1 i Solo 2 (Sekcja B)' },
+                { fromMeasure: 17, label: 'Alt solo (Sekcja C)' },
+                { fromMeasure: 25, label: 'Sekcja D · Sopran + Alt' },
+                { fromMeasure: 33, label: 'Sekcja E · Sopran + Alt + Kontralt' },
+                { fromMeasure: 41, label: 'Solo 2 (Sekcja F)' },
+                { fromMeasure: 45, label: 'Solo 1 (Sekcja F)' },
+                { fromMeasure: 49, label: 'Sekcja G · szybki pasaż' },
+                { fromMeasure: 57, label: 'Sekcja H · melodia nad Altem' },
+                { fromMeasure: 65, label: 'Sekcja H · wysoki sopran (do G5)' },
+                { fromMeasure: 73, label: 'Sekcja I · Sopran + Alt unisono' },
+                { fromMeasure: 81, label: 'Sekcja J · Sopran nad Altem' },
+                { fromMeasure: 89, label: 'Sekcja K · wysoki sopran (do A5)' }
+              ],
+              restCues: [
+                { label: 'Sekcje A–C · Grają Soliści i Alt — zaraz wchodzi Sopran', badge: 'PAUZA 24 t.' },
+                { label: 'Sekcja F · Grają Solo 2 i Solo 1 — zaraz wchodzi Sopran', badge: 'PAUZA 8 t.' }
+              ],
+              backgroundVoices: [
+                { partId: 'P1', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P2', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P4', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P5', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 65, endMeasure: 72, targetStartBeat: 132, gain: 0.25 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 89, endMeasure: 96, targetStartBeat: 180, gain: 0.25 }
+              ],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [50, 60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Opcjonalna wersja całego utworu (A–K) z wysokim sopranem w drugiej połowie sekcji H (do G5) i w sekcji K (do A5). Domyślne tempo 70 BPM (regulacja 50–100 BPM).'
+            }
+          ]
+        }
       ]
     },
 

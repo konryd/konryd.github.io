@@ -112,7 +112,7 @@
               <span class="voice-card__name">Alt</span>
             </span>
             <span class="voice-card__meta">
-              <span class="voice-card__progress" id="progress-badge-alt">0 / 14</span>
+              <span class="voice-card__progress" id="progress-badge-alt">0 / 18</span>
               <svg class="voice-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
@@ -131,7 +131,7 @@
               <span class="voice-card__name">Sopran</span>
             </span>
             <span class="voice-card__meta">
-              <span class="voice-card__progress" id="progress-badge-sopran">0 / 15</span>
+              <span class="voice-card__progress" id="progress-badge-sopran">0 / 30</span>
               <svg class="voice-card__chevron" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <polyline points="9 18 15 12 9 6"/>
               </svg>
@@ -280,6 +280,18 @@
 
         <!-- Focus Drill Subpart Stepper (40 / 60 / 80 BPM) -->
         <div class="focus-subparts" id="focus-subparts" role="tablist" aria-label="Etapy tempa" hidden></div>
+
+        <!-- Full-Song Live Voice & Entry Ramp Banner -->
+        <div class="entry-cue-banner" id="entry-cue-banner" hidden aria-live="polite">
+          <div class="entry-cue-banner__row">
+            <span class="entry-cue-banner__dot" aria-hidden="true"></span>
+            <span class="entry-cue-banner__text" id="entry-cue-text">Odliczanie…</span>
+            <span class="entry-cue-banner__countdown" id="entry-cue-countdown"></span>
+          </div>
+          <div class="entry-cue-banner__bar" aria-hidden="true">
+            <div class="entry-cue-banner__fill" id="entry-cue-fill"></div>
+          </div>
+        </div>
 
         <!-- Top Part: Compact Continuous Scrolling Notes Strip + Music Seeker -->
         <div class="score-panel" id="score-panel">

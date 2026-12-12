@@ -51,6 +51,20 @@
 
     const rawMeasures = [];
     const measureEls = Array.from(part.querySelectorAll(':scope > measure'));
+    const p1Rehearsals = new Map();
+    if (opts.copyRehearsalsFromP1) {
+      const p1El = doc.querySelector('part[id="P1"]');
+      if (p1El) {
+        p1El.querySelectorAll(':scope > measure').forEach((pm) => {
+          const rEl = pm.querySelector('direction rehearsal');
+          const rTxt = rEl ? (rEl.textContent || '').trim() : '';
+          if (rTxt) {
+            const mNum = parseInt(pm.getAttribute('number'), 10);
+            if (!Number.isNaN(mNum)) p1Rehearsals.set(mNum, rTxt);
+          }
+        });
+      }
+    }
 
     for (const mEl of measureEls) {
       const attrs = mEl.querySelector(':scope > attributes');
@@ -81,15 +95,48 @@
         }
       }
 
+      const mNumParsed = parseInt(mEl.getAttribute('number'), 10) || rawMeasures.length + 1;
       const rehearsalEl = mEl.querySelector('direction rehearsal');
-      const rehearsal = rehearsalEl ? (rehearsalEl.textContent || '').trim() : null;
+      const rehearsal = (rehearsalEl ? (rehearsalEl.textContent || '').trim() : null)
+        || p1Rehearsals.get(mNumParsed)
+        || null;
 
       const notes = [];
       let measureBeatCursor = 0;
       const noteEls = Array.from(mEl.querySelectorAll(':scope > note'));
+      const chordPick = opts.chordPick || 'bottom';
+      const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
       for (const nEl of noteEls) {
-        if (nEl.querySelector(':scope > chord')) continue;
+        if (nEl.querySelector(':scope > chord')) {
+          if (notes.length > 0 && !notes[notes.length - 1].isRest) {
+            const step = getText(nEl, 'pitch > step') || 'G';
+            const alterText = getText(nEl, 'pitch > alter');
+            const alter = alterText === '' ? 0 : parseInt(alterText, 10);
+            const octave = parseInt(getText(nEl, 'pitch > octave'), 10) || 4;
+            const prev = notes[notes.length - 1];
+            const prevMidi = prev.pitch
+              ? (prev.pitch.octave + 1) * 12 + (STEP_TO_SEMITONE[prev.pitch.step] || 0) + (prev.pitch.alter || 0)
+              : -1;
+            const curMidi = (octave + 1) * 12 + (STEP_TO_SEMITONE[step] || 0) + alter;
+            const shouldReplace = chordPick === 'top'
+              ? curMidi > prevMidi
+              : curMidi < prevMidi;
+            if (shouldReplace) {
+              prev.pitch = {
+                step,
+                alter,
+                octave,
+                staffStep: pitchToStaffSteps(step, octave, clefSign, clefOctaveChange)
+              };
+              prev.accidental = getText(nEl, 'accidental') || null;
+              if (chordPick === 'top') {
+                prev.stem = 'down';
+              }
+            }
+          }
+          continue;
+        }
 
         const isRest = Boolean(nEl.querySelector(':scope > rest'));
         const durRaw = parseInt(getText(nEl, 'duration'), 10);
@@ -139,6 +186,8 @@
           if (text === 'bot,') text = 'bor,';
           else if (text === 'shou') text = 'you';
           else if (text === 'goi') text = 'go';
+          else if (text === 'winds') text = 'wings';
+          else if (text === 'Lika') text = 'Like';
           const syllabic = getText(lyricEl, 'syllabic') || 'single';
           if (text) {
             lyric = { text, syllabic };
@@ -370,23 +419,35 @@
       tempo,
       trimmedLeadingMeasures: firstActiveIdx,
       suppressAutoRehearsal: Boolean(opts.measureRange || hasDocRehearsalA),
+      disablePassCollapse: Boolean(opts.disablePassCollapse),
       syllableMode: opts.syllableMode || null,
       measures
     };
   }
 
-  function buildLyricsModel(allMeasures) {
+  function buildLyricsModel(allMeasures, lyricsOpts) {
+    const disablePassCollapse = Boolean(lyricsOpts && lyricsOpts.disablePassCollapse);
     const rawTokens = [];
-    allMeasures.forEach((m) => {
+    let currentSectionReh = null;
+    allMeasures.forEach((m, mIdx) => {
       if (m.isCountIn) return;
+      if (m.rehearsal) currentSectionReh = m.rehearsal;
+      const nextM = allMeasures[mIdx + 1];
       m.notes.forEach((n) => {
         if (!n.isRest && n.lyric && n.lyric.text) {
+          // If a late pickup note (e.g. M16 beat 1.5 "And the") leads directly into a new rehearsal section (M17 [C]),
+          // attribute the pickup to that upcoming section so the lyrics header reads "Sekcja C" cleanly.
+          const isPickupIntoNextSection = Boolean(
+            nextM && !nextM.isCountIn && nextM.rehearsal && n.offsetBeats >= (m.beatsPerMeasure - 0.6)
+          );
           rawTokens.push({
             text: n.lyric.text,
             syllabic: n.lyric.syllabic,
             displayHyphen: Boolean(n.lyric.displayHyphen),
             startBeat: n.startBeat,
             endBeat: n.endBeat,
+            measureNumber: m.number,
+            sectionRehearsal: isPickupIntoNextSection ? nextM.rehearsal : currentSectionReh,
             hasScoop: n.hasScoop,
             accentText: Boolean(n.accentText),
             softText: Boolean(n.softText)
@@ -422,37 +483,76 @@
     const openingSig = mergedTokens.slice(0, sigLen).map((t) => t.text.toLowerCase());
 
     const passes = [];
-    let currentPass = [];
-    for (let i = 0; i < mergedTokens.length; i++) {
-      let isNewPass = false;
-      if (!isDaBaTokens && currentPass.length >= 16 && sigLen >= 3 && i + sigLen <= mergedTokens.length) {
-        let matches = true;
-        for (let k = 0; k < sigLen; k++) {
-          if (mergedTokens[i + k].text.toLowerCase() !== openingSig[k]) {
-            matches = false;
-            break;
+    if (disablePassCollapse) {
+      if (mergedTokens.length > 0) {
+        passes.push(mergedTokens);
+      }
+    } else {
+      let currentPass = [];
+      for (let i = 0; i < mergedTokens.length; i++) {
+        let isNewPass = false;
+        if (!isDaBaTokens && currentPass.length >= 16 && sigLen >= 3 && i + sigLen <= mergedTokens.length) {
+          let matches = true;
+          for (let k = 0; k < sigLen; k++) {
+            if (mergedTokens[i + k].text.toLowerCase() !== openingSig[k]) {
+              matches = false;
+              break;
+            }
           }
+          isNewPass = matches;
         }
-        isNewPass = matches;
-      }
 
-      if (isNewPass) {
-        passes.push(currentPass);
-        currentPass = [];
+        if (isNewPass) {
+          passes.push(currentPass);
+          currentPass = [];
+        }
+        currentPass.push(mergedTokens[i]);
       }
-      currentPass.push(mergedTokens[i]);
-    }
-    if (currentPass.length > 0) {
-      passes.push(currentPass);
+      if (currentPass.length > 0) {
+        passes.push(currentPass);
+      }
     }
 
     const templatePass = passes[0] || [];
 
     const lines = [];
+    const lineMeta = [];
     let currentLine = [];
     let currentWord = null;
+    let currentLineSection = null;
+    let seenSections = new Set();
 
     templatePass.forEach((tok, idx) => {
+      const prevTok = idx > 0 ? templatePass[idx - 1] : null;
+      const isRestJump = Boolean(
+        disablePassCollapse && prevTok && (tok.startBeat - prevTok.endBeat) >= 4
+      );
+      const isNewSectionBoundary = Boolean(
+        disablePassCollapse &&
+        tok.sectionRehearsal &&
+        prevTok &&
+        tok.sectionRehearsal !== prevTok.sectionRehearsal &&
+        tok.measureNumber !== prevTok.measureNumber &&
+        currentLine.length > 0 &&
+        tok.syllabic !== 'middle' &&
+        tok.syllabic !== 'end'
+      );
+
+      if ((isRestJump || isNewSectionBoundary) && currentLine.length > 0) {
+        lines.push(currentLine);
+        lineMeta.push({ sectionRehearsal: currentLineSection });
+        currentLine = [];
+        currentWord = null;
+        currentLineSection = null;
+      }
+
+      if (!currentLine.length && tok.sectionRehearsal && !seenSections.has(tok.sectionRehearsal)) {
+        // Assign section header tag to the first line that belongs to this rehearsal section
+        // (for pickup bars like M16 "And the" right before M17 [C], label when section C starts or on pickup)
+        currentLineSection = tok.sectionRehearsal;
+        seenSections.add(tok.sectionRehearsal);
+      }
+
       const timings = passes.map((p) => {
         const match = p[idx];
         return match
@@ -498,13 +598,16 @@
 
       if (isLineEndPunct || isDaBaLineBreak) {
         lines.push(currentLine);
+        lineMeta.push({ sectionRehearsal: currentLineSection });
         currentLine = [];
         currentWord = null;
+        currentLineSection = null;
       }
     });
 
     if (currentLine.length > 0) {
       lines.push(currentLine);
+      lineMeta.push({ sectionRehearsal: currentLineSection });
     }
 
     const passRanges = passes.map((p, idx) => ({
@@ -516,7 +619,8 @@
     return {
       passCount: passes.length,
       passRanges,
-      lines
+      lines,
+      lineMeta
     };
   }
 
@@ -591,7 +695,40 @@
       }
     ];
 
-    const lyricsModel = buildLyricsModel(allMeasures);
+    const lyricsModel = buildLyricsModel(allMeasures, {
+      disablePassCollapse: Boolean(parsed.disablePassCollapse)
+    });
+
+    // Compute contiguous long rest spans (>= 4 beats) before voice entrances
+    const restSpans = [];
+    let restStartBeat = null;
+    let restStartMeasure = null;
+    allMeasures.forEach((m) => {
+      if (m.isCountIn) return;
+      m.notes.forEach((n) => {
+        if (n.isRest) {
+          if (restStartBeat === null) {
+            restStartBeat = n.startBeat;
+            restStartMeasure = m.number;
+          }
+        } else {
+          if (restStartBeat !== null) {
+            const spanBeats = n.startBeat - restStartBeat;
+            if (spanBeats >= 4 - 0.001) {
+              restSpans.push({
+                startBeat: restStartBeat,
+                endBeat: n.startBeat,
+                entryBeat: n.startBeat,
+                startMeasure: restStartMeasure,
+                entryMeasure: m.number
+              });
+            }
+            restStartBeat = null;
+            restStartMeasure = null;
+          }
+        }
+      });
+    });
 
     return {
       divisions: parsed.divisions,
@@ -606,7 +743,8 @@
       totalBeats: globalBeat,
       measures: allMeasures,
       lines,
-      lyricsModel
+      lyricsModel,
+      restSpans
     };
   }
 
@@ -719,6 +857,7 @@
     if (!cueCfg || typeof cueCfg !== 'object') return [];
     const cueParsed = parseMusicXML(xmlText, {
       partId: cueCfg.partId || null,
+      chordPick: cueCfg.chordPick || null,
       measureRange: {
         startMeasure: cueCfg.startMeasure,
         endMeasure: cueCfg.endMeasure,
@@ -787,6 +926,9 @@
       const segmentResults = options.partSegments.map((seg) =>
         parseMusicXML(xmlText, {
           partId: seg.partId || null,
+          chordPick: seg.chordPick || options.chordPick || null,
+          copyRehearsalsFromP1: Boolean(options.copyRehearsalsFromP1),
+          disablePassCollapse: Boolean(options.disablePassCollapse),
           measureRange: {
             startMeasure: seg.startMeasure,
             endMeasure: seg.endMeasure,

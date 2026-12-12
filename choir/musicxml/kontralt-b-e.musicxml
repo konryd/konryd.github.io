@@ -770,7 +770,7 @@
         <stem>down</stem>
         <lyric number="1" default-y="-44.89" relative-y="-30">
           <syllabic>single</syllabic>
-          <text>Go</text>
+          <text>Go,</text>
         </lyric>
       </note>
       <note default-x="180.62" default-y="-25">
@@ -784,7 +784,7 @@
         <stem>up</stem>
         <lyric number="1" default-y="-44.89" relative-y="-30">
           <syllabic>single</syllabic>
-          <text>go</text>
+          <text>go,</text>
         </lyric>
       </note>
     </measure>
@@ -798,7 +798,7 @@
         <voice>1</voice>
         <type>half</type>
         <stem>up</stem>
-      </note>
+      <lyric number="1"><syllabic>single</syllabic><text>go!</text></lyric></note>
     </measure>
     <measure number="11" width="267.86">
       <note default-x="12.5" default-y="-25">
@@ -810,7 +810,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <stem>up</stem>
-      </note>
+      <lyric number="1"><syllabic>single</syllabic><text>Go,</text></lyric></note>
       <note default-x="187.29" default-y="-30">
         <pitch>
           <step>G</step>
@@ -820,7 +820,7 @@
         <voice>1</voice>
         <type>quarter</type>
         <stem>up</stem>
-      </note>
+      <lyric number="1"><syllabic>single</syllabic><text>go,</text></lyric></note>
     </measure>
     <measure number="12" width="178.1">
       <note default-x="18.76" default-y="-35">
