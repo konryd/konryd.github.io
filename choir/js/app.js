@@ -116,8 +116,10 @@
       voices: document.getElementById('view-voices'),
       path: document.getElementById('view-path'),
       exercise: document.getElementById('view-exercise'),
-      celebration: document.getElementById('view-celebration')
+      celebration: document.getElementById('view-celebration'),
+      conductor: document.getElementById('view-conductor')
     },
+    btnCloseConductor: document.getElementById('btn-close-conductor'),
     streakPillHome: document.getElementById('streak-pill-home'),
     streakCountHome: document.getElementById('streak-count-home'),
     streakPillPath: document.getElementById('streak-pill-path'),
@@ -756,6 +758,9 @@
       teardownActivePlayer();
       hideIntroModal();
     }
+    if (state.currentView === 'conductor' && viewName !== 'conductor' && global.ChoirConductor) {
+      global.ChoirConductor.close();
+    }
     state.currentView = viewName;
     Object.keys(els.views).forEach((key) => {
       els.views[key].classList.toggle('view--active', key === viewName);
@@ -834,6 +839,11 @@
       return { type: 'voices', welcomePreview: 'day2' };
     }
 
+    // 0. Conductor view (all voices tablet score): #dyrygent, #wszystkie, #all, #conductor
+    if (cleaned === 'dyrygent' || cleaned === 'wszystkie' || cleaned === 'all' || cleaned === 'conductor') {
+      return { type: 'conductor' };
+    }
+
     // 1. Direct voice link: #alt, #sop, #sopran
     if (VOICE_HASH_ALIASES[cleaned]) {
       return { type: 'voice', voiceId: VOICE_HASH_ALIASES[cleaned] };
@@ -893,8 +903,27 @@
     return { type: 'voices' };
   }
 
+  function openConductorView(opts) {
+    hideIntroModal();
+    hideRatingModal();
+    teardownActivePlayer();
+    showView('conductor');
+    if (!(opts && opts.skipHashPush)) {
+      setRouteHash('#dyrygent');
+    }
+    if (global.ChoirConductor) {
+      global.ChoirConductor.open();
+    }
+  }
+
   function applyRouteFromHash() {
     const route = parseRouteHash(global.location.hash);
+
+    if (route.type === 'conductor') {
+      if (state.currentView === 'conductor') return;
+      openConductorView({ skipHashPush: true });
+      return;
+    }
 
     if (route.type === 'exercise') {
       if (
@@ -3576,9 +3605,23 @@
     card.addEventListener('click', () => {
       global.ChoirAudio.unlock();
       global.ChoirAudio.playTap();
-      openVoicePath(card.dataset.voice);
+      if (card.dataset.voice === 'conductor') {
+        openConductorView();
+      } else {
+        openVoicePath(card.dataset.voice);
+      }
     });
   });
+
+  if (els.btnCloseConductor) {
+    els.btnCloseConductor.addEventListener('click', () => {
+      global.ChoirAudio.playTap();
+      if (global.ChoirConductor) global.ChoirConductor.close();
+      updateVoiceBadges();
+      showView('voices');
+      setRouteHash('');
+    });
+  }
 
   els.btnBackVoices.addEventListener('click', () => {
     global.ChoirAudio.playTap();

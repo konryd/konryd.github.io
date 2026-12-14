@@ -89,7 +89,8 @@
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
-  const SOLO_SCORE = './musicxml/all-a-k.musicxml';
+  const SOLO_SCORE = './musicxml/all-a-l.musicxml';
+  const ALL_A_L_SCORE = SOLO_SCORE;
   const ALL_A_K_SCORE = SOLO_SCORE;
   const KONTRALT_SCORE = './musicxml/kontralt-b-e.musicxml';
   const ALT_AUDIO_40 = './assets/audio/alt_ex_1_2_bpm40.m4a';
@@ -147,6 +148,98 @@
     minGain: 0.08,
     maxGain: 0.45
   };
+
+  function buildSectionL(prefix, sectionNumber, cfg) {
+    const sNum = sectionNumber;
+    const segments = [
+      { partId: cfg.partId, startMeasure: 97, endMeasure: 104, rehearsal: 'L' }
+    ];
+    return {
+      id: `${prefix}-sec-${sNum}`,
+      number: sNum,
+      title: 'Sekcja L',
+      subtitle: cfg.subtitle,
+      hasMoreComing: true,
+      stations: [
+        {
+          id: `${prefix}-s${sNum}-e1`,
+          code: `Ćwiczenie ${sNum}.1`,
+          number: 1,
+          title: 'Nuta po nucie',
+          badge: 'focus',
+          badgeLabel: 'Krok po kroku',
+          type: 'step-score',
+          scoreUrl: ALL_A_L_SCORE,
+          partSegments: segments,
+          disablePassCollapse: true,
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 40,
+          tempoOptions: [40],
+          countInMeasures: 0,
+          instruction: 'Przejdź przez sekcję L dźwięk po dźwięku (pierwsza wolta, bez repetycji). Użyj „Następna nuta”, „Ta nuta” (3 szybkie kliknięcia grają głośniej), „Poprz. 4” albo „Graj 40 BPM” dla bieżącej czwórki.'
+        },
+        {
+          id: `${prefix}-s${sNum}-e2`,
+          code: `Ćwiczenie ${sNum}.2`,
+          number: 2,
+          title: 'Bardzo wolno',
+          badge: 'turtle',
+          badgeLabel: 'Wolno',
+          type: 'rhythm-score',
+          scoreUrl: ALL_A_L_SCORE,
+          partSegments: segments,
+          disablePassCollapse: true,
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 30,
+          tempoOptions: [20, 30, 40, 50, 60, 70],
+          countInMeasures: 1,
+          eighthChirps: true,
+          instruction: 'Zaśpiewaj sekcję L bardzo wolno z ósemkowym tykaniem (domyślnie 30 BPM, regulacja 20–70 BPM), pilnując czystych przebiegów szesnastkowych.'
+        },
+        {
+          id: `${prefix}-s${sNum}-e3`,
+          code: `Ćwiczenie ${sNum}.3`,
+          number: 3,
+          title: 'Szybko',
+          badge: 'rabbit',
+          badgeLabel: 'Szybko',
+          type: 'rhythm-score',
+          scoreUrl: ALL_A_L_SCORE,
+          partSegments: segments,
+          disablePassCollapse: true,
+          fadeInCue: cfg.fadeInCue,
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 70,
+          tempoOptions: [60, 70, 80, 90, 100],
+          countInMeasures: 2,
+          instruction: 'Zaśpiewaj sekcję L w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM). Na odliczaniu cicho narasta końcówka sekcji K.'
+        },
+        {
+          id: `${prefix}-s${sNum}-e4`,
+          code: `Ćwiczenie ${sNum}.4`,
+          number: 4,
+          title: cfg.withBgTitle,
+          badge: 'rabbit',
+          badgeLabel: 'Szybko',
+          mixBadge: cfg.mixBadge,
+          type: 'rhythm-score',
+          scoreUrl: ALL_A_L_SCORE,
+          partSegments: segments,
+          disablePassCollapse: true,
+          backgroundVoices: cfg.backgroundVoices,
+          playRhythmHits: false,
+          playPitchedNotes: true,
+          tempo: 70,
+          tempoOptions: [60, 70, 80, 90, 100],
+          countInMeasures: 2,
+          instruction: cfg.withBgInstruction
+        }
+      ]
+    };
+  }
 
   function buildDrugaProbaSection(prefix, sectionNumber, hasMoreComing) {
     const sNum = sectionNumber;
@@ -776,29 +869,43 @@
             }
           ]
         },
+        buildSectionL('alt', 6, {
+          partId: 'P4',
+          subtitle: 'Wokaliza „Du we du du…” (pierwsza wolta, bez repetycji)',
+          fadeInCue: { partId: 'P4', startMeasure: 95, endMeasure: 96, targetStartBeat: 0, minGain: 0.08, maxGain: 0.45 },
+          withBgTitle: 'Szybko z Sopranem i Kontraltem',
+          mixBadge: 'Alt + Sopran i Kontralt',
+          backgroundVoices: [
+            { partId: 'P3', chordPick: 'bottom', startMeasure: 95, endMeasure: 104, targetStartBeat: 0, minGain: 0.06, maxGain: 0.34, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+            { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 4, gain: 0.24 }
+          ],
+          withBgInstruction: 'Zaśpiewaj sekcję L szybciej (70–100 BPM) z cichym sopranem i kontraltem w tle — trzy głosy przeplatają się w szybkiej wokalizie.'
+        }),
         {
           id: 'alt-sec-full',
           number: null,
           unnumbered: true,
           eyebrowLabel: 'CAŁY UTWÓR',
-          title: 'Cały utwór (A–K)',
-          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca z innymi głosami ciszej w tle',
-          hasMoreComing: true,
+          title: 'Cały utwór (A–L)',
+          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca z innymi głosami ciszej w tle (sekcja L z powtórzeniem na pierwszej wolcie)',
+          hasMoreComing: false,
           stations: [
             {
               id: 'alt-full-e1',
               hashSlug: 'caly',
-              code: 'Cały utwór · A–K',
+              code: 'Cały utwór · A–L',
               number: 1,
-              title: 'Całość utworu (A–K)',
+              title: 'Całość utworu (A–L)',
               badge: 'rabbit',
               badgeLabel: '70 BPM',
               mixBadge: 'Alt + inne głosy',
               entryVoiceLabel: 'Alt',
               type: 'rhythm-score',
-              scoreUrl: ALL_A_K_SCORE,
-              partId: 'P4',
-              measureRange: { startMeasure: 1, endMeasure: 96 },
+              scoreUrl: ALL_A_L_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 1, endMeasure: 104 },
+                { partId: 'P4', startMeasure: 97, endMeasure: 104, rehearsal: 'L2' }
+              ],
               copyRehearsalsFromP1: true,
               disablePassCollapse: true,
               fullSongMode: true,
@@ -815,7 +922,8 @@
                 { measure: 49, label: 'WCHODZI ALT!', tone: 'entry' },
                 { measure: 57, label: '+ Sopran', tone: 'other' },
                 { measure: 73, label: 'Alt + Sopran', tone: 'other' },
-                { measure: 81, label: '+ Harmonia', tone: 'other' }
+                { measure: 81, label: '+ Harmonia', tone: 'other' },
+                { measure: 97, label: '+ Kontralt (L)', tone: 'other' }
               ],
               liveVoiceCues: [
                 { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
@@ -829,24 +937,28 @@
                 { fromMeasure: 57, label: 'Sekcja H · pasaż pod Sopranem' },
                 { fromMeasure: 73, label: 'Sekcja I · Alt + Sopran unisono' },
                 { fromMeasure: 81, label: 'Sekcja J · Alt + Sopran' },
-                { fromMeasure: 89, label: 'Sekcja K · Alt + Sopran' }
+                { fromMeasure: 89, label: 'Sekcja K · Alt + Sopran' },
+                { fromMeasure: 97, label: 'Sekcja L · Alt + Sopran + Kontralt' },
+                { fromMeasure: 105, label: 'Sekcja L (powtórzenie) · Alt + Sopran + Kontralt' }
               ],
               restCues: [
                 { label: 'Sekcje A–B · Grają Solo 1 i Solo 2 — zaraz wchodzi Alt', badge: 'PAUZA 16 t.' },
                 { label: 'Sekcja F · Grają Solo 2 i Solo 1 — zaraz wchodzi Alt', badge: 'PAUZA 8 t.' }
               ],
               backgroundVoices: [
-                { partId: 'P1', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
-                { partId: 'P2', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
-                { partId: 'P3', chordPick: 'bottom', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.22 },
-                { partId: 'P5', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 }
+                { partId: 'P1', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P2', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.22 },
+                { partId: 'P5', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.22 },
+                { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 }
               ],
               playRhythmHits: false,
               playPitchedNotes: true,
               tempo: 70,
               tempoOptions: [50, 60, 70, 80, 90, 100],
               countInMeasures: 2,
-              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do K (domyślnie 70 BPM, regulacja 50–100 BPM). Pozostałe głosy brzmią ciszej w tle, na pięciolinii widać kiedy dołączają, a na 2 takty przed Twoim wejściem całe tło zaczyna narastać ciepłym gradientem.'
+              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do L (domyślnie 70 BPM, regulacja 50–100 BPM; sekcja L z powtórzeniem na pierwszej wolcie). Pozostałe głosy brzmią ciszej w tle, a przed Twoim wejściem narasta gradient całego tła.'
             }
           ]
         }
@@ -1472,14 +1584,26 @@
             }
           ]
         },
+        buildSectionL('sop', 9, {
+          partId: 'P3',
+          subtitle: 'Wokaliza „Du we du du…” (pierwsza wolta, bez repetycji)',
+          fadeInCue: { partId: 'P3', chordPick: 'bottom', startMeasure: 95, endMeasure: 96, targetStartBeat: 0, minGain: 0.08, maxGain: 0.45 },
+          withBgTitle: 'Szybko z Altem i Kontraltem',
+          mixBadge: 'Sopran + Alt i Kontralt',
+          backgroundVoices: [
+            { partId: 'P4', startMeasure: 95, endMeasure: 104, targetStartBeat: 0, minGain: 0.06, maxGain: 0.34, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+            { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 4, gain: 0.24 }
+          ],
+          withBgInstruction: 'Zaśpiewaj sekcję L szybciej (70–100 BPM) z cichym altem i kontraltem w tle — trzy głosy przeplatają się w szybkiej wokalizie.'
+        }),
         {
           id: 'sop-sec-full',
           number: null,
           unnumbered: true,
           eyebrowLabel: 'CAŁY UTWÓR',
-          title: 'Cały utwór (A–K)',
-          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca — główna wersja sopranu oraz opcjonalny wysoki sopran',
-          hasMoreComing: true,
+          title: 'Cały utwór (A–L)',
+          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca — główna wersja sopranu oraz opcjonalny wysoki sopran (sekcja L z powtórzeniem na pierwszej wolcie)',
+          hasMoreComing: false,
           branches: [
             { id: 'full-low', label: 'Sopran', themeClass: 'path-branch--b' },
             { id: 'full-high', label: 'Wysoki (opcj.)', themeClass: 'path-branch--optional', optional: true }
@@ -1488,7 +1612,7 @@
             {
               id: 'sop-full-low',
               hashSlug: 'caly',
-              code: 'Cały utwór · A–K',
+              code: 'Cały utwór · A–L',
               number: 1,
               branch: 'full-low',
               branchNumber: 1,
@@ -1498,10 +1622,11 @@
               mixBadge: 'Sopran + inne głosy',
               entryVoiceLabel: 'Sopran',
               type: 'rhythm-score',
-              scoreUrl: ALL_A_K_SCORE,
-              partId: 'P3',
-              chordPick: 'bottom',
-              measureRange: { startMeasure: 1, endMeasure: 96 },
+              scoreUrl: ALL_A_L_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 1, endMeasure: 104, chordPick: 'bottom' },
+                { partId: 'P3', startMeasure: 97, endMeasure: 104, rehearsal: 'L2', chordPick: 'bottom' }
+              ],
               copyRehearsalsFromP1: true,
               disablePassCollapse: true,
               fullSongMode: true,
@@ -1518,7 +1643,8 @@
                 { measure: 49, label: 'WCHODZI SOPRAN!', tone: 'entry' },
                 { measure: 57, label: 'Melodia (H)', tone: 'other' },
                 { measure: 73, label: 'Sopran + Alt', tone: 'other' },
-                { measure: 81, label: '+ Harmonia', tone: 'other' }
+                { measure: 81, label: '+ Harmonia', tone: 'other' },
+                { measure: 97, label: '+ Kontralt (L)', tone: 'other' }
               ],
               liveVoiceCues: [
                 { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
@@ -1532,29 +1658,33 @@
                 { fromMeasure: 57, label: 'Sekcja H · melodia nad Altem' },
                 { fromMeasure: 73, label: 'Sekcja I · Sopran + Alt unisono' },
                 { fromMeasure: 81, label: 'Sekcja J · Sopran nad Altem' },
-                { fromMeasure: 89, label: 'Sekcja K · dolny Sopran + Alt' }
+                { fromMeasure: 89, label: 'Sekcja K · dolny Sopran + Alt' },
+                { fromMeasure: 97, label: 'Sekcja L · Sopran + Alt + Kontralt' },
+                { fromMeasure: 105, label: 'Sekcja L (powtórzenie) · Sopran + Alt + Kontralt' }
               ],
               restCues: [
                 { label: 'Sekcje A–C · Grają Soliści i Alt — zaraz wchodzi Sopran', badge: 'PAUZA 24 t.' },
                 { label: 'Sekcja F · Grają Solo 2 i Solo 1 — zaraz wchodzi Sopran', badge: 'PAUZA 8 t.' }
               ],
               backgroundVoices: [
-                { partId: 'P1', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
-                { partId: 'P2', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
-                { partId: 'P4', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 },
-                { partId: 'P5', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 }
+                { partId: 'P1', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P2', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P4', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P5', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P4', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 }
               ],
               playRhythmHits: false,
               playPitchedNotes: true,
               tempo: 70,
               tempoOptions: [50, 60, 70, 80, 90, 100],
               countInMeasures: 2,
-              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do K w głównej (dolnej) partii sopranu (70 BPM, regulacja 50–100 BPM). Pozostałe głosy brzmią ciszej w tle, a przed każdym wejściem Sopranu narasta gradient całego tła.'
+              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do L w głównej (dolnej) partii sopranu (70 BPM, regulacja 50–100 BPM; sekcja L z powtórzeniem na pierwszej wolcie). Pozostałe głosy brzmią ciszej w tle.'
             },
             {
               id: 'sop-full-high',
               hashSlug: 'caly-wysoki',
-              code: 'Opcjonalnie · A–K',
+              code: 'Opcjonalnie · A–L',
               number: 2,
               branch: 'full-high',
               branchNumber: 1,
@@ -1565,10 +1695,11 @@
               mixBadge: 'Sopran 1 + inne głosy',
               entryVoiceLabel: 'Sopran',
               type: 'rhythm-score',
-              scoreUrl: ALL_A_K_SCORE,
-              partId: 'P3',
-              chordPick: 'top',
-              measureRange: { startMeasure: 1, endMeasure: 96 },
+              scoreUrl: ALL_A_L_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 1, endMeasure: 104, chordPick: 'top' },
+                { partId: 'P3', startMeasure: 97, endMeasure: 104, rehearsal: 'L2', chordPick: 'top' }
+              ],
               copyRehearsalsFromP1: true,
               disablePassCollapse: true,
               fullSongMode: true,
@@ -1586,7 +1717,8 @@
                 { measure: 57, label: 'Melodia (H)', tone: 'other' },
                 { measure: 65, label: 'Górny głos (G5)', tone: 'entry' },
                 { measure: 73, label: 'Sopran + Alt', tone: 'other' },
-                { measure: 89, label: 'Górny głos (A5)', tone: 'entry' }
+                { measure: 89, label: 'Górny głos (A5)', tone: 'entry' },
+                { measure: 97, label: '+ Kontralt (L)', tone: 'other' }
               ],
               liveVoiceCues: [
                 { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
@@ -1601,26 +1733,30 @@
                 { fromMeasure: 65, label: 'Sekcja H · wysoki sopran (do G5)' },
                 { fromMeasure: 73, label: 'Sekcja I · Sopran + Alt unisono' },
                 { fromMeasure: 81, label: 'Sekcja J · Sopran nad Altem' },
-                { fromMeasure: 89, label: 'Sekcja K · wysoki sopran (do A5)' }
+                { fromMeasure: 89, label: 'Sekcja K · wysoki sopran (do A5)' },
+                { fromMeasure: 97, label: 'Sekcja L · Sopran + Alt + Kontralt' },
+                { fromMeasure: 105, label: 'Sekcja L (powtórzenie) · Sopran + Alt + Kontralt' }
               ],
               restCues: [
                 { label: 'Sekcje A–C · Grają Soliści i Alt — zaraz wchodzi Sopran', badge: 'PAUZA 24 t.' },
                 { label: 'Sekcja F · Grają Solo 2 i Solo 1 — zaraz wchodzi Sopran', badge: 'PAUZA 8 t.' }
               ],
               backgroundVoices: [
-                { partId: 'P1', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
-                { partId: 'P2', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.34 },
-                { partId: 'P4', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 },
-                { partId: 'P5', startMeasure: 1, endMeasure: 96, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P1', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P2', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
+                { partId: 'P4', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
+                { partId: 'P5', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
                 { partId: 'P3', chordPick: 'bottom', startMeasure: 65, endMeasure: 72, targetStartBeat: 132, gain: 0.25 },
-                { partId: 'P3', chordPick: 'bottom', startMeasure: 89, endMeasure: 96, targetStartBeat: 180, gain: 0.25 }
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 89, endMeasure: 96, targetStartBeat: 180, gain: 0.25 },
+                { partId: 'P4', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 }
               ],
               playRhythmHits: false,
               playPitchedNotes: true,
               tempo: 70,
               tempoOptions: [50, 60, 70, 80, 90, 100],
               countInMeasures: 2,
-              instruction: 'Opcjonalna wersja całego utworu (A–K) z wysokim sopranem w drugiej połowie sekcji H (do G5) i w sekcji K (do A5). Domyślne tempo 70 BPM (regulacja 50–100 BPM).'
+              instruction: 'Opcjonalna wersja całego utworu (A–L) z wysokim sopranem w drugiej połowie sekcji H (do G5) i w sekcji K (do A5); sekcja L z powtórzeniem na pierwszej wolcie. Domyślne tempo 70 BPM (regulacja 50–100 BPM).'
             }
           ]
         }
@@ -1639,7 +1775,7 @@
           number: 1,
           title: 'Sekcja E: „Go, go, go!”',
           subtitle: 'Melodia z sekcji B przeniesiona niżej do f-moll (skala E♭3–B♭3)',
-          hasMoreComing: true,
+          hasMoreComing: false,
           stations: [
             {
               id: 'kontralt-s1-e1',
@@ -1708,7 +1844,19 @@
               instruction: 'Po 2 pustych taktach zaśpiewaj partię kontraltu w sekcji E (70 i 90 BPM) — w tle usłyszysz ciszej alt i sopran wchodzące już na odliczaniu.'
             }
           ]
-        }
+        },
+        buildSectionL('kontralt', 2, {
+          partId: 'P5',
+          subtitle: 'Rytmiczne „Tut tut tut…” i szybkie „du we” (pierwsza wolta, bez repetycji)',
+          fadeInCue: { partId: 'P4', startMeasure: 95, endMeasure: 96, targetStartBeat: 0, minGain: 0.08, maxGain: 0.45 },
+          withBgTitle: 'Szybko z Altem i Sopranem',
+          mixBadge: 'Kontralt + Alt i Sopran',
+          backgroundVoices: [
+            { partId: 'P4', startMeasure: 95, endMeasure: 104, targetStartBeat: 0, minGain: 0.06, maxGain: 0.34, fadeInEndBeat: 3.75, steadyGain: 0.22 },
+            { partId: 'P3', chordPick: 'bottom', startMeasure: 95, endMeasure: 104, targetStartBeat: 0, minGain: 0.05, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.22 }
+          ],
+          withBgInstruction: 'Zaśpiewaj sekcję L szybciej (70–100 BPM) z cichym altem i sopranem w tle — Twoje „Tut tut tut” trzyma puls pod szybką wokalizą wyższych głosów.'
+        })
       ]
     },
 

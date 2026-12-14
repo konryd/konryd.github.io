@@ -195,6 +195,21 @@
     const highlightEntries = Boolean(opts.highlightEntries);
     container.innerHTML = '';
 
+    let minStaffStep = 0;
+    score.lines.forEach((line) => {
+      line.measures.forEach((m) => {
+        if (m.isCountIn) return;
+        m.notes.forEach((n) => {
+          if (!n.isRest && n.pitch && typeof n.pitch.staffStep === 'number' && n.pitch.staffStep < minStaffStep) {
+            minStaffStep = n.pitch.staffStep;
+          }
+        });
+      });
+    });
+    const extraBottomPx = minStaffStep < -3 ? Math.round((-3 - minStaffStep) * STAFF_STEP_PX) + 4 : 0;
+    const lyricYOffset = LYRIC_Y_OFFSET + extraBottomPx;
+    const lineHeightPx = LINE_HEIGHT_PX + extraBottomPx;
+
     const HEADER_LEFT_PAD = 14;
     const CLEF_W = 36;
     const KEY_W = Math.abs(score.keyFifths) * 9 + 10;
@@ -237,7 +252,7 @@
       return {
         line,
         lineIdx,
-        topY: lineIdx * LINE_HEIGHT_PX + 4,
+        topY: lineIdx * lineHeightPx + 4,
         headerWidth,
         totalWidth: xCursor + RIGHT_PAD,
         measureLayouts
@@ -245,7 +260,7 @@
     });
 
     const svgWidth = Math.max(...lineLayouts.map((l) => l.totalWidth));
-    const svgHeight = score.lines.length * LINE_HEIGHT_PX + 10;
+    const svgHeight = score.lines.length * lineHeightPx + 10;
 
     const svgAttrs = {
       class: fitWidth ? 'score-svg score-svg--fit' : 'score-svg',
@@ -402,7 +417,7 @@
             }));
             lineGroup.appendChild(svgEl('text', {
               x: bx,
-              y: topY + LYRIC_Y_OFFSET,
+              y: topY + lyricYOffset,
               'text-anchor': 'middle',
               'font-size': 13,
               'font-weight': '800',
@@ -800,7 +815,7 @@
               : (note.softText ? baseFontSize - 1.2 : baseFontSize);
             const lyricAttrs = {
               x,
-              y: topY + LYRIC_Y_OFFSET,
+              y: topY + lyricYOffset,
               'text-anchor': 'middle',
               'font-size': lyricFontSize,
               'font-weight': note.accentText ? '900' : (note.softText ? '600' : '700'),
@@ -822,7 +837,7 @@
 
             // Place a matching scoop symbol directly underneath ONLY the "Y" of "Yes!"
             if (note.hasScoop) {
-              const lyScoopY = topY + LYRIC_Y_OFFSET + 9;
+              const lyScoopY = topY + lyricYOffset + 9;
               const lyricScoop = svgEl('path', {
                 d: `M ${(x - 13.5).toFixed(1)} ${(lyScoopY + 1).toFixed(1)} C ${(x - 10.5).toFixed(1)} ${(lyScoopY + 1).toFixed(1)}, ${(x - 7).toFixed(1)} ${(lyScoopY - 1).toFixed(1)}, ${(x - 4.5).toFixed(1)} ${(lyScoopY - 4.5).toFixed(1)}`,
                 fill: 'none',
@@ -923,7 +938,7 @@
         startBeat: line.startBeat,
         endBeat: line.endBeat,
         topY,
-        bottomY: topY + LYRIC_Y_OFFSET + 14,
+        bottomY: topY + lyricYOffset + 14,
         anchors: uniqueAnchors
       });
 

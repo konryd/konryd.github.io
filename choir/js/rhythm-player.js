@@ -228,7 +228,41 @@
     let stopTime;
     let vibOsc = null;
 
-    if (glissandoSpec && glissandoSpec.freq > 0) {
+    if (glissandoSpec && Array.isArray(glissandoSpec.chain) && glissandoSpec.chain.length >= 2) {
+      // Smooth continuous legato across 3+ slurred notes (e.g. M96 4-note "Fly" descending run)
+      const chain = glissandoSpec.chain;
+      const totalDur = chain.reduce((sum, st) => sum + Math.max(0.08, st.durationSec || 0.25), 0);
+      const endTime = time + Math.max(0.18, totalDur * 0.96);
+      const releaseStart = Math.max(time + 0.08, endTime - 0.09);
+
+      osc.frequency.setValueAtTime(chain[0].freq, time);
+      subOsc.frequency.setValueAtTime(chain[0].freq, time);
+
+      let cursor = time;
+      for (let k = 0; k < chain.length - 1; k++) {
+        const curStep = chain[k];
+        const nextStep = chain[k + 1];
+        const stepDur = Math.max(0.08, curStep.durationSec || 0.25);
+        const glideDur = Math.min(0.16, stepDur * 0.52);
+        const glideStart = Math.max(cursor + 0.02, cursor + stepDur - glideDur * 0.45);
+        const curve = buildVocalPortamentoCurve(curStep.freq, nextStep.freq, 64);
+        osc.frequency.setValueCurveAtTime(curve, glideStart, glideDur);
+        subOsc.frequency.setValueCurveAtTime(curve, glideStart, glideDur);
+        cursor += stepDur;
+      }
+
+      const tiltFreq = scale < 0.6 ? 1150 : 1900;
+      tiltFilter.frequency.setValueAtTime(tiltFreq, time);
+
+      const peak = Math.min(0.88, Math.max(0.001, 0.36 * scale));
+      const hold = Math.min(0.82, Math.max(0.001, 0.29 * scale));
+      masterGain.gain.setValueAtTime(0.0001, time);
+      masterGain.gain.linearRampToValueAtTime(peak, time + 0.022);
+      masterGain.gain.exponentialRampToValueAtTime(hold, Math.max(time + 0.04, releaseStart));
+      masterGain.gain.exponentialRampToValueAtTime(0.0001, endTime);
+
+      stopTime = endTime + 0.04;
+    } else if (glissandoSpec && glissandoSpec.freq > 0) {
       const firstDur = Math.max(0.16, durationSec);
       const secondDur = Math.max(0.18, glissandoSpec.durationSec || firstDur);
       const targetScale = typeof glissandoSpec.gainScale === 'number' ? glissandoSpec.gainScale : scale;
@@ -418,7 +452,21 @@
           durationBeats: pn.durationBeats || 0.5,
           freq: pitchToFreq(pn),
           gainScale: typeof pn.gainScale === 'number' ? pn.gainScale : 0.35,
-          isAccent: Boolean(pn.isAccent)
+          isAccent: Boolean(pn.isAccent),
+          glissandoTo: pn.glissandoTo
+            ? {
+                freq: pitchToFreq(pn.glissandoTo),
+                durationBeats: pn.glissandoTo.durationBeats || 0.5,
+                gainScale: typeof pn.glissandoTo.gainScale === 'number' ? pn.glissandoTo.gainScale : 0.35
+              }
+            : null,
+          glissandoChain: Array.isArray(pn.glissandoChain)
+            ? pn.glissandoChain.map((st) => ({
+                freq: pitchToFreq(st),
+                durationBeats: st.durationBeats || 0.5,
+                gainScale: typeof st.gainScale === 'number' ? st.gainScale : 0.35
+              }))
+            : null
         });
       });
     }
@@ -435,15 +483,6 @@
 
       for (let i = 0; i < musicNotes.length; i++) {
         const n = musicNotes[i];
-        const nextN = musicNotes[i + 1];
-        const isSlurGliss =
-          playPitchedNotes &&
-          Array.isArray(n.slurs) &&
-          n.slurs.includes('start') &&
-          nextN &&
-          Array.isArray(nextN.slurs) &&
-          nextN.slurs.includes('stop');
-
         const isOnBeat = Math.abs(n.offsetBeats - Math.round(n.offsetBeats)) < 0.001;
         const ev = {
           beat: n.startBeat,
@@ -452,16 +491,45 @@
           gainScale: typeof n.gainScale === 'number' ? n.gainScale : 1.0,
           toneStyle: n.toneStyle || null,
           isAccent: isOnBeat && n.offsetBeats === 0,
-          glissandoTo: null
+          glissandoTo: null,
+          glissandoChain: null
         };
 
-        if (isSlurGliss) {
-          ev.glissandoTo = {
-            freq: pitchToFreq(nextN.pitch),
-            durationBeats: nextN.durationBeats,
-            gainScale: typeof nextN.gainScale === 'number' ? nextN.gainScale : 1.0
-          };
-          i += 1; // Consumed by the continuous glissando voice
+        if (playPitchedNotes && Array.isArray(n.slurs) && n.slurs.includes('start')) {
+          // Find matching slur stop within a reasonable phrase window (up to 6 notes)
+          let stopIdx = -1;
+          for (let j = i + 1; j < Math.min(musicNotes.length, i + 7); j++) {
+            const cand = musicNotes[j];
+            if (Array.isArray(cand.slurs) && cand.slurs.includes('stop')) {
+              stopIdx = j;
+              break;
+            }
+            if (Array.isArray(cand.slurs) && cand.slurs.includes('start')) {
+              break;
+            }
+          }
+
+          if (stopIdx === i + 1) {
+            const nextN = musicNotes[stopIdx];
+            ev.glissandoTo = {
+              freq: pitchToFreq(nextN.pitch),
+              durationBeats: nextN.durationBeats,
+              gainScale: typeof nextN.gainScale === 'number' ? nextN.gainScale : 1.0
+            };
+            i = stopIdx;
+          } else if (stopIdx > i + 1) {
+            const chain = [];
+            for (let k = i; k <= stopIdx; k++) {
+              const kn = musicNotes[k];
+              chain.push({
+                freq: pitchToFreq(kn.pitch),
+                durationBeats: kn.durationBeats,
+                gainScale: typeof kn.gainScale === 'number' ? kn.gainScale : 1.0
+              });
+            }
+            ev.glissandoChain = chain;
+            i = stopIdx;
+          }
         }
 
         noteEvents.push(ev);
@@ -594,13 +662,22 @@
         if (evTime >= ctx.currentTime - 0.03) {
           const t = Math.max(ctx.currentTime, evTime);
           if (playPitchedNotes) {
-            const glissSpec = ev.glissandoTo
-              ? {
-                  freq: ev.glissandoTo.freq,
-                  durationSec: (ev.glissandoTo.durationBeats || 0.5) / beatsPerSec,
-                  gainScale: ev.glissandoTo.gainScale
-                }
-              : null;
+            let glissSpec = null;
+            if (Array.isArray(ev.glissandoChain) && ev.glissandoChain.length >= 2) {
+              glissSpec = {
+                chain: ev.glissandoChain.map((st) => ({
+                  freq: st.freq,
+                  durationSec: (st.durationBeats || 0.25) / beatsPerSec,
+                  gainScale: st.gainScale
+                }))
+              };
+            } else if (ev.glissandoTo) {
+              glissSpec = {
+                freq: ev.glissandoTo.freq,
+                durationSec: (ev.glissandoTo.durationBeats || 0.5) / beatsPerSec,
+                gainScale: ev.glissandoTo.gainScale
+              };
+            }
             schedulePitchedNote(
               ctx,
               t,

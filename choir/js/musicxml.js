@@ -596,7 +596,15 @@
         currentLine.length >= 4 &&
         idx < templatePass.length - 1;
 
-      if (isLineEndPunct || isDaBaLineBreak) {
+      const nextTok = idx < templatePass.length - 1 ? templatePass[idx + 1] : null;
+      const isLongUnpunctuatedBreak =
+        Boolean(nextTok) &&
+        tok.measureNumber !== nextTok.measureNumber &&
+        currentLine.length >= 9 &&
+        tok.syllabic !== 'begin' &&
+        tok.syllabic !== 'middle';
+
+      if (isLineEndPunct || isDaBaLineBreak || isLongUnpunctuatedBreak) {
         lines.push(currentLine);
         lineMeta.push({ sectionRehearsal: currentLineSection });
         currentLine = [];
@@ -881,6 +889,7 @@
           step: n.pitch.step,
           alter: n.pitch.alter || 0,
           octave: n.pitch.octave,
+          slurs: Array.isArray(n.slurs) ? n.slurs.slice() : [],
           isAccent: Math.abs(n.offsetBeats) < 0.001
         });
       });
@@ -889,30 +898,80 @@
     if (!rawNotes.length) return [];
 
     // Constant-gain background track (no fade-in ramp requested)
+    let gainedNotes;
     if (typeof cueCfg.gain === 'number' && typeof cueCfg.minGain !== 'number') {
       const fixedGain = Number(cueCfg.gain.toFixed(3));
-      return rawNotes.map((rn) => Object.assign({}, rn, { gainScale: fixedGain }));
+      gainedNotes = rawNotes.map((rn) => Object.assign({}, rn, { gainScale: fixedGain }));
+    } else {
+      const minGain = typeof cueCfg.minGain === 'number' ? cueCfg.minGain : 0.08;
+      const maxGain = typeof cueCfg.maxGain === 'number' ? cueCfg.maxGain : 0.55;
+      const steadyGain = typeof cueCfg.steadyGain === 'number' ? cueCfg.steadyGain : maxGain;
+      const firstBeat = rawNotes[0].beat;
+      const fadeEndBeat = typeof cueCfg.fadeInEndBeat === 'number'
+        ? cueCfg.fadeInEndBeat
+        : rawNotes[rawNotes.length - 1].beat;
+      const span = Math.max(0.25, fadeEndBeat - firstBeat);
+
+      gainedNotes = rawNotes.map((rn) => {
+        if (typeof cueCfg.fadeInEndBeat === 'number' && rn.beat > fadeEndBeat + 0.001) {
+          return Object.assign({}, rn, { gainScale: Number(steadyGain.toFixed(3)) });
+        }
+        const t = Math.min(1, Math.max(0, (rn.beat - firstBeat) / span));
+        const curved = Math.pow(t, 1.3);
+        return Object.assign({}, rn, {
+          gainScale: Number((minGain + (maxGain - minGain) * curved).toFixed(3))
+        });
+      });
     }
 
-    const minGain = typeof cueCfg.minGain === 'number' ? cueCfg.minGain : 0.08;
-    const maxGain = typeof cueCfg.maxGain === 'number' ? cueCfg.maxGain : 0.55;
-    const steadyGain = typeof cueCfg.steadyGain === 'number' ? cueCfg.steadyGain : maxGain;
-    const firstBeat = rawNotes[0].beat;
-    const fadeEndBeat = typeof cueCfg.fadeInEndBeat === 'number'
-      ? cueCfg.fadeInEndBeat
-      : rawNotes[rawNotes.length - 1].beat;
-    const span = Math.max(0.25, fadeEndBeat - firstBeat);
-
-    return rawNotes.map((rn) => {
-      if (typeof cueCfg.fadeInEndBeat === 'number' && rn.beat > fadeEndBeat + 0.001) {
-        return Object.assign({}, rn, { gainScale: Number(steadyGain.toFixed(3)) });
+    // Merge slurred pairs/chains in background voices for smooth legato playback
+    const merged = [];
+    for (let i = 0; i < gainedNotes.length; i++) {
+      const cur = gainedNotes[i];
+      if (Array.isArray(cur.slurs) && cur.slurs.includes('start')) {
+        let stopIdx = -1;
+        for (let j = i + 1; j < Math.min(gainedNotes.length, i + 7); j++) {
+          if (Array.isArray(gainedNotes[j].slurs) && gainedNotes[j].slurs.includes('stop')) {
+            stopIdx = j;
+            break;
+          }
+          if (Array.isArray(gainedNotes[j].slurs) && gainedNotes[j].slurs.includes('start')) {
+            break;
+          }
+        }
+        if (stopIdx === i + 1) {
+          const nxt = gainedNotes[stopIdx];
+          merged.push(Object.assign({}, cur, {
+            glissandoTo: {
+              step: nxt.step,
+              alter: nxt.alter,
+              octave: nxt.octave,
+              durationBeats: nxt.durationBeats,
+              gainScale: nxt.gainScale
+            }
+          }));
+          i = stopIdx;
+          continue;
+        } else if (stopIdx > i + 1) {
+          const chain = [];
+          for (let k = i; k <= stopIdx; k++) {
+            const kn = gainedNotes[k];
+            chain.push({
+              step: kn.step,
+              alter: kn.alter,
+              octave: kn.octave,
+              durationBeats: kn.durationBeats,
+              gainScale: kn.gainScale
+            });
+          }
+          merged.push(Object.assign({}, cur, { glissandoChain: chain }));
+          i = stopIdx;
+          continue;
+        }
       }
-      const t = Math.min(1, Math.max(0, (rn.beat - firstBeat) / span));
-      const curved = Math.pow(t, 1.3);
-      return Object.assign({}, rn, {
-        gainScale: Number((minGain + (maxGain - minGain) * curved).toFixed(3))
-      });
-    });
+      merged.push(cur);
+    }
+    return merged;
   }
 
   async function loadScore(url, countInMeasures, options) {
@@ -945,7 +1004,7 @@
         const segCfg = options.partSegments[idx];
         segRes.measures.forEach((m, mIdx) => {
           const copy = Object.assign({}, m);
-          if (mIdx === 0 && segCfg && segCfg.rehearsal && !copy.rehearsal) {
+          if (mIdx === 0 && segCfg && segCfg.rehearsal) {
             copy.rehearsal = segCfg.rehearsal;
           }
           mergedMeasures.push(copy);
