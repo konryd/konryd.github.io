@@ -120,6 +120,9 @@
       conductor: document.getElementById('view-conductor')
     },
     btnCloseConductor: document.getElementById('btn-close-conductor'),
+    rehearsalVoiceModal: document.getElementById('rehearsal-voice-modal'),
+    btnCloseRehearsalModal: document.getElementById('btn-close-rehearsal-modal'),
+    rehearsalVoiceBtns: document.querySelectorAll('.rehearsal-voice-btn'),
     streakPillHome: document.getElementById('streak-pill-home'),
     streakCountHome: document.getElementById('streak-count-home'),
     streakPillPath: document.getElementById('streak-pill-path'),
@@ -844,6 +847,11 @@
       return { type: 'conductor' };
     }
 
+    // 0b. Multi-device live rehearsal follower view: #proba, #rehearsal
+    if (cleaned === 'proba' || cleaned === 'rehearsal') {
+      return { type: 'rehearsal' };
+    }
+
     // 1. Direct voice link: #alt, #sop, #sopran
     if (VOICE_HASH_ALIASES[cleaned]) {
       return { type: 'voice', voiceId: VOICE_HASH_ALIASES[cleaned] };
@@ -903,16 +911,34 @@
     return { type: 'voices' };
   }
 
+  function showRehearsalVoiceModal() {
+    if (!els.rehearsalVoiceModal) return;
+    els.rehearsalVoiceModal.hidden = false;
+  }
+
+  function hideRehearsalVoiceModal() {
+    if (!els.rehearsalVoiceModal) return;
+    els.rehearsalVoiceModal.hidden = true;
+  }
+
   function openConductorView(opts) {
     hideIntroModal();
     hideRatingModal();
+    hideRehearsalVoiceModal();
     teardownActivePlayer();
+    const isFollower = Boolean(opts && opts.mode === 'follower');
     showView('conductor');
     if (!(opts && opts.skipHashPush)) {
-      setRouteHash('#dyrygent');
+      setRouteHash(isFollower ? '#proba' : '#dyrygent');
     }
     if (global.ChoirConductor) {
-      global.ChoirConductor.open();
+      global.ChoirConductor.open({
+        mode: isFollower ? 'follower' : 'conductor',
+        focusVoice: opts && opts.focusVoice ? opts.focusVoice : null,
+        onRequestVoiceChange: () => {
+          showRehearsalVoiceModal();
+        }
+      });
     }
   }
 
@@ -921,7 +947,13 @@
 
     if (route.type === 'conductor') {
       if (state.currentView === 'conductor') return;
-      openConductorView({ skipHashPush: true });
+      openConductorView({ skipHashPush: true, mode: 'conductor' });
+      return;
+    }
+
+    if (route.type === 'rehearsal') {
+      showView('voices');
+      showRehearsalVoiceModal();
       return;
     }
 
@@ -3606,12 +3638,45 @@
       global.ChoirAudio.unlock();
       global.ChoirAudio.playTap();
       if (card.dataset.voice === 'conductor') {
-        openConductorView();
+        openConductorView({ mode: 'conductor' });
+      } else if (card.dataset.voice === 'rehearsal') {
+        showRehearsalVoiceModal();
       } else {
         openVoicePath(card.dataset.voice);
       }
     });
   });
+
+  if (els.btnCloseRehearsalModal) {
+    els.btnCloseRehearsalModal.addEventListener('click', () => {
+      global.ChoirAudio.playTap();
+      hideRehearsalVoiceModal();
+    });
+  }
+
+  if (els.rehearsalVoiceModal) {
+    els.rehearsalVoiceModal.addEventListener('click', (e) => {
+      if (e.target === els.rehearsalVoiceModal) {
+        hideRehearsalVoiceModal();
+      }
+    });
+  }
+
+  if (els.rehearsalVoiceBtns && els.rehearsalVoiceBtns.length) {
+    els.rehearsalVoiceBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        global.ChoirAudio.unlock();
+        global.ChoirAudio.playTap();
+        const focusVoice = btn.dataset.focusVoice || 'alt';
+        if (state.currentView === 'conductor' && global.ChoirConductor && global.ChoirConductor.getState().mode === 'follower') {
+          hideRehearsalVoiceModal();
+          global.ChoirConductor.setFollowerFocusVoice(focusVoice);
+        } else {
+          openConductorView({ mode: 'follower', focusVoice });
+        }
+      });
+    });
+  }
 
   if (els.btnCloseConductor) {
     els.btnCloseConductor.addEventListener('click', () => {

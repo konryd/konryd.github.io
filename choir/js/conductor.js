@@ -6,9 +6,33 @@
   const STEP_TO_DIATONIC = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
   const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-  const MEASURES_PER_PAGE = 4;
+  const PHONE_BREAKPOINT_PX = 680;
   const COUNT_IN_MEASURES = 2; // 4 beats count-in before M1
   const TEMPO_OPTIONS = [40, 50, 60, 70, 80, 90, 100];
+
+  function isPhoneLayout() {
+    return global.innerWidth < PHONE_BREAKPOINT_PX;
+  }
+
+  function getMeasuresPerPage() {
+    return isPhoneLayout() ? 2 : 4;
+  }
+
+  function buildConductorPages(measures, perPage) {
+    const pages = [];
+    for (let i = 0; i < measures.length; i += perPage) {
+      const slice = measures.slice(i, i + perPage);
+      pages.push({
+        index: pages.length,
+        measures: slice,
+        startBeat: slice[0].startBeat,
+        endBeat: slice[slice.length - 1].endBeat,
+        firstSeq: slice[0].seqNumber,
+        lastSeq: slice[slice.length - 1].seqNumber
+      });
+    }
+    return pages;
+  }
 
   const SECTIONS_META = [
     { id: 'A', label: 'A', seqMeasure: 1, title: 'Solo 1' },
@@ -471,19 +495,8 @@
 
     audioNotes.sort((a, b) => a.startBeat - b.startBeat);
 
-    // Slice into pages of 4 measures each (28 pages)
-    const pages = [];
-    for (let i = 0; i < measures.length; i += MEASURES_PER_PAGE) {
-      const slice = measures.slice(i, i + MEASURES_PER_PAGE);
-      pages.push({
-        index: pages.length,
-        measures: slice,
-        startBeat: slice[0].startBeat,
-        endBeat: slice[slice.length - 1].endBeat,
-        firstSeq: slice[0].seqNumber,
-        lastSeq: slice[slice.length - 1].seqNumber
-      });
-    }
+    // Slice into half-pages (4 bars on tablet, 2 bars on phone)
+    const pages = buildConductorPages(measures, getMeasuresPerPage());
 
     return {
       measures,
@@ -515,6 +528,61 @@
       }, sym));
     }
     return count * 7.2;
+  }
+
+  function drawConductorTrebleClef(group, x, staffTopY, stepPx, clefOctaveChange) {
+    // Authentic calligraphic vector G-clef anchored mathematically to the 5 staff lines:
+    // Design coords (1 space = 11.5u): y=16 (F5 top), y=50.5 (G4 spiral center), y=62 (E4 bottom).
+    // Top apex at y=1.5 reaches ~1.26 spaces ABOVE the 5 lines; tail hook reaches ~1.15 spaces below.
+    const scale = (2 * stepPx) / 11.5;
+    const tx = x;
+    const ty = staffTopY - 16 * scale;
+    const g = svgEl('g', {
+      transform: `translate(${tx.toFixed(2)} ${ty.toFixed(2)}) scale(${scale.toFixed(4)})`,
+      class: 'conductor-clef'
+    });
+
+    // Main G-clef sweep + spiral + central spine + bottom tail hook
+    g.appendChild(svgEl('path', {
+      d: 'M 13.4 54.4 C 9.4 53.0 8.8 46.2 13.8 44.0 C 19.6 41.6 24.4 46.8 23.8 53.6 C 23.2 60.4 17.6 63.4 11.4 61.8 C 3.8 59.8 2.2 50.8 5.8 43.0 C 9.6 34.8 18.8 27.6 19.8 16.2 C 20.6 7.4 18.4 1.6 15.8 1.6 C 12.8 1.6 10.8 8.0 12.0 17.4 C 13.4 29.0 15.6 48.0 17.0 66.8 C 17.6 73.0 13.4 75.8 9.6 74.0 C 7.5 73.0 6.9 70.6 8.3 68.8',
+      fill: 'none',
+      stroke: '#334155',
+      'stroke-width': 2.55,
+      'stroke-linecap': 'round',
+      'stroke-linejoin': 'round'
+    }));
+
+    // Subtle calligraphic weight accent on upper-right teardrop & lower-right belly
+    g.appendChild(svgEl('path', {
+      d: 'M 16.0 1.8 C 19.2 2.2 21.2 8.2 20.1 16.8 C 19.1 24.4 14.0 30.8 10.0 36.2 C 14.8 29.4 18.4 23.2 18.9 16.2 C 19.5 8.8 17.8 3.2 15.6 2.0 Z',
+      fill: '#334155'
+    }));
+    g.appendChild(svgEl('path', {
+      d: 'M 14.2 43.2 C 20.4 41.4 25.4 46.6 24.6 54.0 C 24.0 59.4 20.0 62.6 14.8 62.6 C 19.2 61.6 22.4 58.6 22.8 53.6 C 23.4 47.6 19.4 43.4 14.2 43.2 Z',
+      fill: '#334155'
+    }));
+
+    // Crisp terminal dot inside the bottom curl
+    g.appendChild(svgEl('circle', {
+      cx: 9.5,
+      cy: 70.0,
+      r: 2.75,
+      fill: '#334155'
+    }));
+
+    group.appendChild(g);
+
+    if (clefOctaveChange === -1) {
+      group.appendChild(svgEl('text', {
+        x: x + 13 * scale,
+        y: staffTopY + 8 * stepPx + 20,
+        'font-size': 10.5,
+        'font-weight': '900',
+        'font-style': 'italic',
+        'text-anchor': 'middle',
+        fill: '#334155'
+      }, '8'));
+    }
   }
 
   function drawConductorRest(group, x, staffTopY, stepPx, ev) {
@@ -552,21 +620,22 @@
   function renderConductorPage(container, score, page, onMeasureClick) {
     container.innerHTML = '';
 
-    const SVG_W = 1096;
+    const isPhone = page.measures.length <= 2;
+    const SVG_W = isPhone ? 540 : 1096;
     const STAVE_STEP = 4.6; // Crisp compact staff height = 36.8px
     const STAVE_HEIGHT = 8 * STAVE_STEP;
     const ROW_PITCH = 90; // Generous space per stave for clef, ledger lines & lyrics
     const TOP_PAD = 24;
     const SVG_H = TOP_PAD + STAVE_DEFS.length * ROW_PITCH + 8;
 
-    const LABEL_W = 76;
-    const HEADER_X = LABEL_W + 4;
-    const CLEF_W = 28;
+    const LABEL_W = isPhone ? 46 : 76;
+    const HEADER_X = LABEL_W + (isPhone ? 2 : 4);
+    const CLEF_W = isPhone ? 29 : 34;
     const firstKey = page.measures[0].keyFifths;
-    const KEY_W = Math.abs(firstKey) * 7.2 + 8;
-    const TIME_W = page.index === 0 ? 22 : 6;
+    const KEY_W = Math.abs(firstKey) * 7.2 + (isPhone ? 6 : 8);
+    const TIME_W = page.index === 0 ? (isPhone ? 18 : 22) : (isPhone ? 4 : 6);
     const CONTENT_START_X = HEADER_X + CLEF_W + KEY_W + TIME_W;
-    const RIGHT_PAD = 18;
+    const RIGHT_PAD = isPhone ? 10 : 18;
     const CONTENT_W = SVG_W - CONTENT_START_X - RIGHT_PAD;
 
     // Measure layouts across the 4 bars
@@ -692,12 +761,14 @@
       staveGroup.appendChild(rampBgRect);
 
       // Left voice label badge + live entry status pill
+      const pillPadX = isPhone ? 4 : 6;
+      const pillW = LABEL_W - pillPadX * 2;
       const labelPill = svgEl('rect', {
-        x: 6,
+        x: pillPadX,
         y: staffTopY + 3,
-        width: LABEL_W - 12,
+        width: pillW,
         height: 28,
-        rx: 9,
+        rx: isPhone ? 8 : 9,
         fill: staveDef.bgTint,
         stroke: staveDef.color,
         'stroke-width': 1.5,
@@ -706,21 +777,21 @@
       staveGroup.appendChild(labelPill);
 
       const labelText = svgEl('text', {
-        x: 6 + (LABEL_W - 12) / 2,
+        x: pillPadX + pillW / 2,
         y: staffTopY + 21,
         'text-anchor': 'middle',
-        'font-size': 12.5,
+        'font-size': isPhone ? 11.5 : 12.5,
         'font-weight': '900',
         fill: staveDef.color,
         class: 'conductor-stave__label'
-      }, staveDef.label);
+      }, isPhone ? staveDef.shortLabel : staveDef.label);
       staveGroup.appendChild(labelText);
 
       const cueSubText = svgEl('text', {
-        x: 6 + (LABEL_W - 12) / 2,
+        x: pillPadX + pillW / 2,
         y: staffTopY + 44,
         'text-anchor': 'middle',
-        'font-size': 9.5,
+        'font-size': isPhone ? 7.8 : 9.5,
         'font-weight': '900',
         fill: staveDef.color,
         opacity: '0',
@@ -806,25 +877,8 @@
         }));
       }
 
-      // Treble clef (with 8vb for Kontralt)
-      staveGroup.appendChild(svgEl('text', {
-        x: HEADER_X + 3,
-        y: staffBotY + 3,
-        'font-size': 44,
-        'font-family': 'Georgia, "Apple Symbols", "Times New Roman", serif',
-        fill: '#334155'
-      }, '\uD834\uDD1E'));
-      if (staveDef.clefOctaveChange === -1) {
-        staveGroup.appendChild(svgEl('text', {
-          x: HEADER_X + 14,
-          y: staffBotY + 15,
-          'font-size': 10,
-          'font-weight': '900',
-          'font-style': 'italic',
-          'text-anchor': 'middle',
-          fill: '#334155'
-        }, '8'));
-      }
+      // Engraved vector treble clef (with 8vb for Kontralt), spanning cleanly above F5 & below E4
+      drawConductorTrebleClef(staveGroup, HEADER_X + 2, staffTopY, STAVE_STEP, staveDef.clefOctaveChange);
 
       drawKeySigCompact(staveGroup, HEADER_X + CLEF_W, staffTopY, STAVE_STEP, firstKey);
 
@@ -1223,6 +1277,11 @@
     score: null,
     loadingPromise: null,
     isOpen: false,
+    mode: 'conductor', // 'conductor' | 'follower'
+    leaderSessionOn: false,
+    focusVoice: null,
+    onRequestVoiceChange: null,
+    isPhoneMode: isPhoneLayout(),
     isPlaying: false,
     tempo: 70,
     currentBeat: 0,
@@ -1231,15 +1290,18 @@
     channels: {}, // { id: { vol, muted, solo, gainNode } }
     audioCtx: null,
     masterGain: null,
+    playbackGain: null,
+    activeOscs: [],
     anchorAudioTime: 0,
     anchorBeat: 0,
     nextNoteIdx: 0,
     lastClickBeat: -1,
     schedulerTimer: null,
     rafId: null,
+    syncHintTimer: null,
     slots: {
-      top: { pageIndex: -1, renderer: null, fadeTimer: null },
-      bottom: { pageIndex: -1, renderer: null, fadeTimer: null }
+      top: { pageIndex: -1, pendingPageIndex: -1, renderer: null, fadeTimer: null },
+      bottom: { pageIndex: -1, pendingPageIndex: -1, renderer: null, fadeTimer: null }
     },
     activeSlot: 'top',
     els: null
@@ -1263,9 +1325,20 @@
       btnBpmUp: document.getElementById('btn-conductor-bpm-up'),
       bpmText: document.getElementById('conductor-bpm-text'),
       btnMetronome: document.getElementById('btn-conductor-metronome'),
+      btnSession: document.getElementById('btn-conductor-session'),
+      sessionLabel: document.getElementById('conductor-session-label'),
       btnMixerToggle: document.getElementById('btn-conductor-mixer'),
       mixerPanel: document.getElementById('conductor-mixer-panel'),
       mixerSliders: document.getElementById('conductor-mixer-sliders'),
+      btLatencyRow: document.getElementById('conductor-bt-latency-row'),
+      btLatencyRange: document.getElementById('conductor-bt-latency-range'),
+      btLatencyVal: document.getElementById('conductor-bt-latency-val'),
+      syncBar: document.getElementById('conductor-sync-bar'),
+      syncDot: document.getElementById('conductor-sync-dot'),
+      syncText: document.getElementById('conductor-sync-text'),
+      syncHint: document.getElementById('conductor-sync-hint'),
+      btnFocusVoice: document.getElementById('btn-conductor-focus-voice'),
+      btnMicRetry: document.getElementById('btn-conductor-mic-retry'),
       scrubber: document.getElementById('conductor-scrubber'),
       scrubberChapters: document.getElementById('conductor-scrubber-chapters'),
       scrubberThumb: document.getElementById('conductor-scrubber-thumb'),
@@ -1296,9 +1369,14 @@
       state.masterGain.gain.value = 0.88;
       state.masterGain.connect(state.audioCtx.destination);
 
+      // Dedicated playback bus for deterministic 30 ms click-free micro-fade on STOP
+      state.playbackGain = state.audioCtx.createGain();
+      state.playbackGain.gain.value = 1.0;
+      state.playbackGain.connect(state.masterGain);
+
       MIXER_CHANNELS.forEach((ch) => {
         const g = state.audioCtx.createGain();
-        g.connect(state.masterGain);
+        g.connect(state.playbackGain);
         state.channels[ch.id].gainNode = g;
       });
       syncAllChannelGains();
@@ -1309,15 +1387,30 @@
     return state.audioCtx;
   }
 
-  function syncAllChannelGains() {
+  function getChannelEffectiveVol(chId) {
     const anySolo = MIXER_CHANNELS.some((ch) => state.channels[ch.id].solo);
+    const c = state.channels[chId];
+    if (!c) return 0;
+    return (c.muted || (anySolo && !c.solo)) ? 0 : c.vol;
+  }
+
+  function syncAllChannelGains() {
     MIXER_CHANNELS.forEach((ch) => {
       const c = state.channels[ch.id];
-      const effective = (c.muted || (anySolo && !c.solo)) ? 0 : c.vol;
+      const effective = getChannelEffectiveVol(ch.id);
       if (c.gainNode && state.audioCtx) {
         c.gainNode.gain.setTargetAtTime(effective, state.audioCtx.currentTime, 0.025);
       }
     });
+  }
+
+  function trackOscillator(osc, stopAt) {
+    const entry = { osc, stopAt };
+    state.activeOscs.push(entry);
+    osc.onended = () => {
+      const idx = state.activeOscs.indexOf(entry);
+      if (idx >= 0) state.activeOscs.splice(idx, 1);
+    };
   }
 
   function scheduleChoirNote(ctx, note, startTime, durSec, secPerBeat) {
@@ -1376,7 +1469,16 @@
     const subGain = ctx.createGain();
     subGain.gain.value = note.channel === 'kontralt' ? 0.16 : 0.12;
 
-    const peak = 0.135 * (note.gainMul || 1.0);
+    // Compensate unison Soprano gain if only one of Sopran 1 / Sopran 2 is dialed up
+    let effectiveGainMul = note.gainMul || 1.0;
+    if ((note.channel === 'sop1' || note.channel === 'sop2') && effectiveGainMul < 0.7) {
+      const otherSop = note.channel === 'sop1' ? 'sop2' : 'sop1';
+      if (getChannelEffectiveVol(otherSop) <= 0.01) {
+        effectiveGainMul = 0.94;
+      }
+    }
+
+    const peak = 0.135 * effectiveGainMul;
     const actualDur = Math.max(0.06, durSec * 0.94);
     const attack = Math.min(0.022, actualDur * 0.25);
     const release = Math.min(0.055, actualDur * 0.35);
@@ -1392,14 +1494,17 @@
     filter.connect(env);
     env.connect(ch.gainNode);
 
+    const stopAt = startTime + actualDur + 0.02;
     osc.start(startTime);
     osc2.start(startTime);
-    osc.stop(startTime + actualDur + 0.02);
-    osc2.stop(startTime + actualDur + 0.02);
+    osc.stop(stopAt);
+    osc2.stop(stopAt);
+    trackOscillator(osc, stopAt);
+    trackOscillator(osc2, stopAt);
   }
 
   function scheduleClick(ctx, time, isDownbeat) {
-    if (!state.masterGain) return;
+    if (!state.playbackGain) return;
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = 'triangle';
@@ -1408,9 +1513,11 @@
     env.gain.linearRampToValueAtTime(isDownbeat ? 0.11 : 0.065, time + 0.004);
     env.gain.exponentialRampToValueAtTime(0.0001, time + 0.045);
     osc.connect(env);
-    env.connect(state.masterGain);
+    env.connect(state.playbackGain);
+    const stopAt = time + 0.05;
     osc.start(time);
-    osc.stop(time + 0.05);
+    osc.stop(stopAt);
+    trackOscillator(osc, stopAt);
   }
 
   function getBeatNow() {
@@ -1435,7 +1542,23 @@
     }
   }
 
-  function stopPlayback(keepPosition) {
+  function executeGracefulAudioFadeOut() {
+    if (!state.audioCtx || !state.playbackGain) return;
+    const tStop = state.audioCtx.currentTime;
+    const fadeDuration = 0.030; // 30 ms click-free linear attenuation (Section 4.4)
+    state.playbackGain.gain.cancelScheduledValues(tStop);
+    state.playbackGain.gain.setValueAtTime(state.playbackGain.gain.value, tStop);
+    state.playbackGain.gain.linearRampToValueAtTime(0.0001, tStop + fadeDuration);
+
+    const stopTime = tStop + fadeDuration + 0.002;
+    const oscs = state.activeOscs.splice(0, state.activeOscs.length);
+    oscs.forEach((item) => {
+      try { item.osc.stop(stopTime); } catch (_) {}
+    });
+  }
+
+  function stopPlayback(keepPosition, opts) {
+    const wasPlaying = state.isPlaying;
     if (state.isPlaying) {
       state.currentBeat = keepPosition ? getBeatNow() : 0;
     } else if (!keepPosition) {
@@ -1450,6 +1573,28 @@
       cancelAnimationFrame(state.rafId);
       state.rafId = null;
     }
+
+    if (wasPlaying || state.activeOscs.length) {
+      executeGracefulAudioFadeOut();
+    }
+
+    // Leader broadcast: emit redundant 3-burst STOP FSK cue (18.5 + 19.5 kHz)
+    if (
+      wasPlaying &&
+      state.mode === 'conductor' &&
+      state.leaderSessionOn &&
+      !(opts && opts.skipBroadcast) &&
+      global.ChoirUltrasonicSync &&
+      state.audioCtx
+    ) {
+      global.ChoirUltrasonicSync.emitStopCue(state.audioCtx);
+      flashSyncStatus('Wysłano STOP (18.5 + 19.5 kHz)');
+    }
+
+    if (state.mode === 'follower' && global.ChoirUltrasonicSync) {
+      global.ChoirUltrasonicSync.notifyPlaybackStopped();
+    }
+
     setPlayUI(false);
     if (!keepPosition) {
       loadPageIntoSlot('top', 0, false);
@@ -1459,13 +1604,50 @@
     }
   }
 
-  function startPlaybackFromBeat(beat) {
+  function beatToMeasureIndex(beat) {
+    if (!state.score || beat < state.score.countInBeats - 0.1) return 0;
+    const seqIdx = Math.min(
+      state.score.measures.length - 1,
+      Math.max(0, Math.floor((beat - state.score.countInBeats + 0.05) / 2))
+    );
+    return state.score.measures[seqIdx].seqNumber; // 1..112
+  }
+
+  function startPlaybackFromBeat(beat, opts) {
     if (!state.score) return;
     const ctx = ensureAudioGraph();
     const secPerBeat = 60 / state.tempo;
     state.currentBeat = Math.max(0, Math.min(state.score.totalBeats, beat));
     state.anchorBeat = state.currentBeat;
-    state.anchorAudioTime = ctx.currentTime + 0.06;
+
+    let anchorTime = ctx.currentTime + 0.06;
+    if (opts && typeof opts.targetAudioTime === 'number') {
+      anchorTime = Math.max(ctx.currentTime + 0.02, opts.targetAudioTime);
+    } else if (
+      state.mode === 'conductor' &&
+      state.leaderSessionOn &&
+      !(opts && opts.skipBroadcast) &&
+      global.ChoirUltrasonicSync
+    ) {
+      // Leader broadcast: emit 80 ms 18.0->19.5 kHz chirp + FSK start measure & tempo,
+      // and anchor Leader's own playback at exact chirpEnd + DELTA_MARGIN so Leader & Followers lock!
+      const measureIdx = beatToMeasureIndex(state.currentBeat);
+      const tempoIdx = Math.max(0, TEMPO_OPTIONS.indexOf(state.tempo));
+      const tx = global.ChoirUltrasonicSync.emitPlayCue(ctx, { measureIdx, tempoIdx });
+      if (tx && typeof tx.playAtAudioTime === 'number') {
+        anchorTime = tx.playAtAudioTime;
+      }
+      flashSyncStatus(`Nadawanie START (${measureIdx === 0 ? 'odliczanie' : `t. ${measureIdx}`}, ${state.tempo} BPM)…`);
+    }
+
+    // Restore playbackGain to unity right before playback starts (clean reset after graceful stop)
+    if (state.playbackGain) {
+      const now = ctx.currentTime;
+      state.playbackGain.gain.cancelScheduledValues(now);
+      state.playbackGain.gain.setValueAtTime(1.0, Math.max(now, anchorTime - 0.015));
+    }
+
+    state.anchorAudioTime = anchorTime;
     state.isPlaying = true;
     state.lastClickBeat = Math.floor(state.currentBeat) - 1;
 
@@ -1482,8 +1664,10 @@
     const scheduleAhead = () => {
       if (!state.isPlaying || !state.score) return;
       const now = ctx.currentTime;
-      const horizonSec = 0.22;
-      const curBeat = getBeatNow();
+      const horizonSec = 0.28;
+      // Look ahead from now (or anchorTime if still armed in the near future)
+      const refTime = Math.max(now, state.anchorAudioTime - 0.12);
+      const curBeat = state.anchorBeat + Math.max(0, refTime - state.anchorAudioTime) * (state.tempo / 60);
       const horizonBeat = curBeat + horizonSec / secPerBeat;
 
       // Schedule metronome clicks
@@ -1519,7 +1703,7 @@
       if (!state.isPlaying || !state.score) return;
       const b = getBeatNow();
       if (b >= state.score.totalBeats) {
-        stopPlayback(false);
+        stopPlayback(false, { skipBroadcast: true });
         return;
       }
       state.currentBeat = b;
@@ -1541,7 +1725,8 @@
   function loadPageIntoSlot(slotName, pageIndex, withFade) {
     if (!state.score || pageIndex < 0 || pageIndex >= state.score.pages.length) return;
     const slot = state.slots[slotName];
-    if (slot.pageIndex === pageIndex && slot.renderer) return;
+    if (slot.pageIndex === pageIndex && slot.renderer && slot.pendingPageIndex === -1) return;
+    if (withFade && slot.pendingPageIndex === pageIndex) return;
 
     const els = state.els;
     const slotEl = slotName === 'top' ? els.slotTop : els.slotBottom;
@@ -1556,6 +1741,7 @@
 
     const doSwap = () => {
       slot.pageIndex = pageIndex;
+      slot.pendingPageIndex = -1;
       badgeEl.textContent = formatPageBadge(page);
       slot.renderer = renderConductorPage(hostEl, state.score, page, (measure) => {
         jumpToBeat(measure.startBeat);
@@ -1566,12 +1752,15 @@
     };
 
     if (withFade) {
+      slot.pendingPageIndex = pageIndex;
       slotEl.classList.add('is-fading');
       slot.fadeTimer = setTimeout(() => {
         slot.fadeTimer = null;
         doSwap();
       }, 110);
     } else {
+      slot.pendingPageIndex = -1;
+      slotEl.classList.remove('is-fading');
       doSwap();
     }
   }
@@ -1666,7 +1855,8 @@
     if (
       nextPageIdx < pages.length &&
       beat >= activePage.startBeat + 1.0 &&
-      state.slots[otherSlot].pageIndex !== nextPageIdx
+      state.slots[otherSlot].pageIndex !== nextPageIdx &&
+      state.slots[otherSlot].pendingPageIndex !== nextPageIdx
     ) {
       loadPageIntoSlot(otherSlot, nextPageIdx, true);
     }
@@ -1808,7 +1998,7 @@
     if (!state.score) return;
     const wasPlaying = state.isPlaying;
     if (wasPlaying) {
-      stopPlayback(true);
+      stopPlayback(true, { skipBroadcast: true });
     }
     state.currentBeat = Math.max(0, Math.min(state.score.totalBeats - 0.1, targetBeat));
     const pIdx = findPageForBeat(state.currentBeat);
@@ -2169,9 +2359,158 @@
     state.tempo = nextTempo;
     updateTempoUI();
     if (wasPlaying) {
-      stopPlayback(true);
+      stopPlayback(true, { skipBroadcast: true });
       startPlaybackFromBeat(curBeat);
     }
+  }
+
+  function getChannelLabel(chId) {
+    const found = MIXER_CHANNELS.find((c) => c.id === chId);
+    return found ? found.label : 'Alt';
+  }
+
+  function applyMixerPreset(focusVoiceId) {
+    MIXER_CHANNELS.forEach((ch) => {
+      const c = state.channels[ch.id];
+      c.muted = false;
+      c.solo = false;
+      if (focusVoiceId) {
+        c.vol = ch.id === focusVoiceId ? 1.0 : 0.0;
+      } else {
+        c.vol = ch.defaultVol;
+      }
+    });
+    if (state.els && state.els.mixerSliders) {
+      renderMixerSliders();
+      updateMixerButtonsUI();
+    }
+    syncAllChannelGains();
+  }
+
+  function flashSyncStatus(message) {
+    if (!state.els || !state.els.syncText || !state.leaderSessionOn) return;
+    if (state.syncHintTimer) clearTimeout(state.syncHintTimer);
+    state.els.syncText.textContent = message;
+    state.syncHintTimer = setTimeout(() => {
+      state.syncHintTimer = null;
+      updateSyncBarUI();
+    }, 1800);
+  }
+
+  function updateSyncBarUI(rxStateOverride, detail) {
+    const els = state.els;
+    if (!els || !els.syncBar) return;
+
+    const isFollower = state.mode === 'follower';
+    const showLeader = !isFollower && state.leaderSessionOn;
+
+    if (els.btnSession) {
+      els.btnSession.hidden = isFollower;
+      els.btnSession.classList.toggle('is-active', showLeader);
+      els.btnSession.setAttribute('aria-pressed', String(showLeader));
+      if (els.sessionLabel) {
+        els.sessionLabel.textContent = showLeader ? 'Sesja ON' : 'Sesja';
+      }
+    }
+
+    if (els.btLatencyRow) {
+      els.btLatencyRow.hidden = !isFollower;
+      if (isFollower && global.ChoirUltrasonicSync && els.btLatencyRange && els.btLatencyVal) {
+        const ms = global.ChoirUltrasonicSync.getLatencyOffsetMs();
+        els.btLatencyRange.value = String(ms);
+        els.btLatencyVal.textContent = `${ms} ms`;
+      }
+    }
+
+    if (!isFollower && !showLeader) {
+      els.syncBar.hidden = true;
+      els.syncBar.classList.remove('is-leader', 'is-armed', 'is-error');
+      return;
+    }
+
+    els.syncBar.hidden = false;
+    els.syncBar.classList.remove('is-leader', 'is-armed', 'is-error');
+
+    if (showLeader) {
+      els.syncBar.classList.add('is-leader');
+      els.syncText.textContent = 'Sesja wielourządzeniowa (Prowadzący · 18–20 kHz)';
+      els.syncHint.textContent = 'Użyj wbudowanego głośnika lub kabla — bez Bluetooth';
+      els.btnFocusVoice.hidden = true;
+      els.btnMicRetry.hidden = true;
+      return;
+    }
+
+    // Follower ("Próba") mode
+    const rxSt = rxStateOverride || (global.ChoirUltrasonicSync ? global.ChoirUltrasonicSync.getState().rxState : 'IDLE');
+    els.btnFocusVoice.hidden = false;
+    els.btnFocusVoice.textContent = `Głos: ${getChannelLabel(state.focusVoice)} · zmień`;
+    els.btnMicRetry.hidden = rxSt !== 'ERROR';
+
+    if (rxSt === 'STARTING') {
+      els.syncText.textContent = 'Uruchamianie mikrofonu (18–20 kHz)…';
+      els.syncHint.textContent = '';
+    } else if (rxSt === 'LISTENING') {
+      els.syncText.textContent = 'Nasłuchuję sygnału (18–20 kHz)…';
+      els.syncHint.textContent = 'Używaj słuchawek · mikrofon nasłuchuje pokoju';
+    } else if (rxSt === 'ARMED') {
+      els.syncBar.classList.add('is-armed');
+      els.syncText.textContent = 'Wykryto START — synchronizuję…';
+      els.syncHint.textContent = detail && detail.snrDb ? `SNR ${detail.snrDb} dB` : '';
+    } else if (rxSt === 'PLAYING') {
+      els.syncText.textContent = 'Zsynchronizowano · gra';
+      els.syncHint.textContent = 'Nasłuch STOP aktywny w tle';
+    } else if (rxSt === 'ERROR') {
+      els.syncBar.classList.add('is-error');
+      els.syncText.textContent = (detail && detail.error) || (global.ChoirUltrasonicSync && global.ChoirUltrasonicSync.getState().errorMessage) || 'Brak dostępu do mikrofonu';
+      els.syncHint.textContent = '';
+    } else {
+      els.syncText.textContent = 'Tryb próby — gotowy';
+      els.syncHint.textContent = '';
+    }
+  }
+
+  function startFollowerListening() {
+    if (!global.ChoirUltrasonicSync || !state.isOpen || state.mode !== 'follower') return;
+    const ctx = ensureAudioGraph();
+    global.ChoirUltrasonicSync.startListening(ctx, {
+      onStateChange: (rxSt, detail) => {
+        if (!state.isOpen || state.mode !== 'follower') return;
+        updateSyncBarUI(rxSt, detail);
+      },
+      onPlayCue: ({ targetPlayTime, measureIdx, tempoIdx }) => {
+        if (!state.isOpen || state.mode !== 'follower' || !state.score) return;
+        if (typeof tempoIdx === 'number' && TEMPO_OPTIONS[tempoIdx]) {
+          state.tempo = TEMPO_OPTIONS[tempoIdx];
+          updateTempoUI();
+        }
+        let targetBeat = state.currentBeat;
+        if (typeof measureIdx === 'number') {
+          if (measureIdx === 0) {
+            targetBeat = 0;
+          } else if (state.score.measures[measureIdx - 1]) {
+            targetBeat = state.score.measures[measureIdx - 1].startBeat;
+          }
+        }
+        if (state.isPlaying) {
+          stopPlayback(true, { skipBroadcast: true });
+        }
+        state.currentBeat = targetBeat;
+        const pIdx = findPageForBeat(targetBeat);
+        syncSlotsForJump(pIdx);
+        updateVisualsForBeat(targetBeat);
+        startPlaybackFromBeat(targetBeat, { targetAudioTime: targetPlayTime, skipBroadcast: true });
+      },
+      onStopCue: () => {
+        if (!state.isOpen || state.mode !== 'follower') return;
+        stopPlayback(true, { skipBroadcast: true });
+      }
+    });
+  }
+
+  function setFollowerFocusVoice(voiceId) {
+    state.focusVoice = voiceId || 'alt';
+    applyMixerPreset(state.focusVoice);
+    updateSyncBarUI();
   }
 
   function bindEvents() {
@@ -2210,6 +2549,45 @@
       els.btnMetronome.setAttribute('aria-pressed', String(state.metronomeOn));
     });
 
+    if (els.btnSession) {
+      els.btnSession.addEventListener('click', () => {
+        if (global.ChoirAudio) global.ChoirAudio.unlock();
+        if (global.ChoirAudio) global.ChoirAudio.playTap();
+        ensureAudioGraph();
+        state.leaderSessionOn = !state.leaderSessionOn;
+        updateSyncBarUI();
+      });
+    }
+
+    if (els.btnFocusVoice) {
+      els.btnFocusVoice.addEventListener('click', () => {
+        if (global.ChoirAudio) global.ChoirAudio.playTap();
+        if (typeof state.onRequestVoiceChange === 'function') {
+          state.onRequestVoiceChange();
+        }
+      });
+    }
+
+    if (els.btnMicRetry) {
+      els.btnMicRetry.addEventListener('click', () => {
+        if (global.ChoirAudio) global.ChoirAudio.unlock();
+        if (global.ChoirAudio) global.ChoirAudio.playTap();
+        startFollowerListening();
+      });
+    }
+
+    if (els.btLatencyRange) {
+      els.btLatencyRange.addEventListener('input', () => {
+        const ms = parseInt(els.btLatencyRange.value, 10) || 0;
+        if (global.ChoirUltrasonicSync) {
+          global.ChoirUltrasonicSync.setLatencyOffsetMs(ms);
+        }
+        if (els.btLatencyVal) {
+          els.btLatencyVal.textContent = `${ms} ms`;
+        }
+      });
+    }
+
     els.btnMixerToggle.addEventListener('click', () => {
       state.mixerOpen = !state.mixerOpen;
       els.mixerPanel.hidden = !state.mixerOpen;
@@ -2218,15 +2596,75 @@
     });
 
     setupScrubberInteraction();
+
+    // Automatically re-slice half-pages (2 bars <-> 4 bars) when crossing phone/tablet breakpoint
+    let resizeTimer = null;
+    global.addEventListener('resize', () => {
+      if (!state.isOpen || !state.score) return;
+      if (resizeTimer) clearTimeout(resizeTimer);
+      resizeTimer = setTimeout(() => {
+        resizeTimer = null;
+        repaginateIfNeeded(false);
+      }, 120);
+    });
   }
 
-  async function open() {
+  function repaginateIfNeeded(force) {
+    if (!state.score) return false;
+    const nowPhone = isPhoneLayout();
+    const targetPerPage = nowPhone ? 2 : 4;
+    const curPerPage = state.score.pages.length ? state.score.pages[0].measures.length : 0;
+    if (!force && state.isPhoneMode === nowPhone && curPerPage === targetPerPage) {
+      return false;
+    }
+    state.isPhoneMode = nowPhone;
+    state.score.pages = buildConductorPages(state.score.measures, targetPerPage);
+    ['top', 'bottom'].forEach((sn) => {
+      if (state.slots[sn].fadeTimer) {
+        clearTimeout(state.slots[sn].fadeTimer);
+        state.slots[sn].fadeTimer = null;
+      }
+      state.slots[sn].pageIndex = -1;
+      state.slots[sn].pendingPageIndex = -1;
+      state.slots[sn].renderer = null;
+      if (state.els) {
+        const el = sn === 'top' ? state.els.slotTop : state.els.slotBottom;
+        if (el) el.classList.remove('is-fading');
+      }
+    });
+    if (state.isOpen) {
+      const beat = state.isPlaying ? getBeatNow() : state.currentBeat;
+      const pageIdx = findPageForBeat(beat);
+      syncSlotsForJump(pageIdx);
+      updateVisualsForBeat(state.isPlaying || beat > 0 ? beat : -1);
+    }
+    return true;
+  }
+
+  async function open(opts) {
     const els = ensureElements();
     state.isOpen = true;
+    state.mode = (opts && opts.mode === 'follower') ? 'follower' : 'conductor';
+    state.focusVoice = state.mode === 'follower' ? (opts && opts.focusVoice ? opts.focusVoice : 'alt') : null;
+    state.onRequestVoiceChange = opts && typeof opts.onRequestVoiceChange === 'function' ? opts.onRequestVoiceChange : null;
+    if (state.mode === 'follower') {
+      state.leaderSessionOn = false;
+    }
+    state.isPhoneMode = isPhoneLayout();
+
+    // Apply default mixer preset: all voices 85% for Conductor; chosen voice 100% & others 0% for Follower
+    applyMixerPreset(state.mode === 'follower' ? state.focusVoice : null);
     updateTempoUI();
+    updateSyncBarUI();
     els.btnMetronome.classList.toggle('is-active', state.metronomeOn);
     els.mixerPanel.hidden = !state.mixerOpen;
     els.btnMixerToggle.classList.toggle('is-active', state.mixerOpen);
+
+    if (state.mode === 'follower') {
+      startFollowerListening();
+    } else if (global.ChoirUltrasonicSync) {
+      global.ChoirUltrasonicSync.stopListening();
+    }
 
     if (!state.score) {
       els.slotTopHost.innerHTML = '<div class="score-loading">Ładowanie pełnej partytury…</div>';
@@ -2243,6 +2681,13 @@
       }
     }
 
+    const wantPerPage = getMeasuresPerPage();
+    if (state.score.pages.length && state.score.pages[0].measures.length !== wantPerPage) {
+      state.score.pages = buildConductorPages(state.score.measures, wantPerPage);
+      state.slots.top.pageIndex = -1;
+      state.slots.bottom.pageIndex = -1;
+    }
+
     state.currentBeat = 0;
     renderScrubberChapters();
     loadPageIntoSlot('top', 0, false);
@@ -2253,7 +2698,16 @@
 
   function close() {
     state.isOpen = false;
-    stopPlayback(false);
+    state.leaderSessionOn = false;
+    if (state.syncHintTimer) {
+      clearTimeout(state.syncHintTimer);
+      state.syncHintTimer = null;
+    }
+    stopPlayback(false, { skipBroadcast: true });
+    if (global.ChoirUltrasonicSync) {
+      global.ChoirUltrasonicSync.stopListening();
+    }
+    updateSyncBarUI();
   }
 
   global.ChoirConductor = {
@@ -2261,8 +2715,14 @@
     close,
     jumpToSection,
     jumpToBeat,
+    setFollowerFocusVoice,
     getState: () => ({
       isOpen: state.isOpen,
+      mode: state.mode,
+      leaderSessionOn: state.leaderSessionOn,
+      focusVoice: state.focusVoice,
+      isPhoneMode: state.isPhoneMode,
+      measuresPerPage: state.score && state.score.pages.length ? state.score.pages[0].measures.length : 0,
       isPlaying: state.isPlaying,
       tempo: state.tempo,
       currentBeat: state.currentBeat,
