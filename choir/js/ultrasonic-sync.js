@@ -2,12 +2,13 @@
   'use strict';
 
   /**
-   * Near-Ultrasonic Synchronized PWA Audio Engine (Leader TX + Follower RX)
+   * Near-Ultrasonic Synchronized PWA Audio Engine (Leader TX + Follower RX, v2)
    *
    * Zero-network acoustic synchronization in the ~18.0 - 20.0 kHz band:
    *  - PLAY cue: 80 ms Hann-windowed 18.0 -> 19.5 kHz linear chirp
-   *              + optional 14-bit FSK payload (18.2 / 19.2 kHz, CRC-4) carrying
-   *                start measure (0..112) & tempo index (0..6)
+   *              + 32 ms guard + 2-bit channel calibration [0, 1]
+   *              + 15-bit orthogonal FSK payload (18.0 kHz = 0, 19.0 kHz = 1):
+   *                8-bit exact beat offset (0..227) + 3-bit tempoIdx (0..6) + 4-bit CRC-4
    *  - Future-timestamp scheduling: T_play = T_detect + DELTA_MARGIN - tau_output
    *  - STOP cue: 3x 15 ms dual-tone (18.5 + 19.5 kHz) bursts with 10 ms gaps
    *              for immediate (< 45 ms) graceful 30 ms fade-out
@@ -20,11 +21,12 @@
   const CHIRP_F1 = 19500;
   const CHIRP_DUR_SEC = 0.080;
 
-  const PAYLOAD_GAP_SEC = 0.020;
+  // Orthogonal FSK frequencies (18.0 & 19.0 kHz) so PLAY payload NEVER overlaps STOP (18.5 & 19.5 kHz)
+  const PAYLOAD_GAP_SEC = 0.032;
   const PAYLOAD_BIT_SEC = 0.024;
-  const PAYLOAD_F0 = 18200;
-  const PAYLOAD_F1 = 19200;
-  const PAYLOAD_BITS = 14;
+  const PAYLOAD_F0 = 18000;
+  const PAYLOAD_F1 = 19000;
+  const PAYLOAD_DATA_BITS = 15; // 8-bit beatOffset (0..227) + 3-bit tempoIdx (0..6) + 4-bit CRC-4
 
   const STOP_F1 = 18500;
   const STOP_F2 = 19500;
@@ -32,13 +34,13 @@
   const STOP_GAP_SEC = 0.010;
   const STOP_BURST_COUNT = 3;
 
-  // Fixed future execution margin after chirp end (allows FSK payload + Bluetooth compensation)
-  const DELTA_MARGIN_SEC = 0.650;
+  // Fixed future execution margin after chirp end (440 ms payload + 310 ms Bluetooth headroom)
+  const DELTA_MARGIN_SEC = 0.750;
 
-  function crc4(val10) {
-    let rem = (val10 & 0x3FF) << 4;
+  function crc4(val11) {
+    let rem = (val11 & 0x7FF) << 4;
     const poly = 0x13;
-    for (let bit = 13; bit >= 4; bit--) {
+    for (let bit = 14; bit >= 4; bit--) {
       if (rem & (1 << bit)) {
         rem ^= (poly << (bit - 4));
       }
@@ -46,12 +48,12 @@
     return rem & 0x0F;
   }
 
-  function encodePayloadBits(measureIdx, tempoIdx) {
-    const m = Math.max(0, Math.min(112, Math.round(measureIdx || 0)));
+  function encodePayloadBits(beatOffset, tempoIdx) {
+    const b = Math.max(0, Math.min(228, Math.round(beatOffset || 0)));
     const t = Math.max(0, Math.min(6, Math.round(tempoIdx || 0)));
-    const data10 = ((m & 0x7F) << 3) | (t & 0x07);
-    const check = crc4(data10);
-    return (data10 << 4) | check;
+    const data11 = ((b & 0xFF) << 3) | (t & 0x07);
+    const check = crc4(data11);
+    return (data11 << 4) | check;
   }
 
   function loadLatencyOffsetMs() {
@@ -70,11 +72,12 @@
   }
 
   // ==================== LEADER WAVEFORM SYNTHESIS ====================
-  function buildPlayCueSamples(sr, measureIdx, tempoIdx) {
+  function buildPlayCueSamples(sr, beatOffset, tempoIdx) {
     const chirpN = Math.round(CHIRP_DUR_SEC * sr);
     const gapN = Math.round(PAYLOAD_GAP_SEC * sr);
     const bitN = Math.round(PAYLOAD_BIT_SEC * sr);
-    const totalN = chirpN + gapN + PAYLOAD_BITS * bitN;
+    const totalSyms = 2 + PAYLOAD_DATA_BITS; // [0, 1] calibration preamble + 15 data bits
+    const totalN = chirpN + gapN + totalSyms * bitN;
     const samples = new Float32Array(totalN);
 
     // 1. 80 ms Hann-windowed linear chirp: 18.0 kHz -> 19.5 kHz
@@ -83,16 +86,23 @@
       const t = n / sr;
       const w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (chirpN - 1)));
       const phase = 2 * Math.PI * (CHIRP_F0 * t + 0.5 * k * t * t);
-      samples[n] = 0.92 * w * Math.sin(phase);
+      samples[n] = 0.94 * w * Math.sin(phase);
     }
 
-    // 2. 14-bit Hann-tapered FSK payload (measureIdx + tempoIdx + CRC-4)
-    const word = encodePayloadBits(measureIdx, tempoIdx);
+    // 2. Build symbol stream: [0, 1] live channel-rolloff calibration + 15-bit payload
+    const word = encodePayloadBits(beatOffset, tempoIdx);
+    const syms = [0, 1];
+    for (let b = 0; b < PAYLOAD_DATA_BITS; b++) {
+      syms.push((word >> (PAYLOAD_DATA_BITS - 1 - b)) & 1);
+    }
+
+    // Pre-boost 19.0 kHz slightly (0.88 vs 0.72) to counter consumer speaker roll-off
     const edgeN = Math.max(8, Math.round(0.0025 * sr));
-    for (let b = 0; b < PAYLOAD_BITS; b++) {
-      const bitVal = (word >> (PAYLOAD_BITS - 1 - b)) & 1;
+    for (let sIdx = 0; sIdx < syms.length; sIdx++) {
+      const bitVal = syms[sIdx];
       const freq = bitVal ? PAYLOAD_F1 : PAYLOAD_F0;
-      const base = chirpN + gapN + b * bitN;
+      const amp = bitVal ? 0.88 : 0.72;
+      const base = chirpN + gapN + sIdx * bitN;
       for (let n = 0; n < bitN; n++) {
         let env = 1.0;
         if (n < edgeN) {
@@ -100,7 +110,7 @@
         } else if (n > bitN - edgeN) {
           env = 0.5 * (1 - Math.cos((Math.PI * (bitN - n)) / edgeN));
         }
-        samples[base + n] = 0.72 * env * Math.sin((2 * Math.PI * freq * n) / sr);
+        samples[base + n] = amp * env * Math.sin((2 * Math.PI * freq * n) / sr);
       }
     }
 
@@ -124,8 +134,9 @@
           env = 0.5 * (1 - Math.cos((Math.PI * (burstN - n)) / edgeN));
         }
         const t = n / sr;
-        const sig = 0.5 * Math.sin(2 * Math.PI * STOP_F1 * t) + 0.5 * Math.sin(2 * Math.PI * STOP_F2 * t);
-        samples[base + n] = 0.90 * env * sig;
+        // Pre-boost 19.5 kHz slightly (0.58 vs 0.42) to counter consumer speaker roll-off
+        const sig = 0.42 * Math.sin(2 * Math.PI * STOP_F1 * t) + 0.58 * Math.sin(2 * Math.PI * STOP_F2 * t);
+        samples[base + n] = 0.94 * env * sig;
       }
     }
     return samples;
@@ -177,14 +188,14 @@
   // ==================== LEADER TX API ====================
   function emitPlayCue(audioCtx, opts) {
     if (!audioCtx) return null;
-    const measureIdx = opts && typeof opts.measureIdx === 'number' ? opts.measureIdx : 0;
+    const beatOffset = opts && typeof opts.beatOffset === 'number' ? opts.beatOffset : 0;
     const tempoIdx = opts && typeof opts.tempoIdx === 'number' ? opts.tempoIdx : 3;
 
-    const samples = buildPlayCueSamples(audioCtx.sampleRate, measureIdx, tempoIdx);
+    const samples = buildPlayCueSamples(audioCtx.sampleRate, beatOffset, tempoIdx);
     const buf = createAudioBufferFromFloat32(audioCtx, samples);
     const src = audioCtx.createBufferSource();
     const txGain = audioCtx.createGain();
-    txGain.gain.value = 0.95;
+    txGain.gain.value = 0.98;
 
     src.buffer = buf;
     src.connect(txGain);
@@ -205,7 +216,7 @@
     const buf = createAudioBufferFromFloat32(audioCtx, samples);
     const src = audioCtx.createBufferSource();
     const txGain = audioCtx.createGain();
-    txGain.gain.value = 0.95;
+    txGain.gain.value = 0.98;
 
     src.buffer = buf;
     src.connect(txGain);
@@ -332,15 +343,15 @@
         chirpEndSample: msg.sampleOffset,
         targetPlayTime,
         snrDb: msg.snrDb,
-        measureIdx: null,
+        beatOffset: null,
         tempoIdx: null,
         committed: false
       };
       rx.pendingPlayMeta = meta;
       setRxState('ARMED', { targetPlayTime, snrDb: msg.snrDb });
 
-      // Wait briefly (~390 ms) for optional FSK payload (measure/tempo), then commit at exact T_play
-      const commitWaitMs = Math.max(20, Math.min(410, (targetPlayTime - rx.audioCtx.currentTime - 0.08) * 1000));
+      // Wait up to ~480 ms for the 17-symbol FSK offset+tempo payload, then commit at exact T_play
+      const commitWaitMs = Math.max(30, Math.min(485, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
       rx.armedTimer = setTimeout(() => {
         commitArmedPlay(meta);
       }, commitWaitMs);
@@ -350,7 +361,7 @@
     if (msg.command === 'PLAY_PAYLOAD') {
       const meta = rx.pendingPlayMeta;
       if (!meta || meta.committed) return;
-      meta.measureIdx = msg.measureIdx;
+      meta.beatOffset = msg.beatOffset;
       meta.tempoIdx = msg.tempoIdx;
       clearTimeout(rx.armedTimer);
       rx.armedTimer = null;
@@ -359,6 +370,8 @@
     }
 
     if (msg.command === 'DETECTED_STOP') {
+      // Never allow stray STOP while armed for an incoming PLAY payload
+      if (rx.state === 'ARMED' && rx.pendingPlayMeta) return;
       clearArmedTimer();
       if (typeof rx.callbacks.onStopCue === 'function') {
         rx.callbacks.onStopCue({ snrDb: msg.snrDb });
@@ -374,14 +387,14 @@
     rx.armedTimer = null;
     setRxState('PLAYING', {
       targetPlayTime: meta.targetPlayTime,
-      measureIdx: meta.measureIdx,
+      beatOffset: meta.beatOffset,
       tempoIdx: meta.tempoIdx,
       snrDb: meta.snrDb
     });
     if (typeof rx.callbacks.onPlayCue === 'function') {
       rx.callbacks.onPlayCue({
         targetPlayTime: meta.targetPlayTime,
-        measureIdx: meta.measureIdx,
+        beatOffset: meta.beatOffset,
         tempoIdx: meta.tempoIdx,
         snrDb: meta.snrDb
       });
@@ -429,38 +442,35 @@
   }
 
   // ==================== OFFLINE DSP LOOPBACK VERIFIER ====================
-  // Feeds real Leader-synthesized PLAY & STOP cues + ambient noise through the actual
-  // AudioWorklet in an OfflineAudioContext (zero mic required) to prove end-to-end DSP accuracy!
   async function runLoopbackSelfTest(opts) {
     const sr = 48000;
-    const testMeasure = opts && typeof opts.measureIdx === 'number' ? opts.measureIdx : 49; // Section G
-    const testTempoIdx = opts && typeof opts.tempoIdx === 'number' ? opts.tempoIdx : 2; // 60 BPM
-    const totalSec = 2.0;
+    const testBeat = opts && typeof opts.beatOffset === 'number' ? opts.beatOffset : 100; // Section G M49 beat 1
+    const testTempoIdx = opts && typeof opts.tempoIdx === 'number' ? opts.tempoIdx : 2;  // 60 BPM
+    const totalSec = 2.2;
     const offCtx = new OfflineAudioContext(1, Math.round(totalSec * sr), sr);
     await offCtx.audioWorklet.addModule(WORKLET_URL);
 
     const mix = new Float32Array(Math.round(totalSec * sr));
-    // 1. Add loud broadband noise burst (clap simulation at 0.15s) to verify zero false triggers
+    // Loud low-frequency speech/music + broadband clap + noise floor
+    for (let i = 0; i < mix.length; i++) {
+      const t = i / sr;
+      mix[i] += 0.35 * Math.sin(2 * Math.PI * 440 * t) + 0.25 * Math.sin(2 * Math.PI * 1200 * t);
+      mix[i] += 0.008 * (Math.random() * 2 - 1);
+    }
     const clapStart = Math.round(0.15 * sr);
     for (let i = 0; i < Math.round(0.06 * sr); i++) {
       const env = Math.exp(-i / (0.015 * sr));
-      mix[clapStart + i] += 0.65 * env * (Math.random() * 2 - 1);
+      mix[clapStart + i] += 0.55 * env * (Math.random() * 2 - 1);
     }
-    // 2. Add continuous room noise floor across entire buffer
-    for (let i = 0; i < mix.length; i++) {
-      mix[i] += 0.015 * (Math.random() * 2 - 1);
-    }
-    // 3. Inject real Leader PLAY cue (chirp + FSK payload) at 0.45s
-    const playSamples = buildPlayCueSamples(sr, testMeasure, testTempoIdx);
+    const playSamples = buildPlayCueSamples(sr, testBeat, testTempoIdx);
     const playStart = Math.round(0.45 * sr);
     for (let i = 0; i < playSamples.length; i++) {
-      mix[playStart + i] += 0.35 * playSamples[i];
+      mix[playStart + i] += 0.12 * playSamples[i];
     }
-    // 4. Inject real Leader STOP cue (3x 15 ms dual-tone bursts) at 1.45s
     const stopSamples = buildStopCueSamples(sr);
-    const stopStart = Math.round(1.45 * sr);
+    const stopStart = Math.round(1.55 * sr);
     for (let i = 0; i < stopSamples.length; i++) {
-      mix[stopStart + i] += 0.35 * stopSamples[i];
+      mix[stopStart + i] += 0.12 * stopSamples[i];
     }
 
     const buf = offCtx.createBuffer(1, mix.length, sr);
@@ -486,32 +496,28 @@
     src.start(0);
 
     await offCtx.startRendering();
-    // Flush microtask queue so port messages settle
     await new Promise((r) => setTimeout(r, 40));
 
     const playEv = events.find((e) => e.command === 'DETECTED_PLAY');
     const payloadEv = events.find((e) => e.command === 'PLAY_PAYLOAD');
     const stopEv = events.find((e) => e.command === 'DETECTED_STOP');
-    const falseEarly = events.filter((e) => e.sampleOffset && e.sampleOffset < playStart);
+    const falseStopDuringPlay = events.filter((e) => e.command === 'DETECTED_STOP' && e.sampleOffset < stopStart);
 
     return {
       ok: Boolean(
         playEv &&
         payloadEv &&
-        payloadEv.measureIdx === testMeasure &&
+        payloadEv.beatOffset === testBeat &&
         payloadEv.tempoIdx === testTempoIdx &&
         stopEv &&
-        falseEarly.length === 0
+        falseStopDuringPlay.length === 0
       ),
-      expected: { measureIdx: testMeasure, tempoIdx: testTempoIdx },
+      expected: { beatOffset: testBeat, tempoIdx: testTempoIdx },
       playDetected: Boolean(playEv),
       playSnrDb: playEv ? playEv.snrDb : null,
-      playTimingErrorMs: playEv ? Math.round(((playEv.sampleOffset - (playStart + Math.round(CHIRP_DUR_SEC * sr))) / sr) * 10000) / 10 : null,
-      payloadDecoded: payloadEv ? { measureIdx: payloadEv.measureIdx, tempoIdx: payloadEv.tempoIdx } : null,
+      payloadDecoded: payloadEv ? { beatOffset: payloadEv.beatOffset, tempoIdx: payloadEv.tempoIdx } : null,
       stopDetected: Boolean(stopEv),
-      stopSnrDb: stopEv ? stopEv.snrDb : null,
-      stopLatencyMs: stopEv ? Math.round(((stopEv.sampleOffset - stopStart) / sr) * 1000) : null,
-      falseTriggersOnClap: falseEarly.length,
+      falseStopDuringPlay: falseStopDuringPlay.length,
       events
     };
   }

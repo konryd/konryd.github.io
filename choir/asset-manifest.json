@@ -1,6 +1,6 @@
 {
-  "version": "b3f0e743c52f",
-  "generatedAt": "2026-12-14T18:47:46Z",
+  "version": "1f1daaec8a42",
+  "generatedAt": "2026-12-15T08:41:44Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -191,8 +191,8 @@
       "size": 6480
     },
     "js/conductor.js": {
-      "hash": "5d05f9deb57e30028b6f74b25a48807bbfdaefb9bd5de560ec23ab4a2bcabe0f",
-      "size": 101078
+      "hash": "8a34f352f1e9d3990137561a507fbed2327dd79b50ff5a631dbaf4fe25dfed1e",
+      "size": 101347
     },
     "js/confetti.js": {
       "hash": "1716e73ca90db3bbf22fefe9d2e8b0f849093e8df42afb06c1b82c44975b4180",
@@ -219,15 +219,15 @@
       "size": 37100
     },
     "js/ultrasonic-sync.js": {
-      "hash": "836e8644723b6e64d550ebae9ed64a59f78d3a7557a236f3679ae43dd06af0ef",
-      "size": 18142
+      "hash": "217e6d5deec802f702e18c7e07611fca4f84efa069fff8d975ad7d288c06d603",
+      "size": 18399
     },
     "js/ultrasonic-worklet.js": {
-      "hash": "b408560b22223c43f14926c991d3b99476dac64657b592e07781d3b6fabbce4f",
-      "size": 14331
+      "hash": "74175180d3bb3db9cc8d5964ed2dede4ad5b0f0b632b628487665736c139ad12",
+      "size": 17375
     },
     "js/version.js": {
-      "hash": "c38cf27fecf1a80718a1b10e9347283c8b0f3845d2c34f4893a6cd5c90a28225",
+      "hash": "eb5d5ba00da0d01505833e16eba435ede7c7d21140e267acc01673545816ec45",
       "size": 47
     },
     "manifest.json": {

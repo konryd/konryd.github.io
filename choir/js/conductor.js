@@ -1591,7 +1591,7 @@
       flashSyncStatus('Wysłano STOP (18.5 + 19.5 kHz)');
     }
 
-    if (state.mode === 'follower' && global.ChoirUltrasonicSync) {
+    if (state.mode === 'follower' && !(opts && opts.preserveRxState) && global.ChoirUltrasonicSync) {
       global.ChoirUltrasonicSync.notifyPlaybackStopped();
     }
 
@@ -1604,21 +1604,22 @@
     }
   }
 
-  function beatToMeasureIndex(beat) {
-    if (!state.score || beat < state.score.countInBeats - 0.1) return 0;
-    const seqIdx = Math.min(
-      state.score.measures.length - 1,
-      Math.max(0, Math.floor((beat - state.score.countInBeats + 0.05) / 2))
-    );
-    return state.score.measures[seqIdx].seqNumber; // 1..112
+  function formatBeatOffsetLabel(beatOffset) {
+    if (!state.score || beatOffset < state.score.countInBeats) {
+      return 'odliczanie';
+    }
+    const info = describeBeat(beatOffset);
+    return `${info.chapter.label} · ${info.measureText}`;
   }
 
   function startPlaybackFromBeat(beat, opts) {
     if (!state.score) return;
     const ctx = ensureAudioGraph();
+    if (ctx.state === 'suspended') {
+      ctx.resume().catch(() => {});
+    }
     const secPerBeat = 60 / state.tempo;
     state.currentBeat = Math.max(0, Math.min(state.score.totalBeats, beat));
-    state.anchorBeat = state.currentBeat;
 
     let anchorTime = ctx.currentTime + 0.06;
     if (opts && typeof opts.targetAudioTime === 'number') {
@@ -1629,22 +1630,25 @@
       !(opts && opts.skipBroadcast) &&
       global.ChoirUltrasonicSync
     ) {
-      // Leader broadcast: emit 80 ms 18.0->19.5 kHz chirp + FSK start measure & tempo,
-      // and anchor Leader's own playback at exact chirpEnd + DELTA_MARGIN so Leader & Followers lock!
-      const measureIdx = beatToMeasureIndex(state.currentBeat);
+      // Leader broadcast: snap to exact integer beat offset (0..227), emit 80 ms 18.0->19.5 kHz chirp
+      // + orthogonal 18/19 kHz FSK beatOffset & tempo, and lock Leader playback to chirpEnd + DELTA_MARGIN!
+      const beatOffset = Math.max(0, Math.min(Math.floor(state.score.totalBeats - 1), Math.round(state.currentBeat)));
+      state.currentBeat = beatOffset;
       const tempoIdx = Math.max(0, TEMPO_OPTIONS.indexOf(state.tempo));
-      const tx = global.ChoirUltrasonicSync.emitPlayCue(ctx, { measureIdx, tempoIdx });
+      const tx = global.ChoirUltrasonicSync.emitPlayCue(ctx, { beatOffset, tempoIdx });
       if (tx && typeof tx.playAtAudioTime === 'number') {
         anchorTime = tx.playAtAudioTime;
       }
-      flashSyncStatus(`Nadawanie START (${measureIdx === 0 ? 'odliczanie' : `t. ${measureIdx}`}, ${state.tempo} BPM)…`);
+      flashSyncStatus(`Nadawanie START (${formatBeatOffsetLabel(beatOffset)}, ${state.tempo} BPM)…`);
     }
 
-    // Restore playbackGain to unity right before playback starts (clean reset after graceful stop)
+    state.anchorBeat = state.currentBeat;
+
+    // Restore playbackGain cleanly to unity immediately before scheduling
     if (state.playbackGain) {
       const now = ctx.currentTime;
       state.playbackGain.gain.cancelScheduledValues(now);
-      state.playbackGain.gain.setValueAtTime(1.0, Math.max(now, anchorTime - 0.015));
+      state.playbackGain.gain.setValueAtTime(1.0, now);
     }
 
     state.anchorAudioTime = anchorTime;
@@ -2457,7 +2461,10 @@
       els.syncText.textContent = 'Wykryto START — synchronizuję…';
       els.syncHint.textContent = detail && detail.snrDb ? `SNR ${detail.snrDb} dB` : '';
     } else if (rxSt === 'PLAYING') {
-      els.syncText.textContent = 'Zsynchronizowano · gra';
+      const offsetTxt = detail && typeof detail.beatOffset === 'number'
+        ? ` · ${formatBeatOffsetLabel(detail.beatOffset)} (${state.tempo} BPM)`
+        : '';
+      els.syncText.textContent = `Zsynchronizowano${offsetTxt}`;
       els.syncHint.textContent = 'Nasłuch STOP aktywny w tle';
     } else if (rxSt === 'ERROR') {
       els.syncBar.classList.add('is-error');
@@ -2477,27 +2484,24 @@
         if (!state.isOpen || state.mode !== 'follower') return;
         updateSyncBarUI(rxSt, detail);
       },
-      onPlayCue: ({ targetPlayTime, measureIdx, tempoIdx }) => {
+      onPlayCue: ({ targetPlayTime, beatOffset, tempoIdx }) => {
         if (!state.isOpen || state.mode !== 'follower' || !state.score) return;
         if (typeof tempoIdx === 'number' && TEMPO_OPTIONS[tempoIdx]) {
           state.tempo = TEMPO_OPTIONS[tempoIdx];
           updateTempoUI();
         }
         let targetBeat = state.currentBeat;
-        if (typeof measureIdx === 'number') {
-          if (measureIdx === 0) {
-            targetBeat = 0;
-          } else if (state.score.measures[measureIdx - 1]) {
-            targetBeat = state.score.measures[measureIdx - 1].startBeat;
-          }
+        if (typeof beatOffset === 'number' && beatOffset >= 0 && beatOffset < state.score.totalBeats) {
+          targetBeat = beatOffset;
         }
         if (state.isPlaying) {
-          stopPlayback(true, { skipBroadcast: true });
+          stopPlayback(true, { skipBroadcast: true, preserveRxState: true });
         }
         state.currentBeat = targetBeat;
         const pIdx = findPageForBeat(targetBeat);
         syncSlotsForJump(pIdx);
         updateVisualsForBeat(targetBeat);
+        updateSyncBarUI('PLAYING', { beatOffset: typeof beatOffset === 'number' ? beatOffset : targetBeat });
         startPlaybackFromBeat(targetBeat, { targetAudioTime: targetPlayTime, skipBroadcast: true });
       },
       onStopCue: () => {
