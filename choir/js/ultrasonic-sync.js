@@ -16,6 +16,8 @@
 
   const WORKLET_URL = './js/ultrasonic-worklet.js';
   const LATENCY_STORAGE_KEY = 'konryd_choir_bt_latency_ms_v1';
+  const DEVICE_ID_STORAGE_KEY = 'konryd_choir_device_id_v1';
+  const MAX_LOG_ENTRIES = 350;
 
   const CHIRP_F0 = 18000;
   const CHIRP_F1 = 19500;
@@ -69,6 +71,132 @@
     try {
       global.localStorage.setItem(LATENCY_STORAGE_KEY, String(ms));
     } catch (_) {}
+  }
+
+  function detectPlatformPrefix() {
+    const ua = (navigator.userAgent || '').toLowerCase();
+    if (/ipad/.test(ua) || (/macintosh/.test(ua) && navigator.maxTouchPoints > 1)) return 'IPAD';
+    if (/iphone|ipod/.test(ua)) return 'IOS';
+    if (/android/.test(ua)) return 'AND';
+    if (/mac os x|macintosh/.test(ua)) return 'MAC';
+    if (/windows/.test(ua)) return 'WIN';
+    return 'DEV';
+  }
+
+  function getOrCreateDeviceId() {
+    try {
+      const existing = global.localStorage.getItem(DEVICE_ID_STORAGE_KEY);
+      if (existing && /^[A-Z0-9-]{5,16}$/.test(existing)) return existing;
+    } catch (_) {}
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+    let code = '';
+    for (let i = 0; i < 4; i++) {
+      code += chars[Math.floor(Math.random() * chars.length)];
+    }
+    const id = `${detectPlatformPrefix()}-${code}`;
+    try {
+      global.localStorage.setItem(DEVICE_ID_STORAGE_KEY, id);
+    } catch (_) {}
+    return id;
+  }
+
+  // ==================== DIAGNOSTIC LOGGER ====================
+  const logState = {
+    deviceId: getOrCreateDeviceId(),
+    role: 'IDLE',
+    micInfo: null,
+    lastAudioCtx: null,
+    entries: [],
+    listeners: []
+  };
+
+  function pad2(n) { return n < 10 ? `0${n}` : String(n); }
+  function pad3(n) { return n < 10 ? `00${n}` : (n < 100 ? `0${n}` : String(n)); }
+
+  function formatWallTime(d) {
+    return `${pad2(d.getHours())}:${pad2(d.getMinutes())}:${pad2(d.getSeconds())}.${pad3(d.getMilliseconds())}`;
+  }
+
+  function serializeFields(fields) {
+    if (!fields) return '';
+    if (typeof fields === 'string') return fields;
+    return Object.keys(fields)
+      .filter((k) => fields[k] !== undefined && fields[k] !== null && fields[k] !== '')
+      .map((k) => {
+        const v = fields[k];
+        if (typeof v === 'number') {
+          return `${k}=${Number.isInteger(v) ? v : Math.round(v * 1000) / 1000}`;
+        }
+        return `${k}=${v}`;
+      })
+      .join(' ');
+  }
+
+  function logEvent(tag, fields, audioCtxOverride) {
+    const ctx = audioCtxOverride || rx.audioCtx || logState.lastAudioCtx;
+    if (audioCtxOverride) logState.lastAudioCtx = audioCtxOverride;
+    const now = new Date();
+    const ctxSec = ctx && typeof ctx.currentTime === 'number' ? ctx.currentTime.toFixed(3) : '-';
+    const detailStr = serializeFields(fields);
+    const line = `${formatWallTime(now)} [t=${ctxSec}s] [${logState.deviceId}|${logState.role}] ${tag}${detailStr ? ` ${detailStr}` : ''}`;
+    logState.entries.push(line);
+    if (logState.entries.length > MAX_LOG_ENTRIES) {
+      logState.entries.splice(0, logState.entries.length - MAX_LOG_ENTRIES);
+    }
+    logState.listeners.forEach((fn) => {
+      try { fn(line); } catch (_) {}
+    });
+  }
+
+  function setRole(roleLabel, audioCtxOverride) {
+    const next = String(roleLabel || 'IDLE');
+    if (audioCtxOverride) logState.lastAudioCtx = audioCtxOverride;
+    if (logState.role !== next) {
+      logState.role = next;
+      logEvent('ROLE_SET', { role: next }, audioCtxOverride);
+    }
+  }
+
+  function clearLog() {
+    logState.entries.length = 0;
+    logEvent('LOG_CLEARED', { role: logState.role });
+  }
+
+  function getFormattedLog(extraAudioCtx) {
+    const ctx = extraAudioCtx || rx.audioCtx || logState.lastAudioCtx;
+    const ver = global.__CHOIR_APP_VERSION__ || 'unknown';
+    const ctxLine = ctx
+      ? `state=${ctx.state} sr=${ctx.sampleRate}Hz outLat=${typeof ctx.outputLatency === 'number' ? Math.round(ctx.outputLatency * 1000) + 'ms' : 'n/a'} baseLat=${typeof ctx.baseLatency === 'number' ? Math.round(ctx.baseLatency * 1000) + 'ms' : 'n/a'} btOff=${rx.btLatencyMs}ms`
+      : `none btOff=${rx.btLatencyMs}ms`;
+    const micLine = logState.micInfo ? serializeFields(logState.micInfo) : 'none';
+    const header = [
+      '=== ULTRASONIC SYNC DEBUG LOG ===',
+      `DeviceID: ${logState.deviceId}`,
+      `Role: ${logState.role}`,
+      `AppVersion: ${ver}`,
+      `CapturedAt: ${new Date().toISOString()}`,
+      `Viewport: ${global.innerWidth}x${global.innerHeight}`,
+      `UA: ${navigator.userAgent || 'unknown'}`,
+      `AudioCtx: ${ctxLine}`,
+      `MicTrack: ${micLine}`,
+      `RxState: ${rx.state} lastSnr=${rx.lastSnrDb}dB`,
+      '---------------------------------'
+    ];
+    if (!logState.entries.length) {
+      header.push('(brak zdarzeń w logu)');
+    } else {
+      header.push(...logState.entries);
+    }
+    return header.join('\n');
+  }
+
+  function onLogChange(fn) {
+    if (typeof fn !== 'function') return () => {};
+    logState.listeners.push(fn);
+    return () => {
+      const idx = logState.listeners.indexOf(fn);
+      if (idx >= 0) logState.listeners.splice(idx, 1);
+    };
   }
 
   // ==================== LEADER WAVEFORM SYNTHESIS ====================
@@ -207,7 +335,18 @@
     // Exact synchronized execution timestamp matching follower's T_detect + DELTA_MARGIN
     const chirpEnd = txStart + CHIRP_DUR_SEC;
     const playAtAudioTime = chirpEnd + DELTA_MARGIN_SEC;
-    return { txStart, chirpEnd, playAtAudioTime, durationSec: samples.length / audioCtx.sampleRate };
+    const durSec = samples.length / audioCtx.sampleRate;
+    logEvent('TX_PLAY', {
+      beat: beatOffset,
+      tempoIdx,
+      sr: audioCtx.sampleRate,
+      ctxState: audioCtx.state,
+      txStart,
+      chirpEnd,
+      playAt: playAtAudioTime,
+      durMs: Math.round(durSec * 1000)
+    }, audioCtx);
+    return { txStart, chirpEnd, playAtAudioTime, durationSec: durSec };
   }
 
   function emitStopCue(audioCtx) {
@@ -224,7 +363,14 @@
 
     const txStart = audioCtx.currentTime + 0.01;
     src.start(txStart);
-    return { txStart, durationSec: samples.length / audioCtx.sampleRate };
+    const durSec = samples.length / audioCtx.sampleRate;
+    logEvent('TX_STOP', {
+      sr: audioCtx.sampleRate,
+      ctxState: audioCtx.state,
+      txStart,
+      durMs: Math.round(durSec * 1000)
+    }, audioCtx);
+    return { txStart, durationSec: durSec };
   }
 
   // ==================== FOLLOWER RX API ====================
@@ -271,12 +417,28 @@
         }
       };
 
+      logEvent('MIC_REQ', { ctxState: audioCtx.state, ctxSr: audioCtx.sampleRate }, audioCtx);
       const stream = await navigator.mediaDevices.getUserMedia(constraints);
       rx.mediaStream = stream;
+
+      const track = stream.getAudioTracks && stream.getAudioTracks()[0];
+      if (track) {
+        const s = typeof track.getSettings === 'function' ? track.getSettings() : {};
+        logState.micInfo = {
+          label: track.label || 'unknown',
+          sr: s.sampleRate,
+          ch: s.channelCount,
+          ec: s.echoCancellation,
+          ns: s.noiseSuppression,
+          agc: s.autoGainControl
+        };
+        logEvent('MIC_OK', logState.micInfo, audioCtx);
+      }
 
       if (rx.workletLoadedCtx !== audioCtx) {
         await audioCtx.audioWorklet.addModule(WORKLET_URL);
         rx.workletLoadedCtx = audioCtx;
+        logEvent('WORKLET_LOADED', { sr: audioCtx.sampleRate }, audioCtx);
       }
 
       const sourceNode = audioCtx.createMediaStreamSource(stream);
@@ -304,6 +466,7 @@
       rx.sinkGain = sinkGain;
 
       setRxState('LISTENING', { sampleRate: audioCtx.sampleRate });
+      logEvent('RX_LISTENING', { sr: audioCtx.sampleRate, btOffMs: rx.btLatencyMs }, audioCtx);
       return true;
     } catch (err) {
       let friendly = 'Nie udało się uruchomić mikrofonu.';
@@ -312,6 +475,7 @@
       } else if (err && err.name === 'NotFoundError') {
         friendly = 'Nie wykryto mikrofonu w urządzeniu.';
       }
+      logEvent('MIC_ERR', { name: err && err.name, msg: err && err.message }, audioCtx);
       rx.errorMessage = friendly;
       stopListening(true);
       setRxState('ERROR', { error: friendly });
@@ -321,6 +485,11 @@
 
   function handleWorkletMessage(msg) {
     if (!msg || typeof msg !== 'object' || !rx.audioCtx) return;
+
+    if (msg.command === 'DIAG') {
+      logEvent(msg.tag || 'DIAG', msg.data || {}, rx.audioCtx);
+      return;
+    }
 
     if (msg.command === 'TELEMETRY') {
       rx.lastSnrDb = msg.snrDb;
@@ -352,27 +521,43 @@
 
       // Wait up to ~480 ms for the 17-symbol FSK offset+tempo payload, then commit at exact T_play
       const commitWaitMs = Math.max(30, Math.min(485, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
+      logEvent('RX_PLAY_ARMED', {
+        snrDb: msg.snrDb,
+        ageMs: Math.round(ageSec * 1000),
+        outLatMs: Math.round(hwOutputLatency * 1000),
+        btOffMs: rx.btLatencyMs,
+        targetPlay: targetPlayTime,
+        waitMs: Math.round(commitWaitMs)
+      }, rx.audioCtx);
       rx.armedTimer = setTimeout(() => {
-        commitArmedPlay(meta);
+        commitArmedPlay(meta, 'timeout');
       }, commitWaitMs);
       return;
     }
 
     if (msg.command === 'PLAY_PAYLOAD') {
       const meta = rx.pendingPlayMeta;
-      if (!meta || meta.committed) return;
+      if (!meta || meta.committed) {
+        logEvent('RX_PAYLOAD_LATE', { beat: msg.beatOffset, tempoIdx: msg.tempoIdx }, rx.audioCtx);
+        return;
+      }
       meta.beatOffset = msg.beatOffset;
       meta.tempoIdx = msg.tempoIdx;
       clearTimeout(rx.armedTimer);
       rx.armedTimer = null;
-      commitArmedPlay(meta);
+      logEvent('RX_PAYLOAD_RX', { beat: msg.beatOffset, tempoIdx: msg.tempoIdx, ratio: msg.avgRatio }, rx.audioCtx);
+      commitArmedPlay(meta, 'payload');
       return;
     }
 
     if (msg.command === 'DETECTED_STOP') {
       // Never allow stray STOP while armed for an incoming PLAY payload
-      if (rx.state === 'ARMED' && rx.pendingPlayMeta) return;
+      if (rx.state === 'ARMED' && rx.pendingPlayMeta) {
+        logEvent('RX_STOP_IGNORED_ARMED', { snrDb: msg.snrDb }, rx.audioCtx);
+        return;
+      }
       clearArmedTimer();
+      logEvent('RX_STOP', { snrDb: msg.snrDb, prevState: rx.state }, rx.audioCtx);
       if (typeof rx.callbacks.onStopCue === 'function') {
         rx.callbacks.onStopCue({ snrDb: msg.snrDb });
       }
@@ -380,11 +565,18 @@
     }
   }
 
-  function commitArmedPlay(meta) {
+  function commitArmedPlay(meta, reason) {
     if (!meta || meta.committed) return;
     meta.committed = true;
     rx.pendingPlayMeta = null;
     rx.armedTimer = null;
+    logEvent('RX_PLAY_COMMIT', {
+      reason: reason || 'unknown',
+      beat: meta.beatOffset === null ? 'fallback' : meta.beatOffset,
+      tempoIdx: meta.tempoIdx === null ? 'fallback' : meta.tempoIdx,
+      targetPlay: meta.targetPlayTime,
+      leadMs: rx.audioCtx ? Math.round((meta.targetPlayTime - rx.audioCtx.currentTime) * 1000) : 0
+    }, rx.audioCtx);
     setRxState('PLAYING', {
       targetPlayTime: meta.targetPlayTime,
       beatOffset: meta.beatOffset,
@@ -532,11 +724,21 @@
     notifyPlaybackStopped,
     setLatencyOffsetMs,
     getLatencyOffsetMs: () => rx.btLatencyMs,
+    getDeviceId: () => logState.deviceId,
+    getRole: () => logState.role,
+    setRole,
+    logEvent,
+    clearLog,
+    getFormattedLog,
+    onLogChange,
     getState: () => ({
+      deviceId: logState.deviceId,
+      role: logState.role,
       rxState: rx.state,
       btLatencyMs: rx.btLatencyMs,
       lastSnrDb: rx.lastSnrDb,
-      errorMessage: rx.errorMessage
+      errorMessage: rx.errorMessage,
+      logCount: logState.entries.length
     }),
     runLoopbackSelfTest
   };

@@ -957,6 +957,30 @@
       </div>
     </div>
 
+    <!-- ==================== ULTRASONIC SYNC DEBUG LOG MODAL (10x METRONOM) ==================== -->
+    <div id="ultrasonic-log-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="ultrasonic-log-title" hidden>
+      <div class="modal-sheet modal-sheet--ulog">
+        <button type="button" id="btn-close-ulog-modal" class="modal-close-x" aria-label="Zamknij logi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="ulog-modal__head">
+          <span class="ulog-modal__badge" id="ulog-device-badge">ID: — · Rola: —</span>
+          <h2 id="ultrasonic-log-title" class="ulog-modal__title">Logi synchronizacji 18–20 kHz</h2>
+        </div>
+
+        <textarea id="ultrasonic-log-text" class="ulog-modal__textarea" readonly spellcheck="false" aria-label="Log diagnostyczny synchronizacji ultradźwiękowej"></textarea>
+
+        <div class="ulog-modal__actions">
+          <button type="button" id="btn-ulog-copy" class="btn-duo btn-duo--primary">Kopiuj logi</button>
+          <button type="button" id="btn-ulog-clear" class="btn-duo btn-duo--secondary">Wyczyść</button>
+        </div>
+      </div>
+    </div>
+
     <!-- ==================== PWA UPDATE TOAST ==================== -->
     <div id="update-toast" class="update-toast" role="status" aria-live="polite" hidden>
       <span class="update-toast__msg" id="update-toast-msg">Dostępna nowa wersja aplikacji</span>

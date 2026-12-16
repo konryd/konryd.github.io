@@ -1339,6 +1339,12 @@
       syncHint: document.getElementById('conductor-sync-hint'),
       btnFocusVoice: document.getElementById('btn-conductor-focus-voice'),
       btnMicRetry: document.getElementById('btn-conductor-mic-retry'),
+      ulogModal: document.getElementById('ultrasonic-log-modal'),
+      ulogBadge: document.getElementById('ulog-device-badge'),
+      ulogText: document.getElementById('ultrasonic-log-text'),
+      btnCloseUlog: document.getElementById('btn-close-ulog-modal'),
+      btnUlogCopy: document.getElementById('btn-ulog-copy'),
+      btnUlogClear: document.getElementById('btn-ulog-clear'),
       scrubber: document.getElementById('conductor-scrubber'),
       scrubberChapters: document.getElementById('conductor-scrubber-chapters'),
       scrubberThumb: document.getElementById('conductor-scrubber-thumb'),
@@ -1576,6 +1582,12 @@
 
     if (wasPlaying || state.activeOscs.length) {
       executeGracefulAudioFadeOut();
+      if (global.ChoirUltrasonicSync && (state.leaderSessionOn || state.mode === 'follower')) {
+        global.ChoirUltrasonicSync.logEvent('PLAYBACK_STOP', {
+          beat: Math.round(state.currentBeat * 10) / 10,
+          keepPos: Boolean(keepPosition)
+        }, state.audioCtx);
+      }
     }
 
     // Leader broadcast: emit redundant 3-burst STOP FSK cue (18.5 + 19.5 kHz)
@@ -1654,6 +1666,16 @@
     state.anchorAudioTime = anchorTime;
     state.isPlaying = true;
     state.lastClickBeat = Math.floor(state.currentBeat) - 1;
+
+    if (global.ChoirUltrasonicSync && (state.leaderSessionOn || state.mode === 'follower')) {
+      global.ChoirUltrasonicSync.logEvent('PLAYBACK_START', {
+        beat: Math.round(state.currentBeat * 10) / 10,
+        tempo: state.tempo,
+        anchor: anchorTime,
+        ctxState: ctx.state,
+        leadMs: Math.round((anchorTime - ctx.currentTime) * 1000)
+      }, ctx);
+    }
 
     // Advance nextNoteIdx to first note at or after currentBeat
     const notes = state.score.audioNotes;
@@ -2511,14 +2533,80 @@
     });
   }
 
+  function syncRoleToLogger() {
+    if (!global.ChoirUltrasonicSync) return;
+    let roleLabel = 'LEADER(Sesja:OFF)';
+    if (state.mode === 'follower') {
+      roleLabel = `FOLLOWER(${getChannelLabel(state.focusVoice)})`;
+    } else if (state.leaderSessionOn) {
+      roleLabel = 'LEADER(Sesja:ON)';
+    }
+    global.ChoirUltrasonicSync.setRole(roleLabel, state.audioCtx);
+  }
+
+  let ulogUnsub = null;
+  let ulogCopyTimer = null;
+
+  function refreshUltrasonicLogModal() {
+    const els = state.els;
+    if (!els || !els.ulogModal || els.ulogModal.hidden || !global.ChoirUltrasonicSync) return;
+    const id = global.ChoirUltrasonicSync.getDeviceId();
+    const role = global.ChoirUltrasonicSync.getRole();
+    if (els.ulogBadge) {
+      els.ulogBadge.textContent = `ID: ${id} · Rola: ${role}`;
+    }
+    if (els.ulogText) {
+      const wasAtBottom = (els.ulogText.scrollHeight - els.ulogText.scrollTop - els.ulogText.clientHeight) < 36;
+      els.ulogText.value = global.ChoirUltrasonicSync.getFormattedLog(state.audioCtx);
+      if (wasAtBottom) {
+        els.ulogText.scrollTop = els.ulogText.scrollHeight;
+      }
+    }
+  }
+
+  function openUltrasonicLogModal() {
+    const els = state.els;
+    if (!els || !els.ulogModal) return;
+    syncRoleToLogger();
+    els.ulogModal.hidden = false;
+    refreshUltrasonicLogModal();
+    if (els.ulogText) {
+      els.ulogText.scrollTop = els.ulogText.scrollHeight;
+    }
+    if (ulogUnsub) {
+      ulogUnsub();
+      ulogUnsub = null;
+    }
+    if (global.ChoirUltrasonicSync) {
+      ulogUnsub = global.ChoirUltrasonicSync.onLogChange(() => {
+        refreshUltrasonicLogModal();
+      });
+    }
+  }
+
+  function closeUltrasonicLogModal() {
+    const els = state.els;
+    if (els && els.ulogModal) {
+      els.ulogModal.hidden = true;
+    }
+    if (ulogUnsub) {
+      ulogUnsub();
+      ulogUnsub = null;
+    }
+  }
+
   function setFollowerFocusVoice(voiceId) {
     state.focusVoice = voiceId || 'alt';
     applyMixerPreset(state.focusVoice);
+    syncRoleToLogger();
     updateSyncBarUI();
   }
 
   function bindEvents() {
     const els = state.els;
+    let metronomeTapCount = 0;
+    let metronomeLastTapMs = 0;
+
     els.btnPlay.addEventListener('click', () => {
       if (global.ChoirAudio) global.ChoirAudio.unlock();
       if (state.isPlaying) {
@@ -2551,7 +2639,70 @@
       state.metronomeOn = !state.metronomeOn;
       els.btnMetronome.classList.toggle('is-active', state.metronomeOn);
       els.btnMetronome.setAttribute('aria-pressed', String(state.metronomeOn));
+
+      // Secret 10x rapid taps on Metronom opens the ultrasonic sync debug log
+      const nowMs = Date.now();
+      if (nowMs - metronomeLastTapMs > 2500) {
+        metronomeTapCount = 1;
+      } else {
+        metronomeTapCount++;
+      }
+      metronomeLastTapMs = nowMs;
+      if (metronomeTapCount >= 10) {
+        metronomeTapCount = 0;
+        openUltrasonicLogModal();
+      }
     });
+
+    if (els.btnCloseUlog) {
+      els.btnCloseUlog.addEventListener('click', () => {
+        closeUltrasonicLogModal();
+      });
+    }
+
+    if (els.ulogModal) {
+      els.ulogModal.addEventListener('click', (e) => {
+        if (e.target === els.ulogModal) {
+          closeUltrasonicLogModal();
+        }
+      });
+    }
+
+    if (els.btnUlogCopy) {
+      els.btnUlogCopy.addEventListener('click', async () => {
+        if (!global.ChoirUltrasonicSync) return;
+        const text = global.ChoirUltrasonicSync.getFormattedLog(state.audioCtx);
+        let copied = false;
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          try {
+            await navigator.clipboard.writeText(text);
+            copied = true;
+          } catch (_) {}
+        }
+        if (!copied && els.ulogText) {
+          els.ulogText.value = text;
+          els.ulogText.focus();
+          els.ulogText.select();
+          try {
+            copied = document.execCommand('copy');
+          } catch (_) {}
+        }
+        if (ulogCopyTimer) clearTimeout(ulogCopyTimer);
+        els.btnUlogCopy.textContent = copied ? 'Skopiowano!' : 'Zaznaczono tekst';
+        ulogCopyTimer = setTimeout(() => {
+          els.btnUlogCopy.textContent = 'Kopiuj logi';
+        }, 1600);
+      });
+    }
+
+    if (els.btnUlogClear) {
+      els.btnUlogClear.addEventListener('click', () => {
+        if (global.ChoirUltrasonicSync) {
+          global.ChoirUltrasonicSync.clearLog();
+        }
+        refreshUltrasonicLogModal();
+      });
+    }
 
     if (els.btnSession) {
       els.btnSession.addEventListener('click', () => {
@@ -2559,6 +2710,7 @@
         if (global.ChoirAudio) global.ChoirAudio.playTap();
         ensureAudioGraph();
         state.leaderSessionOn = !state.leaderSessionOn;
+        syncRoleToLogger();
         updateSyncBarUI();
       });
     }
@@ -2658,6 +2810,7 @@
 
     // Apply default mixer preset: all voices 85% for Conductor; chosen voice 100% & others 0% for Follower
     applyMixerPreset(state.mode === 'follower' ? state.focusVoice : null);
+    syncRoleToLogger();
     updateTempoUI();
     updateSyncBarUI();
     els.btnMetronome.classList.toggle('is-active', state.metronomeOn);
@@ -2703,6 +2856,7 @@
   function close() {
     state.isOpen = false;
     state.leaderSessionOn = false;
+    closeUltrasonicLogModal();
     if (state.syncHintTimer) {
       clearTimeout(state.syncHintTimer);
       state.syncHintTimer = null;

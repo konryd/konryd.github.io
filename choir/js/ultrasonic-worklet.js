@@ -54,6 +54,10 @@ function crc4(val11) {
   return rem & 0x0F;
 }
 
+function toDb(power) {
+  return Math.round(10 * Math.log10(Math.max(power || 0, 1e-13)) * 10) / 10;
+}
+
 function goertzelPower(ring, ringMask, startIdx, length, freqHz, sr) {
   const omega = (2 * Math.PI * freqHz) / sr;
   const coeff = 2 * Math.cos(omega);
@@ -124,6 +128,10 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     this.stopSustainedHops = 0;
 
     this.telemetryCounter = 0;
+    this.lastSpecLogSamp = 0;
+    this.lastSpecSpikeSamp = 0;
+    this.lastChirpCandSamp = 0;
+    this.lastStopCandSamp = 0;
 
     this.port.onmessage = (event) => {
       const msg = event.data;
@@ -198,16 +206,21 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
 
     const data11 = (bitsVal >> 4) & 0x7FF;
     const rxCrc = bitsVal & 0x0F;
-    if (crc4(data11) !== rxCrc) return null;
-
+    const expCrc = crc4(data11);
     const beatOffset = (data11 >> 3) & 0xFF;
     const tempoIdx = data11 & 0x07;
-    if (beatOffset > 228 || tempoIdx > 6) return null;
+    const crcOk = expCrc === rxCrc && beatOffset <= 228 && tempoIdx <= 6;
 
     return {
+      ok: crcOk,
       beatOffset,
       tempoIdx,
-      avgRatio: marginSum / PAYLOAD_DATA_BITS
+      avgRatio: marginSum / PAYLOAD_DATA_BITS,
+      cal0Db: toDb(cal0P0),
+      cal1Db: toDb(cal1P1),
+      rawHex: bitsVal.toString(16).toUpperCase().padStart(4, '0'),
+      crcExp: expCrc,
+      crcGot: rxCrc
     };
   }
 
@@ -225,12 +238,34 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     const chirpEndRingIdx = (this.writePos - samplesAgo + this.ringSize) & this.ringMask;
     const shiftMs = [0, -3, 3, -6, 6];
     let best = null;
+    let bestShift = 0;
+    let centerDiag = null;
     for (let i = 0; i < shiftMs.length; i++) {
       const res = this.tryDecodePayloadAtOffset(chirpEndRingIdx, Math.round((shiftMs[i] / 1000) * this.sr));
-      if (res && (!best || res.avgRatio > best.avgRatio)) {
+      if (i === 0) centerDiag = res;
+      if (res && res.ok && (!best || res.avgRatio > best.avgRatio)) {
         best = res;
+        bestShift = shiftMs[i];
         if (i === 0 && res.avgRatio >= 2.2) break;
       }
+    }
+
+    const diag = best || centerDiag;
+    if (diag) {
+      this.port.postMessage({
+        command: 'DIAG',
+        tag: best ? 'FSK_OK' : 'FSK_FAIL',
+        data: {
+          beat: diag.beatOffset,
+          tempoIdx: diag.tempoIdx,
+          shiftMs: best ? bestShift : 0,
+          ratio: Math.round(diag.avgRatio * 100) / 100,
+          cal18kDb: diag.cal0Db,
+          cal19kDb: diag.cal1Db,
+          hex: diag.rawHex,
+          crc: `${diag.crcGot}/${diag.crcExp}`
+        }
+      });
     }
 
     if (best) {
@@ -277,9 +312,25 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     const q3Start = (stBest + 3 * this.subLen) & this.ringMask;
     const q3Lo = goertzelPower(this.ring, this.ringMask, q3Start, this.subLen, CHIRP_SUB_FREQS[0], this.sr);
     const q3Hi = goertzelPower(this.ring, this.ringMask, q3Start, this.subLen, CHIRP_SUB_FREQS[3], this.sr);
-    const ascendingOk = (q0Lo > q0Hi * 2.5) && (q3Hi > q3Lo * 2.5);
+    const q0r = q0Lo / (q0Hi + 1e-13);
+    const q3r = q3Hi / (q3Lo + 1e-13);
+    const ascendingOk = q0r > 2.5 && q3r > 2.5;
+    const accepted = bestPower > this.minEnergyFloor && mfSnrDb >= Math.max(14.0, this.snrThresholdDb) && ascendingOk;
 
-    if (bestPower > this.minEnergyFloor && mfSnrDb >= Math.max(14.0, this.snrThresholdDb) && ascendingOk) {
+    this.port.postMessage({
+      command: 'DIAG',
+      tag: accepted ? 'CHIRP_S2_OK' : 'CHIRP_S2_REJ',
+      data: {
+        mfSnrDb: Math.round(mfSnrDb * 10) / 10,
+        mfDb: toDb(bestPower),
+        floorDb: toDb(efBest),
+        asc: ascendingOk,
+        q0r: Math.round(q0r * 10) / 10,
+        q3r: Math.round(q3r * 10) / 10
+      }
+    });
+
+    if (accepted) {
       this.stopBurstHits = [];
       this.inStopBurst = false;
       this.stopSustainedHops = 0;
@@ -311,14 +362,35 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
 
     const burstStartIdx = (this.writePos - this.burstLen + this.ringSize) & this.ringMask;
     const burstFloor = this.evaluateFloor(burstStartIdx, this.burstLen);
+    const p185 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, STOP_F1, this.sr);
+    const p195 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, STOP_F2, this.sr);
+    const p180 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, PAYLOAD_F0, this.sr);
+    const p190 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, PAYLOAD_F1, this.sr);
+
+    // Spectrum diagnostic: periodic heartbeat (~2s) OR fast spike log (max 1 per 160ms when >= +6 dB)
+    const maxBin = Math.max(p180, p185, p190, p195);
+    const maxSnrDb = 10 * Math.log10((maxBin + 1e-13) / (burstFloor + 1e-13));
+    const isPeriodicSpec = (this.totalSamples - this.lastSpecLogSamp) >= Math.round(2.0 * this.sr);
+    const isSpikeSpec = maxSnrDb >= 6.0 && (this.totalSamples - this.lastSpecSpikeSamp) >= Math.round(0.16 * this.sr);
+    if (isPeriodicSpec || isSpikeSpec) {
+      if (isPeriodicSpec) this.lastSpecLogSamp = this.totalSamples;
+      if (isSpikeSpec) this.lastSpecSpikeSamp = this.totalSamples;
+      this.port.postMessage({
+        command: 'DIAG',
+        tag: isSpikeSpec ? 'SPEC_SPIKE' : 'SPEC',
+        data: {
+          fl: toDb(burstFloor),
+          b180: toDb(p180),
+          b185: toDb(p185),
+          b190: toDb(p190),
+          b195: toDb(p195),
+          snr: Math.round(maxSnrDb * 10) / 10
+        }
+      });
+    }
 
     // 2. STOP detection (blocked ONLY during confirmed PLAY+FSK window!)
     if (!this.pendingPayload && this.totalSamples >= this.stopCooldownUntil) {
-      const p185 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, STOP_F1, this.sr);
-      const p195 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, STOP_F2, this.sr);
-      const p180 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, PAYLOAD_F0, this.sr);
-      const p190 = goertzelPower(this.ring, this.ringMask, burstStartIdx, this.burstLen, PAYLOAD_F1, this.sr);
-
       const dualToneEnergy = (p185 + p195) * 0.5;
       const dualToneSnrDb = 10 * Math.log10((dualToneEnergy + 1e-13) / (burstFloor + 1e-13));
       const balanceRatio = Math.min(p185, p195) / (Math.max(p185, p195) + 1e-13);
@@ -340,6 +412,22 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
         dualToneSnrDb >= this.snrThresholdDb &&
         balanceRatio >= 0.05 &&
         selectivity >= 2.2;
+
+      if (dualToneSnrDb >= 7.0 && (this.totalSamples - this.lastStopCandSamp) >= Math.round(0.14 * this.sr)) {
+        this.lastStopCandSamp = this.totalSamples;
+        this.port.postMessage({
+          command: 'DIAG',
+          tag: 'STOP_CAND',
+          data: {
+            burst: isBurstNow,
+            snr: Math.round(dualToneSnrDb * 10) / 10,
+            bal: Math.round(balanceRatio * 100) / 100,
+            sel: Math.round(selectivity * 10) / 10,
+            hits: this.stopBurstHits.length,
+            sus: this.stopSustainedHops
+          }
+        });
+      }
 
       if (isBurstNow) {
         this.stopSustainedHops++;
@@ -409,8 +497,27 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
       const diagAvg = diag / 4.0;
       const diagSnrDb = 10 * Math.log10((diagAvg + 1e-13) / (cFloor + 1e-13));
       const slopeRatio = diag / (anti + 1e-13);
+      const q0r = q0Lo / (q0Hi + 1e-13);
+      const q3r = q3Hi / (q3Lo + 1e-13);
+      const s1Triggered = subOk === 4 && diagSnrDb >= 10.0 && slopeRatio >= 3.0 && q0r > 2.0 && q3r > 2.0;
 
-      if (subOk === 4 && diagSnrDb >= 10.0 && slopeRatio >= 3.0 && q0Lo > q0Hi * 2.0 && q3Hi > q3Lo * 2.0) {
+      if (s1Triggered || (diagSnrDb >= 5.0 && (this.totalSamples - this.lastChirpCandSamp) >= Math.round(0.18 * this.sr))) {
+        this.lastChirpCandSamp = this.totalSamples;
+        this.port.postMessage({
+          command: 'DIAG',
+          tag: s1Triggered ? 'CHIRP_S1_OK' : 'CHIRP_S1_NEAR',
+          data: {
+            subOk,
+            snr: Math.round(diagSnrDb * 10) / 10,
+            slope: Math.round(slopeRatio * 10) / 10,
+            q0r: Math.round(q0r * 10) / 10,
+            q3r: Math.round(q3r * 10) / 10,
+            fl: toDb(cFloor)
+          }
+        });
+      }
+
+      if (s1Triggered) {
         this.coarseWait = {
           centerSamp: this.totalSamples,
           scanAt: this.totalSamples + Math.round(0.014 * this.sr)
