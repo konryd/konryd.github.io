@@ -6,9 +6,9 @@
    *
    * Zero-network acoustic synchronization in the 17.5 - 19.0 kHz sweet spot:
    *  - PLAY cue: 280 ms Tukey(0.15) upward linear chirp (17.5 -> 19.0 kHz)
-   *              + 30 ms guard + 2-bit channel calibration [0, 1]
+   *              + 44 ms guard + 2-bit channel calibration [0, 1]
    *              + 17-bit FSK payload (17.6 kHz = 0, 18.7 kHz = 1, 19 ms tone + 6 ms silence):
-   *                8-bit exact beat offset (0..228) + 3-bit tempoIdx (0..6) + 6-bit CRC-6
+   *                8-bit exact beat offset (0..228) + 3-bit tempoIdx (0..6) + 6-bit masked CRC-6
    *  - Future-timestamp scheduling: T_play = T_detect + DELTA_MARGIN - tau_output
    *  - STOP cue: 3x 36 ms full-scale Tukey(0.20) downward linear chirps (19.0 -> 17.5 kHz)
    *              spaced by 12 ms gaps for immediate (~44 ms) graceful 30 ms fade-out
@@ -24,13 +24,14 @@
   const CHIRP_DUR_SEC = 0.280;
   const CHIRP_TUKEY_ALPHA = 0.15;
 
-  // Orthogonal FSK with 6 ms silent inter-bit gap (19 ms tone + 6 ms silence = 25 ms/symbol)
-  const PAYLOAD_GAP_SEC = 0.030;
+  // Orthogonal FSK with 44 ms post-chirp gap (> 36 ms STOP window) & 6 ms inter-bit silent gaps
+  const PAYLOAD_GAP_SEC = 0.044;
   const PAYLOAD_BIT_SEC = 0.025;
   const PAYLOAD_TONE_SEC = 0.019;
   const PAYLOAD_F0 = 17600;
   const PAYLOAD_F1 = 18700;
-  const PAYLOAD_DATA_BITS = 17; // 8-bit beatOffset (0..228) + 3-bit tempoIdx (0..6) + 6-bit CRC-6
+  const PAYLOAD_DATA_BITS = 17; // 8-bit beatOffset (0..228) + 3-bit tempoIdx (0..6) + 6-bit masked CRC-6
+  const CRC6_XOR_MASK = 0x2A;   // Prevents all-zeros (0x00000) noise from ever passing CRC
 
   // Full-scale downward linear chirp STOP bursts (19.0 -> 17.5 kHz)
   const STOP_F0 = 19000;
@@ -40,7 +41,7 @@
   const STOP_BURST_COUNT = 3;
   const STOP_TUKEY_ALPHA = 0.20;
 
-  // Fixed future execution margin after chirp end (505 ms payload + 345 ms Bluetooth headroom)
+  // Fixed future execution margin after chirp end (535 ms payload + 315 ms Bluetooth headroom)
   const DELTA_MARGIN_SEC = 0.850;
 
   function tukeyWindow(n, length, alpha) {
@@ -63,7 +64,7 @@
         rem ^= (poly << (bit - 6));
       }
     }
-    return rem & 0x3F;
+    return (rem & 0x3F) ^ CRC6_XOR_MASK;
   }
 
   function encodePayloadBits(beatOffset, tempoIdx) {
@@ -530,8 +531,8 @@
       rx.pendingPlayMeta = meta;
       setRxState('ARMED', { targetPlayTime, snrDb: msg.snrDb });
 
-      // Wait up to ~560 ms for the 19-symbol FSK offset+tempo payload, then commit at exact T_play
-      const commitWaitMs = Math.max(30, Math.min(560, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
+      // Wait up to ~575 ms for the 19-symbol FSK offset+tempo payload, then commit at exact T_play
+      const commitWaitMs = Math.max(30, Math.min(575, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
       logEvent('RX_PLAY_ARMED', {
         snrDb: msg.snrDb,
         ageMs: Math.round(ageSec * 1000),
