@@ -1590,7 +1590,7 @@
       }
     }
 
-    // Leader broadcast: emit redundant 3-burst STOP FSK cue (18.5 + 19.5 kHz)
+    // Leader broadcast: emit redundant 3-burst downward chirp STOP cue (19.0 -> 17.5 kHz)
     if (
       wasPlaying &&
       state.mode === 'conductor' &&
@@ -1600,7 +1600,7 @@
       state.audioCtx
     ) {
       global.ChoirUltrasonicSync.emitStopCue(state.audioCtx);
-      flashSyncStatus('Wysłano STOP (18.5 + 19.5 kHz)');
+      flashSyncStatus('Wysłano STOP (19→17.5 kHz)');
     }
 
     if (state.mode === 'follower' && !(opts && opts.preserveRxState) && global.ChoirUltrasonicSync) {
@@ -1642,8 +1642,8 @@
       !(opts && opts.skipBroadcast) &&
       global.ChoirUltrasonicSync
     ) {
-      // Leader broadcast: snap to exact integer beat offset (0..227), emit 80 ms 18.0->19.5 kHz chirp
-      // + orthogonal 18/19 kHz FSK beatOffset & tempo, and lock Leader playback to chirpEnd + DELTA_MARGIN!
+      // Leader broadcast: snap to exact integer beat offset (0..227), emit 280 ms 17.5->19.0 kHz Tukey chirp
+      // + 17.6/18.7 kHz CRC-6 FSK beatOffset & tempo, and lock Leader playback to chirpEnd + DELTA_MARGIN!
       const beatOffset = Math.max(0, Math.min(Math.floor(state.score.totalBeats - 1), Math.round(state.currentBeat)));
       state.currentBeat = beatOffset;
       const tempoIdx = Math.max(0, TEMPO_OPTIONS.indexOf(state.tempo));
@@ -2459,7 +2459,7 @@
 
     if (showLeader) {
       els.syncBar.classList.add('is-leader');
-      els.syncText.textContent = 'Sesja wielourządzeniowa (Prowadzący · 18–20 kHz)';
+      els.syncText.textContent = 'Sesja wielourządzeniowa (Prowadzący · 17.5–19 kHz)';
       els.syncHint.textContent = 'Użyj wbudowanego głośnika lub kabla — bez Bluetooth';
       els.btnFocusVoice.hidden = true;
       els.btnMicRetry.hidden = true;
@@ -2473,10 +2473,10 @@
     els.btnMicRetry.hidden = rxSt !== 'ERROR';
 
     if (rxSt === 'STARTING') {
-      els.syncText.textContent = 'Uruchamianie mikrofonu (18–20 kHz)…';
+      els.syncText.textContent = 'Uruchamianie mikrofonu (17.5–19 kHz)…';
       els.syncHint.textContent = '';
     } else if (rxSt === 'LISTENING') {
-      els.syncText.textContent = 'Nasłuchuję sygnału (18–20 kHz)…';
+      els.syncText.textContent = 'Nasłuchuję sygnału (17.5–19 kHz)…';
       els.syncHint.textContent = 'Używaj słuchawek · mikrofon nasłuchuje pokoju';
     } else if (rxSt === 'ARMED') {
       els.syncBar.classList.add('is-armed');

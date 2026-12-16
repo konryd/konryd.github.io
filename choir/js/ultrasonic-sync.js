@@ -2,16 +2,16 @@
   'use strict';
 
   /**
-   * Near-Ultrasonic Synchronized PWA Audio Engine (Leader TX + Follower RX, v2)
+   * Near-Ultrasonic Synchronized PWA Audio Engine (Leader TX + Follower RX, v5)
    *
-   * Zero-network acoustic synchronization in the ~18.0 - 20.0 kHz band:
-   *  - PLAY cue: 80 ms Hann-windowed 18.0 -> 19.5 kHz linear chirp
-   *              + 32 ms guard + 2-bit channel calibration [0, 1]
-   *              + 15-bit orthogonal FSK payload (18.0 kHz = 0, 19.0 kHz = 1):
-   *                8-bit exact beat offset (0..227) + 3-bit tempoIdx (0..6) + 4-bit CRC-4
+   * Zero-network acoustic synchronization in the 17.5 - 19.0 kHz sweet spot:
+   *  - PLAY cue: 280 ms Tukey(0.15) upward linear chirp (17.5 -> 19.0 kHz)
+   *              + 30 ms guard + 2-bit channel calibration [0, 1]
+   *              + 17-bit FSK payload (17.6 kHz = 0, 18.7 kHz = 1, 19 ms tone + 6 ms silence):
+   *                8-bit exact beat offset (0..228) + 3-bit tempoIdx (0..6) + 6-bit CRC-6
    *  - Future-timestamp scheduling: T_play = T_detect + DELTA_MARGIN - tau_output
-   *  - STOP cue: 3x 15 ms dual-tone (18.5 + 19.5 kHz) bursts with 10 ms gaps
-   *              for immediate (< 45 ms) graceful 30 ms fade-out
+   *  - STOP cue: 3x 36 ms full-scale Tukey(0.20) downward linear chirps (19.0 -> 17.5 kHz)
+   *              spaced by 12 ms gaps for immediate (~44 ms) graceful 30 ms fade-out
    */
 
   const WORKLET_URL = './js/ultrasonic-worklet.js';
@@ -19,43 +19,59 @@
   const DEVICE_ID_STORAGE_KEY = 'konryd_choir_device_id_v1';
   const MAX_LOG_ENTRIES = 350;
 
-  const CHIRP_F0 = 18000;
-  const CHIRP_F1 = 19500;
-  const CHIRP_DUR_SEC = 0.080;
+  const CHIRP_F0 = 17500;
+  const CHIRP_F1 = 19000;
+  const CHIRP_DUR_SEC = 0.280;
+  const CHIRP_TUKEY_ALPHA = 0.15;
 
-  // Orthogonal FSK frequencies (18.0 & 19.0 kHz) so PLAY payload NEVER overlaps STOP (18.5 & 19.5 kHz)
-  const PAYLOAD_GAP_SEC = 0.032;
-  const PAYLOAD_BIT_SEC = 0.024;
-  const PAYLOAD_F0 = 18000;
-  const PAYLOAD_F1 = 19000;
-  const PAYLOAD_DATA_BITS = 15; // 8-bit beatOffset (0..227) + 3-bit tempoIdx (0..6) + 4-bit CRC-4
+  // Orthogonal FSK with 6 ms silent inter-bit gap (19 ms tone + 6 ms silence = 25 ms/symbol)
+  const PAYLOAD_GAP_SEC = 0.030;
+  const PAYLOAD_BIT_SEC = 0.025;
+  const PAYLOAD_TONE_SEC = 0.019;
+  const PAYLOAD_F0 = 17600;
+  const PAYLOAD_F1 = 18700;
+  const PAYLOAD_DATA_BITS = 17; // 8-bit beatOffset (0..228) + 3-bit tempoIdx (0..6) + 6-bit CRC-6
 
-  const STOP_F1 = 18500;
-  const STOP_F2 = 19500;
-  const STOP_BURST_SEC = 0.015;
-  const STOP_GAP_SEC = 0.010;
+  // Full-scale downward linear chirp STOP bursts (19.0 -> 17.5 kHz)
+  const STOP_F0 = 19000;
+  const STOP_F1 = 17500;
+  const STOP_BURST_SEC = 0.036;
+  const STOP_GAP_SEC = 0.012;
   const STOP_BURST_COUNT = 3;
+  const STOP_TUKEY_ALPHA = 0.20;
 
-  // Fixed future execution margin after chirp end (440 ms payload + 310 ms Bluetooth headroom)
-  const DELTA_MARGIN_SEC = 0.750;
+  // Fixed future execution margin after chirp end (505 ms payload + 345 ms Bluetooth headroom)
+  const DELTA_MARGIN_SEC = 0.850;
 
-  function crc4(val11) {
-    let rem = (val11 & 0x7FF) << 4;
-    const poly = 0x13;
-    for (let bit = 14; bit >= 4; bit--) {
+  function tukeyWindow(n, length, alpha) {
+    if (length <= 1 || alpha <= 0) return 1.0;
+    const edge = 0.5 * alpha * (length - 1);
+    if (n < edge) {
+      return 0.5 * (1 - Math.cos((Math.PI * n) / edge));
+    }
+    if (n > (length - 1) - edge) {
+      return 0.5 * (1 - Math.cos((Math.PI * (length - 1 - n)) / edge));
+    }
+    return 1.0;
+  }
+
+  function crc6(val11) {
+    let rem = (val11 & 0x7FF) << 6;
+    const poly = 0x43; // x^6 + x + 1
+    for (let bit = 16; bit >= 6; bit--) {
       if (rem & (1 << bit)) {
-        rem ^= (poly << (bit - 4));
+        rem ^= (poly << (bit - 6));
       }
     }
-    return rem & 0x0F;
+    return rem & 0x3F;
   }
 
   function encodePayloadBits(beatOffset, tempoIdx) {
     const b = Math.max(0, Math.min(228, Math.round(beatOffset || 0)));
     const t = Math.max(0, Math.min(6, Math.round(tempoIdx || 0)));
     const data11 = ((b & 0xFF) << 3) | (t & 0x07);
-    const check = crc4(data11);
-    return (data11 << 4) | check;
+    const check = crc6(data11);
+    return (data11 << 6) | check;
   }
 
   function loadLatencyOffsetMs() {
@@ -204,39 +220,40 @@
     const chirpN = Math.round(CHIRP_DUR_SEC * sr);
     const gapN = Math.round(PAYLOAD_GAP_SEC * sr);
     const bitN = Math.round(PAYLOAD_BIT_SEC * sr);
-    const totalSyms = 2 + PAYLOAD_DATA_BITS; // [0, 1] calibration preamble + 15 data bits
+    const toneN = Math.round(PAYLOAD_TONE_SEC * sr);
+    const totalSyms = 2 + PAYLOAD_DATA_BITS; // [0, 1] calibration preamble + 17 data+CRC6 bits
     const totalN = chirpN + gapN + totalSyms * bitN;
     const samples = new Float32Array(totalN);
 
-    // 1. 80 ms Hann-windowed linear chirp: 18.0 kHz -> 19.5 kHz
+    // 1. 280 ms Tukey(0.15) upward linear chirp: 17.5 kHz -> 19.0 kHz
     const k = (CHIRP_F1 - CHIRP_F0) / CHIRP_DUR_SEC;
     for (let n = 0; n < chirpN; n++) {
       const t = n / sr;
-      const w = 0.5 * (1 - Math.cos((2 * Math.PI * n) / (chirpN - 1)));
+      const w = tukeyWindow(n, chirpN, CHIRP_TUKEY_ALPHA);
       const phase = 2 * Math.PI * (CHIRP_F0 * t + 0.5 * k * t * t);
-      samples[n] = 0.94 * w * Math.sin(phase);
+      samples[n] = 0.96 * w * Math.sin(phase);
     }
 
-    // 2. Build symbol stream: [0, 1] live channel-rolloff calibration + 15-bit payload
+    // 2. Build symbol stream: [0, 1] live channel-rolloff calibration + 17-bit payload
     const word = encodePayloadBits(beatOffset, tempoIdx);
     const syms = [0, 1];
     for (let b = 0; b < PAYLOAD_DATA_BITS; b++) {
       syms.push((word >> (PAYLOAD_DATA_BITS - 1 - b)) & 1);
     }
 
-    // Pre-boost 19.0 kHz slightly (0.88 vs 0.72) to counter consumer speaker roll-off
-    const edgeN = Math.max(8, Math.round(0.0025 * sr));
+    // Gentle pre-emphasis (0.94 @ 18.7 kHz vs 0.78 @ 17.6 kHz) + 6 ms trailing silent gap per bit
+    const edgeN = Math.max(8, Math.round(0.0022 * sr));
     for (let sIdx = 0; sIdx < syms.length; sIdx++) {
       const bitVal = syms[sIdx];
       const freq = bitVal ? PAYLOAD_F1 : PAYLOAD_F0;
-      const amp = bitVal ? 0.88 : 0.72;
+      const amp = bitVal ? 0.94 : 0.78;
       const base = chirpN + gapN + sIdx * bitN;
-      for (let n = 0; n < bitN; n++) {
+      for (let n = 0; n < toneN; n++) {
         let env = 1.0;
         if (n < edgeN) {
           env = 0.5 * (1 - Math.cos((Math.PI * n) / edgeN));
-        } else if (n > bitN - edgeN) {
-          env = 0.5 * (1 - Math.cos((Math.PI * (bitN - n)) / edgeN));
+        } else if (n > toneN - edgeN) {
+          env = 0.5 * (1 - Math.cos((Math.PI * (toneN - n)) / edgeN));
         }
         samples[base + n] = amp * env * Math.sin((2 * Math.PI * freq * n) / sr);
       }
@@ -250,21 +267,15 @@
     const gapN = Math.round(STOP_GAP_SEC * sr);
     const totalN = STOP_BURST_COUNT * burstN + (STOP_BURST_COUNT - 1) * gapN;
     const samples = new Float32Array(totalN);
-    const edgeN = Math.max(8, Math.round(0.002 * sr));
+    const kStop = (STOP_F1 - STOP_F0) / STOP_BURST_SEC; // negative slope: 19.0 -> 17.5 kHz
 
     for (let b = 0; b < STOP_BURST_COUNT; b++) {
       const base = b * (burstN + gapN);
       for (let n = 0; n < burstN; n++) {
-        let env = 1.0;
-        if (n < edgeN) {
-          env = 0.5 * (1 - Math.cos((Math.PI * n) / edgeN));
-        } else if (n > burstN - edgeN) {
-          env = 0.5 * (1 - Math.cos((Math.PI * (burstN - n)) / edgeN));
-        }
         const t = n / sr;
-        // Pre-boost 19.5 kHz slightly (0.58 vs 0.42) to counter consumer speaker roll-off
-        const sig = 0.42 * Math.sin(2 * Math.PI * STOP_F1 * t) + 0.58 * Math.sin(2 * Math.PI * STOP_F2 * t);
-        samples[base + n] = 0.94 * env * sig;
+        const w = tukeyWindow(n, burstN, STOP_TUKEY_ALPHA);
+        const phase = 2 * Math.PI * (STOP_F0 * t + 0.5 * kStop * t * t);
+        samples[base + n] = 0.96 * w * Math.sin(phase);
       }
     }
     return samples;
@@ -519,8 +530,8 @@
       rx.pendingPlayMeta = meta;
       setRxState('ARMED', { targetPlayTime, snrDb: msg.snrDb });
 
-      // Wait up to ~480 ms for the 17-symbol FSK offset+tempo payload, then commit at exact T_play
-      const commitWaitMs = Math.max(30, Math.min(485, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
+      // Wait up to ~560 ms for the 19-symbol FSK offset+tempo payload, then commit at exact T_play
+      const commitWaitMs = Math.max(30, Math.min(560, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
       logEvent('RX_PLAY_ARMED', {
         snrDb: msg.snrDb,
         ageMs: Math.round(ageSec * 1000),
@@ -633,12 +644,12 @@
     return clamped;
   }
 
-  // ==================== OFFLINE DSP LOOPBACK VERIFIER ====================
+  // ==================== OFFLINE DSP LOOPBACK VERIFIER (v5) ====================
   async function runLoopbackSelfTest(opts) {
     const sr = 48000;
-    const testBeat = opts && typeof opts.beatOffset === 'number' ? opts.beatOffset : 100; // Section G M49 beat 1
-    const testTempoIdx = opts && typeof opts.tempoIdx === 'number' ? opts.tempoIdx : 2;  // 60 BPM
-    const totalSec = 2.2;
+    const testBeat = opts && typeof opts.beatOffset === 'number' ? opts.beatOffset : 100;
+    const testTempoIdx = opts && typeof opts.tempoIdx === 'number' ? opts.tempoIdx : 2;
+    const totalSec = 2.6;
     const offCtx = new OfflineAudioContext(1, Math.round(totalSec * sr), sr);
     await offCtx.audioWorklet.addModule(WORKLET_URL);
 
@@ -647,22 +658,24 @@
     for (let i = 0; i < mix.length; i++) {
       const t = i / sr;
       mix[i] += 0.35 * Math.sin(2 * Math.PI * 440 * t) + 0.25 * Math.sin(2 * Math.PI * 1200 * t);
-      mix[i] += 0.008 * (Math.random() * 2 - 1);
+      mix[i] += 0.005 * (Math.random() * 2 - 1);
     }
     const clapStart = Math.round(0.15 * sr);
     for (let i = 0; i < Math.round(0.06 * sr); i++) {
       const env = Math.exp(-i / (0.015 * sr));
       mix[clapStart + i] += 0.55 * env * (Math.random() * 2 - 1);
     }
+    // 280 ms Tukey up-chirp + 19-symbol CRC-6 FSK (785 ms total) at 0.45 s
     const playSamples = buildPlayCueSamples(sr, testBeat, testTempoIdx);
     const playStart = Math.round(0.45 * sr);
     for (let i = 0; i < playSamples.length; i++) {
-      mix[playStart + i] += 0.12 * playSamples[i];
+      mix[playStart + i] += 0.06 * playSamples[i];
     }
+    // 3x 36 ms Tukey down-chirp STOP (132 ms total) at 1.90 s
     const stopSamples = buildStopCueSamples(sr);
-    const stopStart = Math.round(1.55 * sr);
+    const stopStart = Math.round(1.90 * sr);
     for (let i = 0; i < stopSamples.length; i++) {
-      mix[stopStart + i] += 0.12 * stopSamples[i];
+      mix[stopStart + i] += 0.06 * stopSamples[i];
     }
 
     const buf = offCtx.createBuffer(1, mix.length, sr);
