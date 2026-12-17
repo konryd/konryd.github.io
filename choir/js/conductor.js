@@ -1600,7 +1600,7 @@
       state.audioCtx
     ) {
       global.ChoirUltrasonicSync.emitStopCue(state.audioCtx);
-      flashSyncStatus('Wysłano STOP (19→17.5 kHz)');
+      flashSyncStatus('Wysłano STOP (20.2→19.1 kHz)');
     }
 
     if (state.mode === 'follower' && !(opts && opts.preserveRxState) && global.ChoirUltrasonicSync) {
@@ -2125,7 +2125,8 @@
       }
       wasPlaying = state.isPlaying;
       if (wasPlaying) {
-        stopPlayback(true);
+        // Avoid colliding TX_STOP on pointerdown before finishScrub emits TX_PLAY at the new beat
+        stopPlayback(true, { skipBroadcast: true });
       }
 
       trackRect = scrub.getBoundingClientRect();
@@ -2459,7 +2460,7 @@
 
     if (showLeader) {
       els.syncBar.classList.add('is-leader');
-      els.syncText.textContent = 'Sesja wielourządzeniowa (Prowadzący · 17.5–19 kHz)';
+      els.syncText.textContent = 'Sesja wielourządzeniowa (Prowadzący · 19.1–20.2 kHz)';
       els.syncHint.textContent = 'Użyj wbudowanego głośnika lub kabla — bez Bluetooth';
       els.btnFocusVoice.hidden = true;
       els.btnMicRetry.hidden = true;
@@ -2473,10 +2474,10 @@
     els.btnMicRetry.hidden = rxSt !== 'ERROR';
 
     if (rxSt === 'STARTING') {
-      els.syncText.textContent = 'Uruchamianie mikrofonu (17.5–19 kHz)…';
+      els.syncText.textContent = 'Uruchamianie mikrofonu (19.1–20.2 kHz)…';
       els.syncHint.textContent = '';
     } else if (rxSt === 'LISTENING') {
-      els.syncText.textContent = 'Nasłuchuję sygnału (17.5–19 kHz)…';
+      els.syncText.textContent = 'Nasłuchuję sygnału (19.1–20.2 kHz)…';
       els.syncHint.textContent = 'Używaj słuchawek · mikrofon nasłuchuje pokoju';
     } else if (rxSt === 'ARMED') {
       els.syncBar.classList.add('is-armed');
@@ -2619,7 +2620,7 @@
     els.btnRestart.addEventListener('click', () => {
       if (global.ChoirAudio) global.ChoirAudio.playTap();
       const wasPlaying = state.isPlaying;
-      stopPlayback(false);
+      stopPlayback(false, { skipBroadcast: wasPlaying });
       if (wasPlaying) {
         startPlaybackFromBeat(0);
       }

@@ -1,44 +1,42 @@
 /* global AudioWorkletProcessor, registerProcessor, sampleRate */
 /**
- * Near-Ultrasonic Acoustic Sync AudioWorkletProcessor (v5 — Signal-Level Reliability Upgrade)
+ * Near-Ultrasonic Acoustic Sync AudioWorkletProcessor (v5.3 — Gentle Ultra-Quiet Band)
  *
- * Stacked signal-level upgrades over v4:
- *  A. 17.5 - 19.0 kHz sweet-spot carrier band (guard floor 14.8 - 16.3 kHz)
- *  B. Flat-top Tukey windows (alpha=0.15 on PLAY, alpha=0.20 on STOP) -> +3.8 dB over Hann
- *  C. 280 ms PLAY upward chirp (17.5 -> 19.0 kHz) with incremental chunked Stage 2 peak lock
- *     (<= 16 offsets/quantum = < 0.35 ms CPU per 2.67 ms quantum, zero mobile audio glitches)
- *  D. Full-scale 36 ms downward chirp STOP (19.0 -> 17.5 kHz, 3 redundant bursts) orthogonal
- *     to PLAY, firing DETECTED_STOP on the first confirmed burst (~44 ms latency)
- *  + Preserves v4's 19-symbol CRC-6 FSK (17.6 / 18.7 kHz, 6 ms inter-bit gaps, +/-15 ms search,
- *    live [0, 1] calibration, soft-decision 1-bit recovery) & silence-gated diagnostics.
+ * Designed to be imperceptible / non-disturbing even to young ears:
+ *  A. 19.1 - 20.2 kHz upper passband (guard floor 16.0 - 17.5 kHz) — +1.6 kHz higher bottom edge
+ *  B. Smooth Tukey windows (alpha=0.40 on PLAY, alpha=0.45 on STOP, 4.5 ms FSK ramps) — zero clicks
+ *  C. 420 ms PLAY upward chirp (19.1 -> 20.2 kHz) for high processing gain at low speaker SPL (0.38)
+ *     with incremental chunked Stage 2 peak lock (<= 10 offsets/quantum = < 0.28 ms mobile CPU)
+ *  D. 3x 48 ms downward chirp STOP (20.2 -> 19.1 kHz, 60 ms cadence) with 2-of-3 burst confirmation
+ *     (~116 ms latency) + adaptive in-band ambient noise floor (neutralizes iPad ADC noise & whine)
  */
 
 'use strict';
 
-// ==================== SHARED v5 PROTOCOL CONSTANTS ====================
-const CHIRP_F0 = 17500;
-const CHIRP_F1 = 19000;
-const CHIRP_DUR_SEC = 0.280;
-const CHIRP_TUKEY_ALPHA = 0.15;
-const CHIRP_SUB_FREQS = [17687.5, 18062.5, 18437.5, 18812.5];
+// ==================== SHARED v5.3 PROTOCOL CONSTANTS ====================
+const CHIRP_F0 = 19100;
+const CHIRP_F1 = 20200;
+const CHIRP_DUR_SEC = 0.420;
+const CHIRP_TUKEY_ALPHA = 0.40;
+const CHIRP_SUB_FREQS = [19237.5, 19512.5, 19787.5, 20062.5];
 
-const STOP_F0 = 19000;
-const STOP_F1 = 17500;
-const STOP_BURST_SEC = 0.036;
-const STOP_TUKEY_ALPHA = 0.20;
-const STOP_SUB_FREQS = [18812.5, 18437.5, 18062.5, 17687.5];
+const STOP_F0 = 20200;
+const STOP_F1 = 19100;
+const STOP_BURST_SEC = 0.048;
+const STOP_TUKEY_ALPHA = 0.45;
+const STOP_SUB_FREQS = [20062.5, 19787.5, 19512.5, 19237.5];
 
-// Orthogonal FSK inside 17.5-19.0 kHz passband (44 ms post-chirp gap > 36 ms STOP window!)
-const PAYLOAD_GAP_SEC = 0.044;
+// Orthogonal FSK inside 19.1-20.2 kHz passband (56 ms post-chirp gap > 48 ms STOP window!)
+const PAYLOAD_GAP_SEC = 0.056;
 const PAYLOAD_BIT_SEC = 0.025;
 const PAYLOAD_TONE_SEC = 0.019;
-const PAYLOAD_F0 = 17600;
-const PAYLOAD_F1 = 18700;
+const PAYLOAD_F0 = 19200;
+const PAYLOAD_F1 = 20100;
 const PAYLOAD_CAL_BITS = 2;   // [0, 1] live channel-gain calibration
 const PAYLOAD_DATA_BITS = 17; // 8-bit beatOffset (0..228) + 3-bit tempoIdx (0..6) + 6-bit masked CRC-6
 const PAYLOAD_TOTAL_BITS = PAYLOAD_CAL_BITS + PAYLOAD_DATA_BITS;
 
-const FLOOR_BINS_HZ = [14800, 15300, 15800, 16300];
+const FLOOR_BINS_HZ = [16000, 16500, 17000, 17500];
 const SPEC_WIN_SEC = 0.012;
 const DIAG_MIN_POWER = 1e-9; // -90 dB gate so silence & -96 dB phone coil whine never spam logs
 const CRC6_XOR_MASK = 0x2A;  // Rejects all-zeros (0x00000) & all-ones (0x1FFFF) noise frames
@@ -94,6 +92,10 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     this.sr = sampleRate || 48000;
     this.snrThresholdDb = typeof opts.snrThresholdDb === 'number' ? opts.snrThresholdDb : 12.0;
     this.minEnergyFloor = 1e-11;
+    this.stopMinPower = 1e-10;   // -100 dB gate (above iPad -106 dB ADC noise, 20-35 dB below real STOP)
+    this.ambientInBandPower = 0; // Adaptive slow EMA of 12 ms in-band floor (for SPEC telemetry)
+    this.stopAmbientPower = 0;   // Adaptive slow EMA matched to STOP quarter window (12 ms)
+    this.playAmbientPower = 0;   // Adaptive slow EMA matched to PLAY quarter window (105 ms)
     this.isPlaying = false;
     this.enabled = true;
 
@@ -147,14 +149,16 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     this.blocksSinceStopEval = 0;
     this.blocksSincePlayEval = 0;
 
-    // Cooldown & two-stage PLAY / STOP state
+    // Cooldown & two-stage PLAY / 2-of-3 STOP state
     this.playCooldownUntil = 0;
     this.stopCooldownUntil = 0;
+    this.stopBurstGuardUntil = 0;
     this.s1Peak = null;       // { diag, samp, hold }
     this.coarseWait = null;   // { centerSamp, scanAt }
     this.fineScan = null;     // Incremental chunked PLAY Stage 2 job (<= 16 offsets / quantum)
     this.pendingPayload = null;
     this.stopWait = null;     // { centerSamp, scanAt }
+    this.stopFirstBurst = null; // { samp, snrDb } awaiting 2nd confirming burst (48 ms or 96 ms later)
 
     this.telemetryCounter = 0;
     this.lastSpecLogSamp = 0;
@@ -175,6 +179,11 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
         this.fineScan = null;
         this.pendingPayload = null;
         this.stopWait = null;
+        this.stopFirstBurst = null;
+        this.stopBurstGuardUntil = 0;
+        this.ambientInBandPower = 0;
+        this.stopAmbientPower = 0;
+        this.playAmbientPower = 0;
       }
     };
   }
@@ -185,6 +194,21 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
       eFloor += goertzelPower(this.ring, this.ringMask, startIdx, length, FLOOR_BINS_HZ[i], this.sr);
     }
     return eFloor / FLOOR_BINS_HZ.length;
+  }
+
+  effectiveFloor(outBandFloor, ambientPower) {
+    return Math.max(outBandFloor, ambientPower || 0);
+  }
+
+  updateAmbientEma(currentEma, samplePower, initCap) {
+    if (currentEma <= 0) {
+      return Math.min(samplePower, initCap);
+    }
+    if (samplePower < currentEma) {
+      return 0.92 * currentEma + 0.08 * samplePower;
+    }
+    const capped = Math.min(samplePower, currentEma * 2.5);
+    return 0.985 * currentEma + 0.015 * capped;
   }
 
   evaluatePlayMatchedPower(startIdx) {
@@ -393,8 +417,8 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
           shiftMs: best ? bestShift : 0,
           fixBit: best ? best.correctedBit : -1,
           ratio: Math.round(diag.avgRatio * 100) / 100,
-          cal176Db: diag.cal0Db,
-          cal187Db: diag.cal1Db,
+          cal192Db: diag.cal0Db,
+          cal201Db: diag.cal1Db,
           hex: diag.rawHex,
           crc: `${diag.crcGot}/${diag.crcExp}`
         }
@@ -414,10 +438,10 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
 
   // ==================== PLAY INCREMENTAL STAGE 2 PEAK LOCK ====================
   stepPlayFineScan() {
-    // Promote coarseWait -> incremental fineScan once [-14 ms .. +34 ms] neighborhood is buffered
+    // Promote coarseWait -> incremental fineScan once [-20 ms .. +48 ms] neighborhood is buffered
     if (this.coarseWait && !this.fineScan && this.totalSamples >= this.coarseWait.scanAt) {
-      const offMin = -Math.round(0.014 * this.sr);
-      const offMax = Math.round(0.034 * this.sr);
+      const offMin = -Math.round(0.020 * this.sr);
+      const offMax = Math.round(0.048 * this.sr);
       this.fineScan = {
         centerSamp: this.coarseWait.centerSamp,
         off: offMin,
@@ -432,9 +456,9 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     const scan = this.fineScan;
     if (!scan) return;
 
-    // Evaluate at most 16 candidate offsets per 128-sample quantum (< 0.35 ms mobile CPU)
+    // Evaluate at most 10 candidate offsets per 128-sample quantum (< 0.28 ms mobile CPU for 420 ms chirp)
     let evals = 0;
-    while (scan.off <= scan.offMax && evals < 16) {
+    while (scan.off <= scan.offMax && evals < 10) {
       const candEnd = scan.centerSamp + scan.off;
       const ago = this.totalSamples - candEnd;
       if (ago >= 0 && ago + this.chirpLen < this.ringSize - 64) {
@@ -459,7 +483,7 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     if (agoBest < 0 || agoBest + this.chirpLen >= this.ringSize - 64) return;
 
     const stBest = (this.writePos - agoBest - this.chirpLen + this.ringSize) & this.ringMask;
-    const efBest = this.evaluateFloor(stBest, this.chirpLen);
+    const efBest = this.effectiveFloor(this.evaluateFloor(stBest, this.chirpLen), this.playAmbientPower * 0.5);
     const mfSnrDb = 10 * Math.log10((bestPower + 1e-13) / (efBest + 1e-13));
 
     // Confirm continuous ascending sweep across ALL 4 quarters (rejects STOP & 2-tone FSK!)
@@ -507,8 +531,9 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
 
     if (accepted) {
       this.stopWait = null;
+      this.stopFirstBurst = null;
       this.s1Peak = null;
-      this.playCooldownUntil = this.totalSamples + Math.round(0.92 * this.sr);
+      this.playCooldownUntil = this.totalSamples + Math.round(0.95 * this.sr);
       this.stopCooldownUntil = this.totalSamples + Math.round(0.72 * this.sr);
       this.pendingPayload = { chirpEndSample: bestSamp };
 
@@ -521,8 +546,13 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     }
   }
 
-  // ==================== STOP DOWNWARD-CHIRP STAGE 2 LOCK ====================
+  // ==================== STOP DOWNWARD-CHIRP STAGE 2 LOCK (2-OF-3 CONFIRMATION) ====================
   runStopFineLock() {
+    // Expire stale first burst if no confirming 2nd/3rd burst arrived within 150 ms
+    if (this.stopFirstBurst && (this.totalSamples - this.stopFirstBurst.samp) > Math.round(0.150 * this.sr)) {
+      this.stopFirstBurst = null;
+    }
+
     const sw = this.stopWait;
     if (!sw || this.totalSamples < sw.scanAt) return;
     this.stopWait = null;
@@ -549,7 +579,7 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     const agoBest = this.totalSamples - bestSamp;
     if (agoBest < 0 || agoBest + this.stopLen >= this.ringSize - 64) return;
     const stBest = (this.writePos - agoBest - this.stopLen + this.ringSize) & this.ringMask;
-    const efBest = this.evaluateFloor(stBest, this.stopLen);
+    const efBest = this.effectiveFloor(this.evaluateFloor(stBest, this.stopLen), this.stopAmbientPower);
     const stopMfSnrDb = 10 * Math.log10((bestPower + 1e-13) / (efBest + 1e-13));
 
     // Confirm continuous descending sweep across ALL 4 quarters (rejects gap/step artifacts!)
@@ -568,49 +598,100 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
       (sq1Mid / (efBest + 1e-13)) > 6.0 && (sq2Mid / (efBest + 1e-13)) > 6.0 &&
       midEnergy > endEnergy * 0.12;
     const descendingOk = sq0r > 2.2 && sq3r > 2.2 && midOk;
-    const accepted = bestPower > this.minEnergyFloor && stopMfSnrDb >= Math.max(14.0, this.snrThresholdDb) && descendingOk;
+    const burstAccepted = bestPower > this.stopMinPower && stopMfSnrDb >= Math.max(14.0, this.snrThresholdDb) && descendingOk;
+
+    if (!burstAccepted) {
+      this.port.postMessage({
+        command: 'DIAG',
+        tag: 'STOP_S2_REJ',
+        data: {
+          mfSnrDb: Math.round(stopMfSnrDb * 10) / 10,
+          mfDb: toDb(bestPower),
+          floorDb: toDb(efBest),
+          desc: descendingOk,
+          sq0r: Math.round(sq0r * 10) / 10,
+          sq3r: Math.round(sq3r * 10) / 10
+        }
+      });
+      return;
+    }
+
+    // 2-of-3 redundant burst confirmation (leader emits 3 bursts spaced 60 ms center-to-center: 0, 60, 120 ms)
+    const prev = this.stopFirstBurst;
+    const dtSec = prev ? (bestSamp - prev.samp) / this.sr : -1;
+    const confirmedPair = prev && dtSec >= 0.044 && dtSec <= 0.138;
+
+    if (!confirmedPair) {
+      // Arm Burst 1 and wait for confirming Burst 2 (at +60 ms) or Burst 3 (at +120 ms)
+      this.stopFirstBurst = { samp: bestSamp, snrDb: stopMfSnrDb };
+      this.stopBurstGuardUntil = bestSamp + Math.round(0.036 * this.sr);
+      this.port.postMessage({
+        command: 'DIAG',
+        tag: 'STOP_S2_B1',
+        data: {
+          mfSnrDb: Math.round(stopMfSnrDb * 10) / 10,
+          mfDb: toDb(bestPower),
+          floorDb: toDb(efBest),
+          sq0r: Math.round(sq0r * 10) / 10,
+          sq3r: Math.round(sq3r * 10) / 10
+        }
+      });
+      return;
+    }
+
+    // Confirmed 2-burst STOP (~116 ms total latency, immune to single-burst ADC noise & FSK transitions)
+    const nowSamp = this.totalSamples;
+    this.stopFirstBurst = null;
+    this.s1Peak = null;
+    this.coarseWait = null;
+    this.fineScan = null;
+    this.pendingPayload = null;
+    this.stopCooldownUntil = nowSamp + Math.round(0.40 * this.sr);
+    this.playCooldownUntil = nowSamp + Math.round(0.26 * this.sr);
 
     this.port.postMessage({
       command: 'DIAG',
-      tag: accepted ? 'STOP_S2_OK' : 'STOP_S2_REJ',
+      tag: 'STOP_S2_OK',
       data: {
         mfSnrDb: Math.round(stopMfSnrDb * 10) / 10,
         mfDb: toDb(bestPower),
         floorDb: toDb(efBest),
-        desc: descendingOk,
+        dtMs: Math.round(dtSec * 1000),
         sq0r: Math.round(sq0r * 10) / 10,
         sq3r: Math.round(sq3r * 10) / 10
       }
     });
 
-    if (accepted) {
-      const nowSamp = this.totalSamples;
-      this.s1Peak = null;
-      this.coarseWait = null;
-      this.fineScan = null;
-      this.pendingPayload = null;
-      this.stopCooldownUntil = nowSamp + Math.round(0.45 * this.sr);
-      this.playCooldownUntil = nowSamp + Math.round(0.48 * this.sr);
-      this.port.postMessage({
-        command: 'DETECTED_STOP',
-        sampleOffset: bestSamp,
-        snrDb: Math.round(stopMfSnrDb * 10) / 10
-      });
-    }
+    this.port.postMessage({
+      command: 'DETECTED_STOP',
+      sampleOffset: bestSamp,
+      snrDb: Math.round(stopMfSnrDb * 10) / 10
+    });
   }
 
   // ==================== STAGE 1 DETECTORS & TELEMETRY ====================
   evaluateStopAndTelemetry() {
     const specStartIdx = (this.writePos - this.specWinLen + this.ringSize) & this.ringMask;
     const specFloor = this.evaluateFloor(specStartIdx, this.specWinLen);
-    const b176 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 17600, this.sr);
-    const b180 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 18000, this.sr);
-    const b185 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 18500, this.sr);
-    const b187 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 18700, this.sr);
-    const b190 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 19000, this.sr);
+    const b192 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 19200, this.sr);
+    const b195 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 19500, this.sr);
+    const b198 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 19800, this.sr);
+    const b201 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 20100, this.sr);
+    const b202 = goertzelPower(this.ring, this.ringMask, specStartIdx, this.specWinLen, 20200, this.sr);
 
-    const maxBin = Math.max(b176, b180, b185, b187, b190);
-    const maxSnrDb = 10 * Math.log10((maxBin + 1e-13) / (specFloor + 1e-13));
+    const maxBin = Math.max(b192, b195, b198, b201, b202);
+    const inBandMean = (b192 + b195 + b198 + b201 + b202) / 5.0;
+
+    // Update adaptive slow EMA of 12 ms in-band floor for SPEC telemetry on quiet idle frames
+    const isIdle = !this.s1Peak && !this.coarseWait && !this.fineScan && !this.pendingPayload &&
+      !this.stopWait && !this.stopFirstBurst &&
+      this.totalSamples >= this.playCooldownUntil && this.totalSamples >= this.stopCooldownUntil;
+    if (isIdle) {
+      this.ambientInBandPower = this.updateAmbientEma(this.ambientInBandPower, inBandMean, 1e-8);
+    }
+
+    const effSpecFloor = this.effectiveFloor(specFloor, this.ambientInBandPower);
+    const maxSnrDb = 10 * Math.log10((maxBin + 1e-13) / (effSpecFloor + 1e-13));
 
     // Low-rate UI telemetry (~6 Hz)
     this.telemetryCounter++;
@@ -634,20 +715,21 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
         tag: isSpikeSpec ? 'SPEC_SPIKE' : 'SPEC',
         data: {
           fl: toDb(specFloor),
-          b176: toDb(b176),
-          b180: toDb(b180),
-          b185: toDb(b185),
-          b187: toDb(b187),
-          b190: toDb(b190),
+          amb: toDb(this.ambientInBandPower),
+          b192: toDb(b192),
+          b195: toDb(b195),
+          b198: toDb(b198),
+          b201: toDb(b201),
+          b202: toDb(b202),
           snr: Math.round(maxSnrDb * 10) / 10
         }
       });
     }
 
-    // STOP Stage 1: 36 ms descending staircase (blocked while a confirmed PLAY FSK decode is active)
-    if (!this.pendingPayload && !this.stopWait && this.totalSamples >= this.stopCooldownUntil) {
+    // STOP Stage 1: 48 ms descending staircase (blocked while a confirmed PLAY FSK decode is active)
+    if (!this.pendingPayload && !this.stopWait && this.totalSamples >= this.stopCooldownUntil && this.totalSamples >= this.stopBurstGuardUntil) {
       const sStIdx = (this.writePos - this.stopLen + this.ringSize) & this.ringMask;
-      const sFloor = this.evaluateFloor(sStIdx, this.stopLen);
+      const sFloor = this.effectiveFloor(this.evaluateFloor(sStIdx, this.stopLen), this.stopAmbientPower);
       let sDiag = 0;
       let sAnti = 0;
       let sSubOk = 0;
@@ -674,7 +756,11 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
       const sSlope = sDiag / (sAnti + 1e-13);
       const sq0r = sq0Hi / (sq0Lo + 1e-13);
       const sq3r = sq3Lo / (sq3Hi + 1e-13);
-      const stopS1Ok = sSubOk >= 3 && sDiagSnrDb >= 10.0 && sSlope >= 2.6 && sq0r > 1.8 && sq3r > 1.8;
+      const stopS1Ok = sDiagAvg > this.stopMinPower && sSubOk >= 3 && sDiagSnrDb >= 10.0 && sSlope >= 2.6 && sq0r > 1.8 && sq3r > 1.8;
+
+      if (isIdle && !stopS1Ok) {
+        this.stopAmbientPower = this.updateAmbientEma(this.stopAmbientPower, (sDiag + sAnti) / 8.0, 1e-8);
+      }
 
       if (stopS1Ok || (sDiagAvg > DIAG_MIN_POWER && sSubOk >= 2 && sDiagSnrDb >= 8.0 && (this.totalSamples - this.lastStopCandSamp) >= Math.round(0.18 * this.sr))) {
         this.lastStopCandSamp = this.totalSamples;
@@ -705,7 +791,7 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     if (this.coarseWait || this.fineScan || this.totalSamples < this.playCooldownUntil) return;
 
     const cStIdx = (this.writePos - this.chirpLen + this.ringSize) & this.ringMask;
-    const cFloor = this.evaluateFloor(cStIdx, this.chirpLen);
+    const cFloor = this.effectiveFloor(this.evaluateFloor(cStIdx, this.chirpLen), this.playAmbientPower);
     let diag = 0;
     let anti = 0;
     let subOk = 0;
@@ -732,8 +818,13 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
     const slopeRatio = diag / (anti + 1e-13);
     const q0r = q0Lo / (q0Hi + 1e-13);
     const q3r = q3Hi / (q3Lo + 1e-13);
-    // Relaxed to subOk >= 3 so extreme roll-off at 18.8 kHz still invokes Stage 2 I/Q lock
+    // Relaxed to subOk >= 3 so extreme roll-off at 20.1 kHz still invokes Stage 2 I/Q lock
     const s1Triggered = subOk >= 3 && diagSnrDb >= 10.0 && slopeRatio >= 2.8 && q0r > 1.8 && q3r > 1.8;
+
+    // Track ambient in-band noise floor at exact PLAY quarter resolution (105 ms) on quiet idle frames
+    if (!s1Triggered && !this.s1Peak && !this.pendingPayload && !this.stopWait && !this.stopFirstBurst && this.totalSamples >= this.stopCooldownUntil) {
+      this.playAmbientPower = this.updateAmbientEma(this.playAmbientPower, (diag + anti) / 8.0, 1e-9);
+    }
 
     if (s1Triggered || (diagAvg > DIAG_MIN_POWER && subOk >= 2 && diagSnrDb >= 8.0 && (this.totalSamples - this.lastChirpCandSamp) >= Math.round(0.20 * this.sr))) {
       this.lastChirpCandSamp = this.totalSamples;
@@ -766,7 +857,7 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
       this.s1Peak = null;
       this.coarseWait = {
         centerSamp: peakS,
-        scanAt: Math.max(this.totalSamples, peakS + Math.round(0.034 * this.sr))
+        scanAt: Math.max(this.totalSamples, peakS + Math.round(0.048 * this.sr))
       };
     }
   }
@@ -786,8 +877,8 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
         if (this.coarseWait || this.fineScan) {
           this.stepPlayFineScan();
         }
-        // Complete STOP Stage 2 lock promptly once buffered
-        if (this.stopWait) {
+        // Complete STOP Stage 2 lock promptly once buffered (and expire stale Burst 1)
+        if (this.stopWait || this.stopFirstBurst) {
           this.runStopFineLock();
         }
         // Decode pending FSK payload as soon as all 19 symbols + search margin arrive

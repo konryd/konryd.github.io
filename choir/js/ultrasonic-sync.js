@@ -2,16 +2,19 @@
   'use strict';
 
   /**
-   * Near-Ultrasonic Synchronized PWA Audio Engine (Leader TX + Follower RX, v5)
+   * Near-Ultrasonic Synchronized PWA Audio Engine (Leader TX + Follower RX, v5.3)
    *
-   * Zero-network acoustic synchronization in the 17.5 - 19.0 kHz sweet spot:
-   *  - PLAY cue: 280 ms Tukey(0.15) upward linear chirp (17.5 -> 19.0 kHz)
-   *              + 44 ms guard + 2-bit channel calibration [0, 1]
-   *              + 17-bit FSK payload (17.6 kHz = 0, 18.7 kHz = 1, 19 ms tone + 6 ms silence):
+   * Gentle, young-ear-friendly acoustic synchronization in 19.1 - 20.2 kHz:
+   *  - Reduced digital TX gain (0.38) prevents tiny phone speaker distortion/rattle
+   *  - Smooth Tukey envelopes (alpha=0.40 PLAY, alpha=0.45 STOP, 4.5 ms FSK ramps) remove onset clicks
+   *  - Warm low/mid-frequency musical chime psychoacoustically masks the carrier on the Leader
+   *  - PLAY cue: 420 ms Tukey(0.40) upward linear chirp (19.1 -> 20.2 kHz)
+   *              + 56 ms guard + 2-bit channel calibration [0, 1]
+   *              + 17-bit FSK payload (19.2 kHz = 0, 20.1 kHz = 1, 19 ms tone + 6 ms silence):
    *                8-bit exact beat offset (0..228) + 3-bit tempoIdx (0..6) + 6-bit masked CRC-6
    *  - Future-timestamp scheduling: T_play = T_detect + DELTA_MARGIN - tau_output
-   *  - STOP cue: 3x 36 ms full-scale Tukey(0.20) downward linear chirps (19.0 -> 17.5 kHz)
-   *              spaced by 12 ms gaps for immediate (~44 ms) graceful 30 ms fade-out
+   *  - STOP cue: 3x 48 ms Tukey(0.45) downward linear chirps (20.2 -> 19.1 kHz, 12 ms gaps)
+   *              confirmed via 2-of-3 bursts (~116 ms latency) for zero false stops
    */
 
   const WORKLET_URL = './js/ultrasonic-worklet.js';
@@ -19,30 +22,33 @@
   const DEVICE_ID_STORAGE_KEY = 'konryd_choir_device_id_v1';
   const MAX_LOG_ENTRIES = 350;
 
-  const CHIRP_F0 = 17500;
-  const CHIRP_F1 = 19000;
-  const CHIRP_DUR_SEC = 0.280;
-  const CHIRP_TUKEY_ALPHA = 0.15;
+  // Gentle linear-region speaker drive (relies on 420 ms matched-filter processing gain instead of high SPL)
+  const ULTRASONIC_TX_GAIN = 0.38;
 
-  // Orthogonal FSK with 44 ms post-chirp gap (> 36 ms STOP window) & 6 ms inter-bit silent gaps
-  const PAYLOAD_GAP_SEC = 0.044;
+  const CHIRP_F0 = 19100;
+  const CHIRP_F1 = 20200;
+  const CHIRP_DUR_SEC = 0.420;
+  const CHIRP_TUKEY_ALPHA = 0.40;
+
+  // Orthogonal FSK with 56 ms post-chirp gap (> 48 ms STOP window) & 4.5 ms smooth cosine symbol ramps
+  const PAYLOAD_GAP_SEC = 0.056;
   const PAYLOAD_BIT_SEC = 0.025;
   const PAYLOAD_TONE_SEC = 0.019;
-  const PAYLOAD_F0 = 17600;
-  const PAYLOAD_F1 = 18700;
+  const PAYLOAD_F0 = 19200;
+  const PAYLOAD_F1 = 20100;
   const PAYLOAD_DATA_BITS = 17; // 8-bit beatOffset (0..228) + 3-bit tempoIdx (0..6) + 6-bit masked CRC-6
   const CRC6_XOR_MASK = 0x2A;   // Prevents all-zeros (0x00000) noise from ever passing CRC
 
-  // Full-scale downward linear chirp STOP bursts (19.0 -> 17.5 kHz)
-  const STOP_F0 = 19000;
-  const STOP_F1 = 17500;
-  const STOP_BURST_SEC = 0.036;
+  // Smooth downward linear chirp STOP bursts (20.2 -> 19.1 kHz, 60 ms center-to-center cadence)
+  const STOP_F0 = 20200;
+  const STOP_F1 = 19100;
+  const STOP_BURST_SEC = 0.048;
   const STOP_GAP_SEC = 0.012;
   const STOP_BURST_COUNT = 3;
-  const STOP_TUKEY_ALPHA = 0.20;
+  const STOP_TUKEY_ALPHA = 0.45;
 
-  // Fixed future execution margin after chirp end (535 ms payload + 315 ms Bluetooth headroom)
-  const DELTA_MARGIN_SEC = 0.850;
+  // Fixed future execution margin after chirp end (547 ms payload + 333 ms Bluetooth headroom)
+  const DELTA_MARGIN_SEC = 0.880;
 
   function tukeyWindow(n, length, alpha) {
     if (length <= 1 || alpha <= 0) return 1.0;
@@ -226,7 +232,7 @@
     const totalN = chirpN + gapN + totalSyms * bitN;
     const samples = new Float32Array(totalN);
 
-    // 1. 280 ms Tukey(0.15) upward linear chirp: 17.5 kHz -> 19.0 kHz
+    // 1. 420 ms Tukey(0.40) upward linear chirp: 19.1 kHz -> 20.2 kHz (smooth 84 ms fades)
     const k = (CHIRP_F1 - CHIRP_F0) / CHIRP_DUR_SEC;
     for (let n = 0; n < chirpN; n++) {
       const t = n / sr;
@@ -242,12 +248,12 @@
       syms.push((word >> (PAYLOAD_DATA_BITS - 1 - b)) & 1);
     }
 
-    // Gentle pre-emphasis (0.94 @ 18.7 kHz vs 0.78 @ 17.6 kHz) + 6 ms trailing silent gap per bit
-    const edgeN = Math.max(8, Math.round(0.0022 * sr));
+    // Gentle pre-emphasis (0.96 @ 20.1 kHz vs 0.78 @ 19.2 kHz) + 4.5 ms cosine ramps (zero buzz/clicks)
+    const edgeN = Math.max(12, Math.round(0.0045 * sr));
     for (let sIdx = 0; sIdx < syms.length; sIdx++) {
       const bitVal = syms[sIdx];
       const freq = bitVal ? PAYLOAD_F1 : PAYLOAD_F0;
-      const amp = bitVal ? 0.94 : 0.78;
+      const amp = bitVal ? 0.96 : 0.78;
       const base = chirpN + gapN + sIdx * bitN;
       for (let n = 0; n < toneN; n++) {
         let env = 1.0;
@@ -326,8 +332,92 @@
   }
 
   // ==================== LEADER TX API ====================
+  const txState = {
+    activeSrc: null,
+    activeGain: null,
+    activeCtx: null,
+    activeMaskNodes: []
+  };
+
+  function cancelActiveTx(audioCtx) {
+    const prevCtx = txState.activeCtx || audioCtx;
+    if (txState.activeSrc) {
+      const prevSrc = txState.activeSrc;
+      const prevGain = txState.activeGain;
+      txState.activeSrc = null;
+      txState.activeGain = null;
+      try {
+        if (prevGain && prevCtx) {
+          const now = prevCtx.currentTime;
+          prevGain.gain.cancelScheduledValues(now);
+          prevGain.gain.setValueAtTime(prevGain.gain.value, now);
+          prevGain.gain.linearRampToValueAtTime(0.0001, now + 0.004);
+        }
+        prevSrc.stop(prevCtx ? prevCtx.currentTime + 0.006 : 0);
+      } catch (_) {}
+    }
+    if (txState.activeMaskNodes.length) {
+      const nodes = txState.activeMaskNodes.splice(0);
+      nodes.forEach(({ osc, gain }) => {
+        try {
+          if (gain && prevCtx) {
+            const now = prevCtx.currentTime;
+            gain.gain.cancelScheduledValues(now);
+            gain.gain.setValueAtTime(gain.gain.value, now);
+            gain.gain.linearRampToValueAtTime(0.0001, now + 0.015);
+          }
+          osc.stop(prevCtx ? prevCtx.currentTime + 0.02 : 0);
+        } catch (_) {}
+      });
+    }
+    txState.activeCtx = null;
+  }
+
+  /**
+   * Psychoacoustic musical masking cue (strictly pure sines <= 1.2 kHz -> zero leakage above 3 kHz).
+   * Soft warm bell fifth on PLAY and gentle muted chime on STOP so young ears hear only a pleasant cue.
+   */
+  function scheduleMaskingChime(audioCtx, kind, startTime) {
+    const notes = kind === 'play'
+      ? [
+          { freq: 392.00, delay: 0.00, dur: 0.44, peak: 0.095 }, // G4 warm fundamental
+          { freq: 783.99, delay: 0.00, dur: 0.26, peak: 0.028 }, // G5 soft octave shimmer
+          { freq: 587.33, delay: 0.16, dur: 0.56, peak: 0.085 }, // D5 gentle ascending fifth
+          { freq: 1174.66, delay: 0.16, dur: 0.30, peak: 0.022 } // D6 soft upper overtone
+        ]
+      : [
+          { freq: 523.25, delay: 0.00, dur: 0.15, peak: 0.075 }, // C5 soft muted tap
+          { freq: 392.00, delay: 0.05, dur: 0.18, peak: 0.070 }  // G4 gentle release
+        ];
+
+    notes.forEach(({ freq, delay, dur, peak }) => {
+      try {
+        const osc = audioCtx.createOscillator();
+        const g = audioCtx.createGain();
+        const t0 = startTime + delay;
+        const attack = 0.022;
+        osc.type = 'sine';
+        osc.frequency.setValueAtTime(freq, t0);
+        g.gain.setValueAtTime(0.0001, t0);
+        g.gain.linearRampToValueAtTime(peak, t0 + attack);
+        g.gain.exponentialRampToValueAtTime(0.0001, t0 + dur);
+        osc.connect(g);
+        g.connect(audioCtx.destination);
+        osc.start(t0);
+        osc.stop(t0 + dur + 0.02);
+        const entry = { osc, gain: g };
+        txState.activeMaskNodes.push(entry);
+        osc.onended = () => {
+          const idx = txState.activeMaskNodes.indexOf(entry);
+          if (idx >= 0) txState.activeMaskNodes.splice(idx, 1);
+        };
+      } catch (_) {}
+    });
+  }
+
   function emitPlayCue(audioCtx, opts) {
     if (!audioCtx) return null;
+    cancelActiveTx(audioCtx);
     const beatOffset = opts && typeof opts.beatOffset === 'number' ? opts.beatOffset : 0;
     const tempoIdx = opts && typeof opts.tempoIdx === 'number' ? opts.tempoIdx : 3;
 
@@ -335,14 +425,25 @@
     const buf = createAudioBufferFromFloat32(audioCtx, samples);
     const src = audioCtx.createBufferSource();
     const txGain = audioCtx.createGain();
-    txGain.gain.value = 0.98;
+    txGain.gain.value = ULTRASONIC_TX_GAIN;
 
     src.buffer = buf;
     src.connect(txGain);
     txGain.connect(audioCtx.destination);
+    txState.activeSrc = src;
+    txState.activeGain = txGain;
+    txState.activeCtx = audioCtx;
+    src.onended = () => {
+      if (txState.activeSrc === src) {
+        txState.activeSrc = null;
+        txState.activeGain = null;
+        txState.activeCtx = null;
+      }
+    };
 
     const txStart = audioCtx.currentTime + 0.035;
     src.start(txStart);
+    scheduleMaskingChime(audioCtx, 'play', txStart);
 
     // Exact synchronized execution timestamp matching follower's T_detect + DELTA_MARGIN
     const chirpEnd = txStart + CHIRP_DUR_SEC;
@@ -351,6 +452,7 @@
     logEvent('TX_PLAY', {
       beat: beatOffset,
       tempoIdx,
+      gain: ULTRASONIC_TX_GAIN,
       sr: audioCtx.sampleRate,
       ctxState: audioCtx.state,
       txStart,
@@ -363,20 +465,33 @@
 
   function emitStopCue(audioCtx) {
     if (!audioCtx) return null;
+    cancelActiveTx(audioCtx);
     const samples = buildStopCueSamples(audioCtx.sampleRate);
     const buf = createAudioBufferFromFloat32(audioCtx, samples);
     const src = audioCtx.createBufferSource();
     const txGain = audioCtx.createGain();
-    txGain.gain.value = 0.98;
+    txGain.gain.value = ULTRASONIC_TX_GAIN;
 
     src.buffer = buf;
     src.connect(txGain);
     txGain.connect(audioCtx.destination);
+    txState.activeSrc = src;
+    txState.activeGain = txGain;
+    txState.activeCtx = audioCtx;
+    src.onended = () => {
+      if (txState.activeSrc === src) {
+        txState.activeSrc = null;
+        txState.activeGain = null;
+        txState.activeCtx = null;
+      }
+    };
 
     const txStart = audioCtx.currentTime + 0.01;
     src.start(txStart);
+    scheduleMaskingChime(audioCtx, 'stop', txStart);
     const durSec = samples.length / audioCtx.sampleRate;
     logEvent('TX_STOP', {
+      gain: ULTRASONIC_TX_GAIN,
       sr: audioCtx.sampleRate,
       ctxState: audioCtx.state,
       txStart,
@@ -531,8 +646,8 @@
       rx.pendingPlayMeta = meta;
       setRxState('ARMED', { targetPlayTime, snrDb: msg.snrDb });
 
-      // Wait up to ~575 ms for the 19-symbol FSK offset+tempo payload, then commit at exact T_play
-      const commitWaitMs = Math.max(30, Math.min(575, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
+      // Wait up to ~600 ms for the 19-symbol FSK offset+tempo payload, then commit at exact T_play
+      const commitWaitMs = Math.max(30, Math.min(600, (targetPlayTime - rx.audioCtx.currentTime - 0.045) * 1000));
       logEvent('RX_PLAY_ARMED', {
         snrDb: msg.snrDb,
         ageMs: Math.round(ageSec * 1000),
