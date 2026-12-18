@@ -74,7 +74,7 @@
   }
 
   function encodePayloadBits(beatOffset, tempoIdx) {
-    const b = Math.max(0, Math.min(228, Math.round(beatOffset || 0)));
+    const b = Math.max(0, Math.min(255, Math.round(beatOffset || 0)));
     const t = Math.max(0, Math.min(6, Math.round(tempoIdx || 0)));
     const data11 = ((b & 0xFF) << 3) | (t & 0x07);
     const check = crc6(data11);

@@ -388,6 +388,9 @@
         });
       }
 
+      let slurStartNote = null;
+      let tieStartNote = null;
+
       measureLayouts.forEach((ml, mIdxInLine) => {
         const { measure, startX, endX, width, hasKeyChange, keyChangePad } = ml;
 
@@ -569,7 +572,6 @@
           });
         });
 
-        let slurStartNote = null;
         positionedNotes.forEach((pn) => {
           const { note, x, y } = pn;
           if (note.isRest) return;
@@ -676,24 +678,38 @@
           const isHollow = note.type === 'half' || note.type === 'whole';
           const isAccentNote = note.toneStyle === 'accent';
           const isSoftNote = note.toneStyle === 'soft';
-          const headAttrs = {
-            cx: x,
-            cy: y,
-            rx: isAccentNote ? 6.0 : (isSoftNote ? 4.8 : 5.3),
-            ry: isAccentNote ? 4.5 : (isSoftNote ? 3.6 : 4.0),
-            transform: `rotate(-20 ${x} ${y})`,
-            fill: isHollow ? '#FFFFFF' : '#1F2937',
-            class: isHollow ? 'score-notehead score-notehead--hollow' : 'score-notehead',
-            'data-uid': note.uid
-          };
-          if (isSoftNote) {
-            headAttrs.opacity = '0.42';
+          let head;
+          if (note.isShout) {
+            // Bold percussive X-notehead for unpitched shout ("Yeah!")
+            head = svgEl('path', {
+              d: `M ${(x - 5.2).toFixed(1)} ${(y - 4.6).toFixed(1)} L ${(x + 5.2).toFixed(1)} ${(y + 4.6).toFixed(1)} M ${(x - 5.2).toFixed(1)} ${(y + 4.6).toFixed(1)} L ${(x + 5.2).toFixed(1)} ${(y - 4.6).toFixed(1)}`,
+              fill: 'none',
+              stroke: '#BE123C',
+              'stroke-width': 2.4,
+              'stroke-linecap': 'round',
+              class: 'score-notehead score-notehead--shout',
+              'data-uid': note.uid
+            });
+          } else {
+            const headAttrs = {
+              cx: x,
+              cy: y,
+              rx: isAccentNote ? 6.0 : (isSoftNote ? 4.8 : 5.3),
+              ry: isAccentNote ? 4.5 : (isSoftNote ? 3.6 : 4.0),
+              transform: `rotate(-20 ${x} ${y})`,
+              fill: isHollow ? '#FFFFFF' : '#1F2937',
+              class: isHollow ? 'score-notehead score-notehead--hollow' : 'score-notehead',
+              'data-uid': note.uid
+            };
+            if (isSoftNote) {
+              headAttrs.opacity = '0.42';
+            }
+            if (isHollow) {
+              headAttrs.stroke = '#1F2937';
+              headAttrs['stroke-width'] = 1.9;
+            }
+            head = svgEl('ellipse', headAttrs);
           }
-          if (isHollow) {
-            headAttrs.stroke = '#1F2937';
-            headAttrs['stroke-width'] = 1.9;
-          }
-          const head = svgEl('ellipse', headAttrs);
           lineGroup.appendChild(head);
           noteRefs.push({
             uid: note.uid,
@@ -702,8 +718,8 @@
             el: head
           });
 
-          // Crisp musical accent mark (>) opposite the stem for emphasized notes
-          if (isAccentNote) {
+          // Crisp musical accent mark (>) opposite the stem for emphasized notes & percussive shouts
+          if (isAccentNote || note.isShout) {
             const staffTopY = topY + STAFF_TOP_IN_LINE;
             const staffBottomY = topY + STAFF_BOTTOM_IN_LINE;
             const accY = pn.stemDown
@@ -712,7 +728,7 @@
             const accPath = svgEl('path', {
               d: `M ${(x - 5.2).toFixed(1)} ${(accY - 3.2).toFixed(1)} L ${(x + 5.2).toFixed(1)} ${accY.toFixed(1)} L ${(x - 5.2).toFixed(1)} ${(accY + 3.2).toFixed(1)}`,
               fill: 'none',
-              stroke: '#1F2937',
+              stroke: note.isShout ? '#BE123C' : '#1F2937',
               'stroke-width': 2.0,
               'stroke-linecap': 'round',
               'stroke-linejoin': 'round',
@@ -785,13 +801,13 @@
 
           if (note.slurs.includes('start')) {
             slurStartNote = pn;
-          } else if (note.slurs.includes('stop') && slurStartNote) {
-            const sx1 = slurStartNote.x;
-            const sy1 = slurStartNote.y + 8.5;
+          } else if (note.slurs.includes('stop')) {
+            const sx1 = slurStartNote ? slurStartNote.x : Math.max(startX + 4, x - 24);
+            const sy1 = slurStartNote ? slurStartNote.y + 8.5 : y + 10;
             const sx2 = x;
             const sy2 = y + 8.5;
             const cx = (sx1 + sx2) / 2;
-            const cy = Math.max(sy1, sy2) + 9;
+            const cy = Math.max(sy1, sy2) + 9.5;
             lineGroup.appendChild(svgEl('path', {
               d: `M ${sx1} ${sy1} Q ${cx} ${cy} ${sx2} ${sy2}`,
               fill: 'none',
@@ -800,6 +816,25 @@
               'stroke-linecap': 'round'
             }));
             slurStartNote = null;
+          }
+
+          if (Array.isArray(note.ties) && note.ties.includes('start')) {
+            tieStartNote = pn;
+          } else if (Array.isArray(note.ties) && note.ties.includes('stop') && tieStartNote) {
+            const tx1 = tieStartNote.x + 4;
+            const ty1 = tieStartNote.y + 8.5;
+            const tx2 = x - 4;
+            const ty2 = y + 8.5;
+            const tcx = (tx1 + tx2) / 2;
+            const tcy = Math.max(ty1, ty2) + 9.5;
+            lineGroup.appendChild(svgEl('path', {
+              d: `M ${tx1} ${ty1} Q ${tcx} ${tcy} ${tx2} ${ty2}`,
+              fill: 'none',
+              stroke: '#334155',
+              'stroke-width': 1.7,
+              'stroke-linecap': 'round'
+            }));
+            tieStartNote = null;
           }
 
           // Lyric syllable below the note

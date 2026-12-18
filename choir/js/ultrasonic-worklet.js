@@ -301,7 +301,7 @@ class AcousticDetectorProcessor extends AudioWorkletProcessor {
       const beatOffset = (data11 >> 3) & 0xFF;
       const tempoIdx = data11 & 0x07;
       return {
-        ok: expCrc === rxCrc && beatOffset <= 228 && tempoIdx <= 6,
+        ok: expCrc === rxCrc && beatOffset <= 255 && tempoIdx <= 6,
         beatOffset,
         tempoIdx,
         crcExp: expCrc,

@@ -89,7 +89,8 @@
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
-  const SOLO_SCORE = './musicxml/all-a-l.musicxml';
+  const SOLO_SCORE = './musicxml/all.musicxml';
+  const ALL_SCORE = SOLO_SCORE;
   const ALL_A_L_SCORE = SOLO_SCORE;
   const ALL_A_K_SCORE = SOLO_SCORE;
   const KONTRALT_SCORE = './musicxml/kontralt-b-e.musicxml';
@@ -159,7 +160,8 @@
       number: sNum,
       title: 'Sekcja L',
       subtitle: cfg.subtitle,
-      hasMoreComing: true,
+      unlockAfterSections: cfg.unlockAfterSections || null,
+      hasMoreComing: false,
       stations: [
         {
           id: `${prefix}-s${sNum}-e1`,
@@ -798,6 +800,7 @@
           number: 5,
           title: 'Sekcje I, J, K',
           subtitle: '„Flip your wings and fly up high! … You can do it if you try! … Like a bird up in the sky!”',
+          unlockAfterSections: ['alt-sec-4'],
           hasMoreComing: false,
           stations: [
             {
@@ -871,6 +874,7 @@
         },
         buildSectionL('alt', 6, {
           partId: 'P4',
+          unlockAfterSections: ['alt-sec-5'],
           subtitle: 'Wokaliza „Du we du du…” (pierwsza wolta, bez repetycji)',
           fadeInCue: { partId: 'P4', startMeasure: 95, endMeasure: 96, targetStartBeat: 0, minGain: 0.08, maxGain: 0.45 },
           withBgTitle: 'Szybko z Sopranem i Kontraltem',
@@ -882,29 +886,343 @@
           withBgInstruction: 'Zaśpiewaj sekcję L szybciej (70–100 BPM) z cichym sopranem i kontraltem w tle — trzy głosy przeplatają się w szybkiej wokalizie.'
         }),
         {
+          id: 'alt-sec-7',
+          number: 7,
+          title: 'Sekcje M, N, O',
+          subtitle: 'Znany temat w a-moll („Rhythm of life…”) — w M unisono z sopranem, w N i O „To feel that…”',
+          unlockAfterSections: ['alt-sec-6'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'alt-s7-e1',
+              code: 'Ćwiczenie 7.1',
+              number: 1,
+              title: 'Własny głos (M, N, O)',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 105, endMeasure: 105, startBeatInFirst: 1.5, keyFifths: 0, fillFirstMeasureLyrics: ['And', 'the'] },
+                { partId: 'P4', startMeasure: 106, endMeasure: 113, rehearsal: 'M' },
+                { partId: 'P4', startMeasure: 114, endMeasure: 121, rehearsal: 'N' },
+                { partId: 'P4', startMeasure: 122, endMeasure: 130, rehearsal: 'O', endBeatInLast: 0.5, clearLastRehearsal: true }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 1,
+              instruction: 'Ten materiał znasz już z początku utworu, teraz przeniesiony wyżej do a-moll — ruszamy od razu w 70 BPM (regulacja 60–100 BPM). W sekcji M śpiewasz główną melodię, a w N i O przechodzisz na „To feel that…”. Zwróć uwagę na skok w górę na samym końcu O („feet!”).'
+            },
+            {
+              id: 'alt-s7-e2',
+              code: 'Ćwiczenie 7.2',
+              number: 2,
+              title: 'Z Sopranem i Kontraltem',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              mixBadge: 'Alt + Sopran i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 105, endMeasure: 105, startBeatInFirst: 1.5, keyFifths: 0, fillFirstMeasureLyrics: ['And', 'the'] },
+                { partId: 'P4', startMeasure: 106, endMeasure: 113, rehearsal: 'M' },
+                { partId: 'P4', startMeasure: 114, endMeasure: 121, rehearsal: 'N' },
+                { partId: 'P4', startMeasure: 122, endMeasure: 130, rehearsal: 'O', endBeatInLast: 0.5, clearLastRehearsal: true }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', startMeasure: 105, endMeasure: 130, startBeatInFirst: 1.5, endBeatInLast: 0.5, targetStartBeat: 2, gain: 0.24 },
+                { partId: 'P5', startMeasure: 114, endMeasure: 130, endBeatInLast: 0.5, targetStartBeat: 20, gain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 1,
+              instruction: 'Zaśpiewaj sekcje M, N i O z wyraźnie słyszalnymi pozostałymi głosami w tle (70–100 BPM): w M śpiewacie razem z sopranem, w N dołącza kontralt w unisonie z altem, a w O kontralt przechodzi na „Go, go, go!”.'
+            },
+            {
+              id: 'alt-s7-e3',
+              code: 'Ćwiczenie 7.3',
+              number: 3,
+              title: 'Różnica na końcu: N a O („feet!”)',
+              badge: 'focus',
+              badgeLabel: 'Szczegół',
+              type: 'variant-compare',
+              tempo: 70,
+              countInMeasures: 2,
+              variants: [
+                {
+                  id: 'alt-no-v1',
+                  badge: 'Koniec N',
+                  title: 'Koniec sekcji N — krótkie „feet!” i pauza',
+                  captionHtml: 'tingle in your feet! <em>(pauza)</em>',
+                  tempo: 70,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.50, step: 'B', alter: 0, octave: 3, durationBeats: 0.50, text: 'To', gainScale: 0.30 },
+                    { beat: 3.00, step: 'B', alter: 0, octave: 3, durationBeats: 0.50, text: 'feel', gainScale: 0.48 },
+                    { beat: 3.50, step: 'B', alter: 0, octave: 3, durationBeats: 0.50, text: 'that', gainScale: 0.68 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: 0,
+                    pxPerBeat: 144,
+                    notes: [
+                      { step: 'B', alter: 0, octave: 3, duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'tin', syllabic: 'begin' } },
+                      { step: 'C', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'gle', syllabic: 'end' } },
+                      { step: 'C', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'in', syllabic: 'single' } },
+                      { step: 'B', alter: 0, octave: 3, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'your', syllabic: 'single' } },
+                      { step: 'C', alter: 0, octave: 4, duration: 2, type: 'eighth', lyric: { text: 'feet!', syllabic: 'single' } },
+                      { isRest: true, duration: 2, type: 'eighth' }
+                    ]
+                  }
+                },
+                {
+                  id: 'alt-no-v2',
+                  badge: 'Koniec O',
+                  title: 'Koniec sekcji O — skok w górę po łuku (C4 → E4 → A4)',
+                  captionHtml: 'tingle in your fee<strong>eeet!</strong> (w górę C→E→A)',
+                  tempo: 70,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.50, step: 'B', alter: 0, octave: 3, durationBeats: 0.50, text: 'To', gainScale: 0.30 },
+                    { beat: 3.00, step: 'B', alter: 0, octave: 3, durationBeats: 0.50, text: 'feel', gainScale: 0.48 },
+                    { beat: 3.50, step: 'B', alter: 0, octave: 3, durationBeats: 0.50, text: 'that', gainScale: 0.68 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: 0,
+                    pxPerBeat: 120,
+                    measures: [
+                      {
+                        number: 129,
+                        notes: [
+                          { step: 'B', alter: 0, octave: 3, duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'tin', syllabic: 'begin' } },
+                          { step: 'C', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'gle', syllabic: 'end' } },
+                          { step: 'C', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'continue' }, lyric: { text: 'in', syllabic: 'single' } },
+                          { step: 'B', alter: 0, octave: 3, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'your', syllabic: 'single' } },
+                          { step: 'C', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, slurs: ['start'], lyric: { text: 'fee', syllabic: 'begin' } },
+                          { step: 'E', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, gainScale: 1.5, accentText: true, lyric: { text: 'ee', syllabic: 'middle' } }
+                        ]
+                      },
+                      {
+                        number: 130,
+                        notes: [
+                          { step: 'A', alter: 0, octave: 4, duration: 2, type: 'eighth', slurs: ['stop'], gainScale: 1.75, accentText: true, lyric: { text: 'et!', syllabic: 'end' } },
+                          { isRest: true, duration: 2, type: 'eighth' },
+                          { isRest: true, duration: 4, type: 'quarter' }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              instruction: 'Sekcje N i O brzmią w alcie identycznie aż do samego końca! Porównaj zakończenie na „tingle in your feet!” (70 BPM): w N kończysz krótko na C4 z pauzą, a w O zamiast pauzy wybijasz się płynnie w górę po łuku C4 → E4 → A4.'
+            }
+          ]
+        },
+        {
+          id: 'alt-sec-8',
+          number: 8,
+          title: 'Sekcja P',
+          subtitle: 'Wejście od „To feel that tingle in your feet!” po łuku w górę i nagłe urwanie na „in your…”',
+          unlockAfterSections: ['alt-sec-7'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'alt-s8-e1',
+              code: 'Ćwiczenie 8.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 128, endMeasure: 129 },
+                { partId: 'P4', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              fadeInCue: { partId: 'P4', startMeasure: 126, endMeasure: 127, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Ćwiczenie wejścia w sekcję P w wolnym tempie (50 BPM, regulacja 40–70 BPM). Zaczynasz od „To feel that tingle in your feet!”, wybijasz się po łuku C4 → E4 → A4 na wysokie „To feel the rhythm of life!” i na końcu nagle urywasz frazę ósemkami na „tingle in your…”.'
+            },
+            {
+              id: 'alt-s8-e2',
+              code: 'Ćwiczenie 8.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 128, endMeasure: 129 },
+                { partId: 'P4', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              fadeInCue: { partId: 'P4', startMeasure: 126, endMeasure: 127, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj wejście i całą sekcję P w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM) — pilnuj pewnego skoku w górę na przejściu do P i urwania tekstu na „your…”.'
+            },
+            {
+              id: 'alt-s8-e3',
+              code: 'Ćwiczenie 8.3',
+              number: 3,
+              title: 'Szybko z Sopranem i Kontraltem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Alt + Sopran i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 128, endMeasure: 129 },
+                { partId: 'P4', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', startMeasure: 126, endMeasure: 137, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+                { partId: 'P5', startMeasure: 126, endMeasure: 137, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj wejście i sekcję P (70–100 BPM) z sopranem i kontraltem w tle — wszystkie trzy głosy łączą się na akordzie w P i razem urywają frazę na „your…”.'
+            }
+          ]
+        },
+        {
+          id: 'alt-sec-9',
+          number: 9,
+          title: 'Sekcje Q i R (Finał)',
+          subtitle: '„Spread the wing…” → „Yes! We’ve got the rhythm of life!” → perkusyjne okrzyki „Yeah!” (×) i finałowe „Life!”',
+          unlockAfterSections: ['alt-sec-8'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'alt-s9-e1',
+              code: 'Ćwiczenie 9.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P4', startMeasure: 144, endMeasure: 152, rehearsal: 'R' }
+              ],
+              fadeInCue: { partId: 'P4', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Finał utworu w wolnym tempie (50 BPM, regulacja 40–70 BPM). Uwaga: trzy nuty z krzyżykiem (×) na „Yeah!” w sekcji R to czysto perkusyjne okrzyki bez określonej wysokości dźwięku (w aplikacji sygnalizowane perkusyjnym bzyczkiem!), a na końcu trzymasz finałowe „Life!” przez pełne 2 takty.'
+            },
+            {
+              id: 'alt-s9-e2',
+              code: 'Ćwiczenie 9.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P4', startMeasure: 144, endMeasure: 152, rehearsal: 'R' }
+              ],
+              fadeInCue: { partId: 'P4', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje Q i R w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM) — wyraźnie zaznacz trzy perkusyjne okrzyki „Yeah!” (×) przed finałowym „Life!”.'
+            },
+            {
+              id: 'alt-s9-e3',
+              code: 'Ćwiczenie 9.3',
+              number: 3,
+              title: 'Szybko z Sopranem i Kontraltem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Alt + Sopran i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P4', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P4', startMeasure: 144, endMeasure: 152, rehearsal: 'R' }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.22 },
+                { partId: 'P3', chordPick: 'top', startMeasure: 144, endMeasure: 152, targetStartBeat: 16, gain: 0.20 },
+                { partId: 'P5', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj finałowe sekcje Q i R (70–100 BPM) z całym chórem w tle — w R wszystkie głosy wspólnie wykrzykują trzy perkusyjne „Yeah!” i rozkwitają w finałowym akordzie „Life!”.'
+            }
+          ]
+        },
+        {
           id: 'alt-sec-full',
           number: null,
           unnumbered: true,
           eyebrowLabel: 'CAŁY UTWÓR',
-          title: 'Cały utwór (A–L)',
-          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca z innymi głosami ciszej w tle (sekcja L z powtórzeniem na pierwszej wolcie)',
+          title: 'Cały utwór (A–R)',
+          subtitle: 'Kompletny utwór od początku do finału (A–R) z innymi głosami ciszej w tle',
           hasMoreComing: false,
           stations: [
             {
               id: 'alt-full-e1',
               hashSlug: 'caly',
-              code: 'Cały utwór · A–L',
+              code: 'Cały utwór · A–R',
               number: 1,
-              title: 'Całość utworu (A–L)',
+              title: 'Całość utworu (A–R)',
               badge: 'rabbit',
               badgeLabel: '70 BPM',
               mixBadge: 'Alt + inne głosy',
               entryVoiceLabel: 'Alt',
               type: 'rhythm-score',
-              scoreUrl: ALL_A_L_SCORE,
+              scoreUrl: ALL_SCORE,
               partSegments: [
                 { partId: 'P4', startMeasure: 1, endMeasure: 104 },
-                { partId: 'P4', startMeasure: 97, endMeasure: 104, rehearsal: 'L2' }
+                { partId: 'P4', startMeasure: 97, endMeasure: 103, rehearsal: 'L2' },
+                { partId: 'P4', startMeasure: 105, endMeasure: 152 }
               ],
               copyRehearsalsFromP1: true,
               disablePassCollapse: true,
@@ -923,7 +1241,13 @@
                 { measure: 57, label: '+ Sopran', tone: 'other' },
                 { measure: 73, label: 'Alt + Sopran', tone: 'other' },
                 { measure: 81, label: '+ Harmonia', tone: 'other' },
-                { measure: 97, label: '+ Kontralt (L)', tone: 'other' }
+                { measure: 97, label: '+ Kontralt (L)', tone: 'other' },
+                { measure: 113, label: 'Sekcja M (unisono)', tone: 'other' },
+                { measure: 121, label: '+ Kontralt (N)', tone: 'other' },
+                { measure: 129, label: 'Sekcja O (Go, go!)', tone: 'other' },
+                { measure: 137, label: 'Sekcja P (To feel…)', tone: 'other' },
+                { measure: 145, label: 'Sekcja Q (Spread…)', tone: 'other' },
+                { measure: 151, label: 'FINAŁ R (Yeah!)', tone: 'entry' }
               ],
               liveVoiceCues: [
                 { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
@@ -939,7 +1263,13 @@
                 { fromMeasure: 81, label: 'Sekcja J · Alt + Sopran' },
                 { fromMeasure: 89, label: 'Sekcja K · Alt + Sopran' },
                 { fromMeasure: 97, label: 'Sekcja L · Alt + Sopran + Kontralt' },
-                { fromMeasure: 105, label: 'Sekcja L (powtórzenie) · Alt + Sopran + Kontralt' }
+                { fromMeasure: 105, label: 'Sekcja L (powtórzenie, 2. wolta) · Alt + Sopran + Kontralt' },
+                { fromMeasure: 113, label: 'Sekcja M · Alt + Sopran unisono (a-moll)' },
+                { fromMeasure: 121, label: 'Sekcja N · Alt + Kontralt pod Sopranem' },
+                { fromMeasure: 129, label: 'Sekcja O · Alt + Sopran + Kontralt („Go, go, go!”)' },
+                { fromMeasure: 137, label: 'Sekcja P · 3 głosy razem („To feel the… in your…”)' },
+                { fromMeasure: 145, label: 'Sekcja Q · „Spread the wing…”' },
+                { fromMeasure: 151, label: 'Sekcja R · Finał („Yes! … Yeah! Yeah! Yeah! Life!”)' }
               ],
               restCues: [
                 { label: 'Sekcje A–B · Grają Solo 1 i Solo 2 — zaraz wchodzi Alt', badge: 'PAUZA 16 t.' },
@@ -950,15 +1280,18 @@
                 { partId: 'P2', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
                 { partId: 'P3', chordPick: 'bottom', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.22 },
                 { partId: 'P5', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
-                { partId: 'P3', chordPick: 'bottom', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.22 },
-                { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 }
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 97, endMeasure: 103, targetStartBeat: 212, gain: 0.22 },
+                { partId: 'P5', startMeasure: 97, endMeasure: 103, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 105, endMeasure: 152, targetStartBeat: 226, gain: 0.22 },
+                { partId: 'P3', chordPick: 'top', startMeasure: 144, endMeasure: 152, targetStartBeat: 304, gain: 0.18 },
+                { partId: 'P5', startMeasure: 105, endMeasure: 152, targetStartBeat: 226, gain: 0.24 }
               ],
               playRhythmHits: false,
               playPitchedNotes: true,
               tempo: 70,
               tempoOptions: [50, 60, 70, 80, 90, 100],
               countInMeasures: 2,
-              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do L (domyślnie 70 BPM, regulacja 50–100 BPM; sekcja L z powtórzeniem na pierwszej wolcie). Pozostałe głosy brzmią ciszej w tle, a przed Twoim wejściem narasta gradient całego tła.'
+              instruction: 'Zaśpiewaj kompletny utwór od sekcji A aż do finału R (domyślnie 70 BPM, regulacja 50–100 BPM). Pozostałe głosy brzmią ciszej w tle, a przed Twoim wejściem narasta gradient całego tła.'
             }
           ]
         }
@@ -1429,6 +1762,7 @@
           number: 7,
           title: 'Sekcje I, J, K',
           subtitle: 'Dolny sopran: „Flip your wings and fly up high! … You can do it if you try! … Like a bird up in the sky!”',
+          unlockAfterSections: ['sop-sec-5', 'sop-sec-6'],
           hasMoreComing: false,
           stations: [
             {
@@ -1506,6 +1840,7 @@
           optional: true,
           optionalLabel: 'Opcjonalna',
           subtitle: 'Powtarza I i J ze zwykłego sopranu, a w sekcji K wchodzi na górny głos (do wysokiego A5)',
+          unlockAfterSections: ['sop-sec-5', 'sop-sec-6'],
           hasMoreComing: false,
           stations: [
             {
@@ -1586,6 +1921,7 @@
         },
         buildSectionL('sop', 9, {
           partId: 'P3',
+          unlockAfterSections: ['sop-sec-7', 'sop-sec-8'],
           subtitle: 'Wokaliza „Du we du du…” (pierwsza wolta, bez repetycji)',
           fadeInCue: { partId: 'P3', chordPick: 'bottom', startMeasure: 95, endMeasure: 96, targetStartBeat: 0, minGain: 0.08, maxGain: 0.45 },
           withBgTitle: 'Szybko z Altem i Kontraltem',
@@ -1597,12 +1933,414 @@
           withBgInstruction: 'Zaśpiewaj sekcję L szybciej (70–100 BPM) z cichym altem i kontraltem w tle — trzy głosy przeplatają się w szybkiej wokalizie.'
         }),
         {
+          id: 'sop-sec-10',
+          number: 10,
+          title: 'Sekcje M, N, O',
+          subtitle: 'Znany temat „Rhythm of life…” w a-moll — trzykrotnie z nowym zakończeniem na końcu O',
+          unlockAfterSections: ['sop-sec-9'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s10-e1',
+              code: 'Ćwiczenie 10.1',
+              number: 1,
+              title: 'Własny głos (M, N, O)',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 105, endMeasure: 105, startBeatInFirst: 1.5, keyFifths: 0 },
+                { partId: 'P3', startMeasure: 106, endMeasure: 113, rehearsal: 'M' },
+                { partId: 'P3', startMeasure: 114, endMeasure: 121, rehearsal: 'N' },
+                { partId: 'P3', startMeasure: 122, endMeasure: 130, rehearsal: 'O', endBeatInLast: 0.5, clearLastRehearsal: true }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 1,
+              instruction: 'Ten temat dobrze już znasz — teraz w a-moll i od razu w tempie 70 BPM (regulacja 60–100 BPM). Sopran prowadzi główną melodię przez wszystkie trzy sekcje (M, N, O). Na samym końcu O zamiast „And the” zaśpiewaj płynny łuk w górę na „beat!” (A4 → B4 → C5).'
+            },
+            {
+              id: 'sop-s10-e2',
+              code: 'Ćwiczenie 10.2',
+              number: 2,
+              title: 'Z Altem i Kontraltem',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              mixBadge: 'Sopran + Alt i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 105, endMeasure: 105, startBeatInFirst: 1.5, keyFifths: 0 },
+                { partId: 'P3', startMeasure: 106, endMeasure: 113, rehearsal: 'M' },
+                { partId: 'P3', startMeasure: 114, endMeasure: 121, rehearsal: 'N' },
+                { partId: 'P3', startMeasure: 122, endMeasure: 130, rehearsal: 'O', endBeatInLast: 0.5, clearLastRehearsal: true }
+              ],
+              backgroundVoices: [
+                { partId: 'P4', startMeasure: 105, endMeasure: 130, startBeatInFirst: 1.5, endBeatInLast: 0.5, targetStartBeat: 2, gain: 0.24 },
+                { partId: 'P5', startMeasure: 114, endMeasure: 130, endBeatInLast: 0.5, targetStartBeat: 20, gain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 1,
+              instruction: 'Zaśpiewaj sekcje M, N i O z wyraźnie słyszalnym altem i kontraltem w tle (70–100 BPM): w M alt śpiewa razem z Tobą unisono, w N alt i kontralt wchodzą z „To feel that…”, a w O kontralt dodaje „Go, go, go!”.'
+            },
+            {
+              id: 'sop-s10-e3',
+              code: 'Ćwiczenie 10.3',
+              number: 3,
+              title: 'Różnica na końcu: N a O („beat!”)',
+              badge: 'focus',
+              badgeLabel: 'Szczegół',
+              type: 'variant-compare',
+              tempo: 70,
+              countInMeasures: 2,
+              variants: [
+                {
+                  id: 'sop-no-v1',
+                  badge: 'Koniec N',
+                  title: 'Koniec sekcji N — przejście dalej („And the”)',
+                  captionHtml: 'powerful beat! And the…',
+                  tempo: 70,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.00, step: 'G', alter: 1, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.14 },
+                    { beat: 2.25, step: 'G', alter: 1, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.22 },
+                    { beat: 2.50, step: 'G', alter: 1, octave: 4, durationBeats: 0.50, text: '', gainScale: 0.32 },
+                    { beat: 3.00, step: 'G', alter: 1, octave: 4, durationBeats: 0.50, text: 'life', gainScale: 0.45 },
+                    { beat: 3.50, step: 'F', alter: 1, octave: 4, durationBeats: 0.25, text: 'is', gainScale: 0.56 },
+                    { beat: 3.75, step: 'G', alter: 1, octave: 4, durationBeats: 0.25, text: 'a', gainScale: 0.68 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: 0,
+                    pxPerBeat: 148,
+                    notes: [
+                      { step: 'G', alter: 1, octave: 4, accidental: 'sharp', duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'pow', syllabic: 'begin' } },
+                      { step: 'A', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'end' }, lyric: { text: 'er', syllabic: 'middle' } },
+                      { step: 'A', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, lyric: { text: 'ful', syllabic: 'end' } },
+                      { step: 'A', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, lyric: { text: 'beat!', syllabic: 'single' } },
+                      { step: 'A', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'begin' }, lyric: { text: 'And', syllabic: 'single' } },
+                      { step: 'B', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'end', 2: 'end' }, lyric: { text: 'the', syllabic: 'single' } }
+                    ]
+                  }
+                },
+                {
+                  id: 'sop-no-v2',
+                  badge: 'Koniec O',
+                  title: 'Koniec sekcji O — wznoszący łuk w górę (A4 → B4 → C5)',
+                  captionHtml: 'powerful bea<strong>aaat!</strong> (w górę A→B→C)',
+                  tempo: 70,
+                  countInMeasures: 2,
+                  pickupNotes: [
+                    { beat: 2.00, step: 'G', alter: 1, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.14 },
+                    { beat: 2.25, step: 'G', alter: 1, octave: 4, durationBeats: 0.25, text: '', gainScale: 0.22 },
+                    { beat: 2.50, step: 'G', alter: 1, octave: 4, durationBeats: 0.50, text: '', gainScale: 0.32 },
+                    { beat: 3.00, step: 'G', alter: 1, octave: 4, durationBeats: 0.50, text: 'life', gainScale: 0.45 },
+                    { beat: 3.50, step: 'F', alter: 1, octave: 4, durationBeats: 0.25, text: 'is', gainScale: 0.56 },
+                    { beat: 3.75, step: 'G', alter: 1, octave: 4, durationBeats: 0.25, text: 'a', gainScale: 0.68 }
+                  ],
+                  focusScore: {
+                    divisions: 4,
+                    beatsPerMeasure: 2,
+                    beatType: 4,
+                    keyFifths: 0,
+                    pxPerBeat: 120,
+                    measures: [
+                      {
+                        number: 129,
+                        notes: [
+                          { step: 'G', alter: 1, octave: 4, accidental: 'sharp', duration: 1, type: '16th', beams: { 1: 'begin', 2: 'begin' }, lyric: { text: 'pow', syllabic: 'begin' } },
+                          { step: 'A', alter: 0, octave: 4, duration: 1, type: '16th', beams: { 1: 'continue', 2: 'end' }, lyric: { text: 'er', syllabic: 'middle' } },
+                          { step: 'A', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, lyric: { text: 'ful', syllabic: 'end' } },
+                          { step: 'A', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'begin' }, slurs: ['start'], lyric: { text: 'bea', syllabic: 'begin' } },
+                          { step: 'B', alter: 0, octave: 4, duration: 2, type: 'eighth', beams: { 1: 'end' }, gainScale: 1.5, accentText: true, lyric: { text: 'aa', syllabic: 'middle' } }
+                        ]
+                      },
+                      {
+                        number: 130,
+                        notes: [
+                          { step: 'C', alter: 0, octave: 5, duration: 2, type: 'eighth', slurs: ['stop'], gainScale: 1.75, accentText: true, lyric: { text: 'at!', syllabic: 'end' } },
+                          { isRest: true, duration: 2, type: 'eighth' },
+                          { isRest: true, duration: 4, type: 'quarter' }
+                        ]
+                      }
+                    ]
+                  }
+                }
+              ],
+              instruction: 'Sekcje N i O brzmią w sopranie identycznie aż do samego końca! Porównaj zakończenie na „powerful beat!” (70 BPM): w N śpiewasz przedtakt „And the” do kolejnej zwrotki, a w O zamiast „And the” prowadzisz płynny łuk w górę A4 → B4 → C5.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-11',
+          number: 11,
+          title: 'Sekcja P',
+          subtitle: 'Wejście od ostatniego „Yes! The rhythm…” po łuku w górę i nagłe urwanie na „in your…”',
+          unlockAfterSections: ['sop-sec-10'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s11-e1',
+              code: 'Ćwiczenie 11.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 127, endMeasure: 129, startBeatInFirst: 1.5 },
+                { partId: 'P3', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 1,
+              instruction: 'Ćwiczenie wejścia w sekcję P w wolnym tempie (50 BPM, regulacja 40–70 BPM). Zaczynasz od przedtaktu „Yes! The rhythm of life is a powerful beat!”, przechodzisz po łuku A4 → B4 → C5 na wysokie „To feel the rhythm of life!” (E5–F5) i na końcu nagle urywasz frazę ósemkami na „tingle in your…”.'
+            },
+            {
+              id: 'sop-s11-e2',
+              code: 'Ćwiczenie 11.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 127, endMeasure: 129, startBeatInFirst: 1.5 },
+                { partId: 'P3', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 1,
+              instruction: 'Zaśpiewaj wejście i całą sekcję P w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM) — pilnuj pewnego wejścia w górę na P i urwania tekstu na „your…”.'
+            },
+            {
+              id: 'sop-s11-e3',
+              code: 'Ćwiczenie 11.3',
+              number: 3,
+              title: 'Szybko z Altem i Kontraltem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran + Alt i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 127, endMeasure: 129, startBeatInFirst: 1.5 },
+                { partId: 'P3', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              backgroundVoices: [
+                { partId: 'P4', startMeasure: 127, endMeasure: 137, targetStartBeat: 2, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+                { partId: 'P5', startMeasure: 127, endMeasure: 137, targetStartBeat: 2, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 1,
+              instruction: 'Zaśpiewaj wejście i sekcję P (70–100 BPM) z altem i kontraltem w tle — wszystkie trzy głosy łączą się na akordzie w P i razem urywają frazę na „your…”.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-12',
+          number: 12,
+          title: 'Sekcje Q i R (Finał)',
+          subtitle: '„Spread the wing…” → „Yes! We’ve got the rhythm of life!” (dolny sopran D5/C♯5), perkusyjne „Yeah!” (×) i „Life!”',
+          unlockAfterSections: ['sop-sec-11'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s12-e1',
+              code: 'Ćwiczenie 12.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P3', startMeasure: 144, endMeasure: 152, rehearsal: 'R', chordPick: 'bottom' }
+              ],
+              fadeInCue: { partId: 'P3', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Finał utworu w wolnym tempie (50 BPM, regulacja 40–70 BPM; główna/dolna partia sopranu w R). Trzy nuty z krzyżykiem (×) na „Yeah!” to czysto perkusyjne okrzyki (sygnalizowane perkusyjnym bzyczkiem!), a finałowe „Life!” trzymasz przez 2 pełne takty.'
+            },
+            {
+              id: 'sop-s12-e2',
+              code: 'Ćwiczenie 12.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P3', startMeasure: 144, endMeasure: 152, rehearsal: 'R', chordPick: 'bottom' }
+              ],
+              fadeInCue: { partId: 'P3', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj finałowe sekcje Q i R w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM) z trzema energicznymi, perkusyjnymi okrzykami „Yeah!” (×).'
+            },
+            {
+              id: 'sop-s12-e3',
+              code: 'Ćwiczenie 12.3',
+              number: 3,
+              title: 'Szybko z innymi głosami',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran + Sopran 1, Alt i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P3', startMeasure: 144, endMeasure: 152, rehearsal: 'R', chordPick: 'bottom' }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', chordPick: 'top', startMeasure: 144, endMeasure: 152, targetStartBeat: 16, gain: 0.24 },
+                { partId: 'P4', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+                { partId: 'P5', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj finałowe sekcje Q i R (70–100 BPM) z górnym sopranem, altem i kontraltem w tle — wszystkie głosy łączą się na perkusyjnych „Yeah!” i finałowym akordzie „Life!”.'
+            }
+          ]
+        },
+        {
+          id: 'sop-sec-13',
+          number: 13,
+          title: 'Sekcje Q i R — wysoki sopran',
+          optional: true,
+          optionalLabel: 'Opcjonalna',
+          subtitle: 'Górny głos sopranu w finale R (F5/E5) z perkusyjnymi okrzykami „Yeah!” (×) i finałowym „Life!” na F5',
+          unlockAfterSections: ['sop-sec-11'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'sop-s13-e1',
+              code: 'Ćwiczenie 13.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P3', startMeasure: 144, endMeasure: 152, rehearsal: 'R', chordPick: 'top' }
+              ],
+              fadeInCue: { partId: 'P3', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Opcjonalny górny sopran w finale (50 BPM, regulacja 40–70 BPM): w R śpiewasz górny głos (F5/E5), trzy perkusyjne okrzyki „Yeah!” (×) i finałowe „Life!” na F5.'
+            },
+            {
+              id: 'sop-s13-e2',
+              code: 'Ćwiczenie 13.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P3', startMeasure: 144, endMeasure: 152, rehearsal: 'R', chordPick: 'top' }
+              ],
+              fadeInCue: { partId: 'P3', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj górny głos w sekcjach Q i R w docelowym tempie (70–100 BPM).'
+            },
+            {
+              id: 'sop-s13-e3',
+              code: 'Ćwiczenie 13.3',
+              number: 3,
+              title: 'Szybko z innymi głosami',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Sopran 1 + Sopran 2, Alt i Kontralt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P3', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P3', startMeasure: 144, endMeasure: 152, rehearsal: 'R', chordPick: 'top' }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 144, endMeasure: 152, targetStartBeat: 16, gain: 0.25 },
+                { partId: 'P4', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.22 },
+                { partId: 'P5', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.22 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj górny sopran w sekcjach Q i R (70–100 BPM) z dolnym sopranem, altem i kontraltem w tle.'
+            }
+          ]
+        },
+        {
           id: 'sop-sec-full',
           number: null,
           unnumbered: true,
           eyebrowLabel: 'CAŁY UTWÓR',
-          title: 'Cały utwór (A–L)',
-          subtitle: 'Wszystkie dotychczasowe sekcje od początku do końca — główna wersja sopranu oraz opcjonalny wysoki sopran (sekcja L z powtórzeniem na pierwszej wolcie)',
+          title: 'Cały utwór (A–R)',
+          subtitle: 'Kompletny utwór od początku do finału (A–R) — główna wersja sopranu oraz opcjonalny wysoki sopran',
           hasMoreComing: false,
           branches: [
             { id: 'full-low', label: 'Sopran', themeClass: 'path-branch--b' },
@@ -1612,7 +2350,7 @@
             {
               id: 'sop-full-low',
               hashSlug: 'caly',
-              code: 'Cały utwór · A–L',
+              code: 'Cały utwór · A–R',
               number: 1,
               branch: 'full-low',
               branchNumber: 1,
@@ -1622,10 +2360,11 @@
               mixBadge: 'Sopran + inne głosy',
               entryVoiceLabel: 'Sopran',
               type: 'rhythm-score',
-              scoreUrl: ALL_A_L_SCORE,
+              scoreUrl: ALL_SCORE,
               partSegments: [
                 { partId: 'P3', startMeasure: 1, endMeasure: 104, chordPick: 'bottom' },
-                { partId: 'P3', startMeasure: 97, endMeasure: 104, rehearsal: 'L2', chordPick: 'bottom' }
+                { partId: 'P3', startMeasure: 97, endMeasure: 103, rehearsal: 'L2', chordPick: 'bottom' },
+                { partId: 'P3', startMeasure: 105, endMeasure: 152, chordPick: 'bottom' }
               ],
               copyRehearsalsFromP1: true,
               disablePassCollapse: true,
@@ -1644,7 +2383,13 @@
                 { measure: 57, label: 'Melodia (H)', tone: 'other' },
                 { measure: 73, label: 'Sopran + Alt', tone: 'other' },
                 { measure: 81, label: '+ Harmonia', tone: 'other' },
-                { measure: 97, label: '+ Kontralt (L)', tone: 'other' }
+                { measure: 97, label: '+ Kontralt (L)', tone: 'other' },
+                { measure: 113, label: 'Sekcja M (unisono)', tone: 'other' },
+                { measure: 121, label: '+ Kontralt (N)', tone: 'other' },
+                { measure: 129, label: 'Sekcja O (Go, go!)', tone: 'other' },
+                { measure: 137, label: 'Sekcja P (To feel…)', tone: 'other' },
+                { measure: 145, label: 'Sekcja Q (Spread…)', tone: 'other' },
+                { measure: 151, label: 'FINAŁ R (Yeah!)', tone: 'entry' }
               ],
               liveVoiceCues: [
                 { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
@@ -1660,7 +2405,13 @@
                 { fromMeasure: 81, label: 'Sekcja J · Sopran nad Altem' },
                 { fromMeasure: 89, label: 'Sekcja K · dolny Sopran + Alt' },
                 { fromMeasure: 97, label: 'Sekcja L · Sopran + Alt + Kontralt' },
-                { fromMeasure: 105, label: 'Sekcja L (powtórzenie) · Sopran + Alt + Kontralt' }
+                { fromMeasure: 105, label: 'Sekcja L (powtórzenie, 2. wolta) · Sopran + Alt + Kontralt' },
+                { fromMeasure: 113, label: 'Sekcja M · Sopran + Alt unisono (a-moll)' },
+                { fromMeasure: 121, label: 'Sekcja N · Sopran nad Altem i Kontraltem' },
+                { fromMeasure: 129, label: 'Sekcja O · Sopran + Alt + Kontralt („Go, go, go!”)' },
+                { fromMeasure: 137, label: 'Sekcja P · 3 głosy razem („To feel the… in your…”)' },
+                { fromMeasure: 145, label: 'Sekcja Q · „Spread the wing…”' },
+                { fromMeasure: 151, label: 'Sekcja R · Finał („Yes! … Yeah! Yeah! Yeah! Life!”)' }
               ],
               restCues: [
                 { label: 'Sekcje A–C · Grają Soliści i Alt — zaraz wchodzi Sopran', badge: 'PAUZA 24 t.' },
@@ -1671,20 +2422,23 @@
                 { partId: 'P2', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.34 },
                 { partId: 'P4', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
                 { partId: 'P5', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
-                { partId: 'P4', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 },
-                { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 }
+                { partId: 'P4', startMeasure: 97, endMeasure: 103, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P5', startMeasure: 97, endMeasure: 103, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P4', startMeasure: 105, endMeasure: 152, targetStartBeat: 226, gain: 0.24 },
+                { partId: 'P5', startMeasure: 105, endMeasure: 152, targetStartBeat: 226, gain: 0.24 },
+                { partId: 'P3', chordPick: 'top', startMeasure: 144, endMeasure: 152, targetStartBeat: 304, gain: 0.22 }
               ],
               playRhythmHits: false,
               playPitchedNotes: true,
               tempo: 70,
               tempoOptions: [50, 60, 70, 80, 90, 100],
               countInMeasures: 2,
-              instruction: 'Zaśpiewaj cały dotychczasowy utwór od sekcji A do L w głównej (dolnej) partii sopranu (70 BPM, regulacja 50–100 BPM; sekcja L z powtórzeniem na pierwszej wolcie). Pozostałe głosy brzmią ciszej w tle.'
+              instruction: 'Zaśpiewaj kompletny utwór od sekcji A aż do finału R w głównej (dolnej) partii sopranu (70 BPM, regulacja 50–100 BPM). Pozostałe głosy brzmią ciszej w tle.'
             },
             {
               id: 'sop-full-high',
               hashSlug: 'caly-wysoki',
-              code: 'Opcjonalnie · A–L',
+              code: 'Opcjonalnie · A–R',
               number: 2,
               branch: 'full-high',
               branchNumber: 1,
@@ -1695,10 +2449,11 @@
               mixBadge: 'Sopran 1 + inne głosy',
               entryVoiceLabel: 'Sopran',
               type: 'rhythm-score',
-              scoreUrl: ALL_A_L_SCORE,
+              scoreUrl: ALL_SCORE,
               partSegments: [
                 { partId: 'P3', startMeasure: 1, endMeasure: 104, chordPick: 'top' },
-                { partId: 'P3', startMeasure: 97, endMeasure: 104, rehearsal: 'L2', chordPick: 'top' }
+                { partId: 'P3', startMeasure: 97, endMeasure: 103, rehearsal: 'L2', chordPick: 'top' },
+                { partId: 'P3', startMeasure: 105, endMeasure: 152, chordPick: 'top' }
               ],
               copyRehearsalsFromP1: true,
               disablePassCollapse: true,
@@ -1718,7 +2473,13 @@
                 { measure: 65, label: 'Górny głos (G5)', tone: 'entry' },
                 { measure: 73, label: 'Sopran + Alt', tone: 'other' },
                 { measure: 89, label: 'Górny głos (A5)', tone: 'entry' },
-                { measure: 97, label: '+ Kontralt (L)', tone: 'other' }
+                { measure: 97, label: '+ Kontralt (L)', tone: 'other' },
+                { measure: 113, label: 'Sekcja M (unisono)', tone: 'other' },
+                { measure: 121, label: '+ Kontralt (N)', tone: 'other' },
+                { measure: 129, label: 'Sekcja O (Go, go!)', tone: 'other' },
+                { measure: 137, label: 'Sekcja P (To feel…)', tone: 'other' },
+                { measure: 145, label: 'Sekcja Q (Spread…)', tone: 'other' },
+                { measure: 151, label: 'FINAŁ R (F5, Yeah!)', tone: 'entry' }
               ],
               liveVoiceCues: [
                 { fromMeasure: 1, label: 'Solo 1 (Sekcja A)' },
@@ -1735,7 +2496,13 @@
                 { fromMeasure: 81, label: 'Sekcja J · Sopran nad Altem' },
                 { fromMeasure: 89, label: 'Sekcja K · wysoki sopran (do A5)' },
                 { fromMeasure: 97, label: 'Sekcja L · Sopran + Alt + Kontralt' },
-                { fromMeasure: 105, label: 'Sekcja L (powtórzenie) · Sopran + Alt + Kontralt' }
+                { fromMeasure: 105, label: 'Sekcja L (powtórzenie, 2. wolta) · Sopran + Alt + Kontralt' },
+                { fromMeasure: 113, label: 'Sekcja M · Sopran + Alt unisono (a-moll)' },
+                { fromMeasure: 121, label: 'Sekcja N · Sopran nad Altem i Kontraltem' },
+                { fromMeasure: 129, label: 'Sekcja O · Sopran + Alt + Kontralt („Go, go, go!”)' },
+                { fromMeasure: 137, label: 'Sekcja P · 3 głosy razem („To feel the… in your…”)' },
+                { fromMeasure: 145, label: 'Sekcja Q · „Spread the wing…”' },
+                { fromMeasure: 151, label: 'Sekcja R · Finał, górny sopran (F5)' }
               ],
               restCues: [
                 { label: 'Sekcje A–C · Grają Soliści i Alt — zaraz wchodzi Sopran', badge: 'PAUZA 24 t.' },
@@ -1748,15 +2515,18 @@
                 { partId: 'P5', startMeasure: 1, endMeasure: 104, targetStartBeat: 4, gain: 0.24 },
                 { partId: 'P3', chordPick: 'bottom', startMeasure: 65, endMeasure: 72, targetStartBeat: 132, gain: 0.25 },
                 { partId: 'P3', chordPick: 'bottom', startMeasure: 89, endMeasure: 96, targetStartBeat: 180, gain: 0.25 },
-                { partId: 'P4', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 },
-                { partId: 'P5', startMeasure: 97, endMeasure: 104, targetStartBeat: 212, gain: 0.24 }
+                { partId: 'P4', startMeasure: 97, endMeasure: 103, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P5', startMeasure: 97, endMeasure: 103, targetStartBeat: 212, gain: 0.24 },
+                { partId: 'P4', startMeasure: 105, endMeasure: 152, targetStartBeat: 226, gain: 0.24 },
+                { partId: 'P5', startMeasure: 105, endMeasure: 152, targetStartBeat: 226, gain: 0.24 },
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 144, endMeasure: 152, targetStartBeat: 304, gain: 0.25 }
               ],
               playRhythmHits: false,
               playPitchedNotes: true,
               tempo: 70,
               tempoOptions: [50, 60, 70, 80, 90, 100],
               countInMeasures: 2,
-              instruction: 'Opcjonalna wersja całego utworu (A–L) z wysokim sopranem w drugiej połowie sekcji H (do G5) i w sekcji K (do A5); sekcja L z powtórzeniem na pierwszej wolcie. Domyślne tempo 70 BPM (regulacja 50–100 BPM).'
+              instruction: 'Opcjonalna wersja kompletnego utworu (A–R) z wysokim sopranem w drugiej połowie sekcji H (do G5), w sekcji K (do A5) oraz w finale R (F5). Domyślne tempo 70 BPM (regulacja 50–100 BPM).'
             }
           ]
         }
@@ -1847,6 +2617,7 @@
         },
         buildSectionL('kontralt', 2, {
           partId: 'P5',
+          unlockAfterSections: ['kontralt-sec-1'],
           subtitle: 'Rytmiczne „Tut tut tut…” i szybkie „du we” (pierwsza wolta, bez repetycji)',
           fadeInCue: { partId: 'P4', startMeasure: 95, endMeasure: 96, targetStartBeat: 0, minGain: 0.08, maxGain: 0.45 },
           withBgTitle: 'Szybko z Altem i Sopranem',
@@ -1856,7 +2627,234 @@
             { partId: 'P3', chordPick: 'bottom', startMeasure: 95, endMeasure: 104, targetStartBeat: 0, minGain: 0.05, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.22 }
           ],
           withBgInstruction: 'Zaśpiewaj sekcję L szybciej (70–100 BPM) z cichym altem i sopranem w tle — Twoje „Tut tut tut” trzyma puls pod szybką wokalizą wyższych głosów.'
-        })
+        }),
+        {
+          id: 'kontralt-sec-3',
+          number: 3,
+          title: 'Sekcje M, N, O',
+          subtitle: 'W sekcji M kontralt pauzuje; w N „To feel that…” unisono z altem, w O „Go, go, go!”',
+          unlockAfterSections: ['kontralt-sec-2'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'kontralt-s3-e1',
+              code: 'Ćwiczenie 3.1',
+              number: 1,
+              title: 'Własny głos (N i O)',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 114, endMeasure: 121, rehearsal: 'N' },
+                { partId: 'P5', startMeasure: 122, endMeasure: 130, rehearsal: 'O', endBeatInLast: 0.5, clearLastRehearsal: true }
+              ],
+              fadeInCue: { partId: 'P3', startMeasure: 112, endMeasure: 113, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'W sekcji M kontralt pauzuje (na 2 taktach odliczania cicho narasta końcówka M z sopranu i altu). Ruszamy od razu w 70 BPM (regulacja 60–100 BPM): w N śpiewasz „To feel that…” razem z altem, a w O przechodzisz na znane „Go, go, go! Tell them ev’rything you know!” z łukiem w górę na końcu (A3 → B3 → C4).'
+            },
+            {
+              id: 'kontralt-s3-e2',
+              code: 'Ćwiczenie 3.2',
+              number: 2,
+              title: 'Z Sopranem i Altem',
+              badge: 'rabbit',
+              badgeLabel: '70 BPM',
+              mixBadge: 'Kontralt + Sopran i Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 114, endMeasure: 121, rehearsal: 'N' },
+                { partId: 'P5', startMeasure: 122, endMeasure: 130, rehearsal: 'O', endBeatInLast: 0.5, clearLastRehearsal: true }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', startMeasure: 112, endMeasure: 130, endBeatInLast: 0.5, targetStartBeat: 0, minGain: 0.06, maxGain: 0.32, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+                { partId: 'P4', startMeasure: 112, endMeasure: 130, endBeatInLast: 0.5, targetStartBeat: 0, minGain: 0.06, maxGain: 0.32, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj sekcje N i O z wyraźnie słyszalnym sopranem i altem w tle (70–100 BPM): w N wspierasz alt w „To feel that…”, a w O trzymasz mocny dół na „Go, go, go!”.'
+            }
+          ]
+        },
+        {
+          id: 'kontralt-sec-4',
+          number: 4,
+          title: 'Sekcja P',
+          subtitle: 'Wejście od „…ev’rything you know!” po łuku w górę i nagłe urwanie na „in your…”',
+          unlockAfterSections: ['kontralt-sec-3'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'kontralt-s4-e1',
+              code: 'Ćwiczenie 4.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 127, endMeasure: 129 },
+                { partId: 'P5', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              fadeInCue: { partId: 'P5', startMeasure: 125, endMeasure: 126, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Ćwiczenie wejścia w sekcję P w wolnym tempie (50 BPM, regulacja 40–70 BPM). Zaczynasz od „ev’rything you know!”, prowadzisz łuk A3 → B3 → C4 na „To feel the rhythm of life!” (oktawę niżej od sopranu) i na końcu nagle urywasz frazę ósemkami na „tingle in your…”.'
+            },
+            {
+              id: 'kontralt-s4-e2',
+              code: 'Ćwiczenie 4.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 127, endMeasure: 129 },
+                { partId: 'P5', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              fadeInCue: { partId: 'P5', startMeasure: 125, endMeasure: 126, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj wejście i całą sekcję P w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM) — pilnuj pewnego przejścia z „know!” do P i urwania tekstu na „your…”.'
+            },
+            {
+              id: 'kontralt-s4-e3',
+              code: 'Ćwiczenie 4.3',
+              number: 3,
+              title: 'Szybko z Sopranem i Altem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Kontralt + Sopran i Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 127, endMeasure: 129 },
+                { partId: 'P5', startMeasure: 130, endMeasure: 137, rehearsal: 'P' }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', startMeasure: 125, endMeasure: 137, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 },
+                { partId: 'P4', startMeasure: 125, endMeasure: 137, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj wejście i sekcję P (70–100 BPM) z sopranem i altem w tle — trzy głosy spotykają się w pełnej harmonii na P i razem urywają frazę na „your…”.'
+            }
+          ]
+        },
+        {
+          id: 'kontralt-sec-5',
+          number: 5,
+          title: 'Sekcje Q i R (Finał)',
+          subtitle: '„Spread the wing…” → „Yes! We’ve got the rhythm of life!” → perkusyjne okrzyki „Yeah!” (×) i finałowe „Life!”',
+          unlockAfterSections: ['kontralt-sec-4'],
+          hasMoreComing: false,
+          stations: [
+            {
+              id: 'kontralt-s5-e1',
+              code: 'Ćwiczenie 5.1',
+              number: 1,
+              title: 'Melodia z tekstem — wolno',
+              badge: 'turtle',
+              badgeLabel: 'Wolno',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P5', startMeasure: 144, endMeasure: 152, rehearsal: 'R' }
+              ],
+              fadeInCue: { partId: 'P5', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 50,
+              tempoOptions: [40, 50, 60, 70],
+              countInMeasures: 2,
+              instruction: 'Finał utworu w wolnym tempie (50 BPM, regulacja 40–70 BPM). Trzy nuty z krzyżykiem (×) na „Yeah!” w sekcji R to czysto perkusyjne okrzyki bez wysokości dźwięku (wyrażone perkusyjnym bzyczkiem!), a na końcu trzymasz „Life!” przez 2 pełne takty.'
+            },
+            {
+              id: 'kontralt-s5-e2',
+              code: 'Ćwiczenie 5.2',
+              number: 2,
+              title: 'Melodia z tekstem — szybko',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P5', startMeasure: 144, endMeasure: 152, rehearsal: 'R' }
+              ],
+              fadeInCue: { partId: 'P5', startMeasure: 136, endMeasure: 137, targetStartBeat: 0, minGain: 0.08, maxGain: 0.42 },
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj finałowe sekcje Q i R w docelowym tempie (domyślnie 70 BPM, regulacja 60–100 BPM) z trzema perkusyjnymi okrzykami „Yeah!” (×).'
+            },
+            {
+              id: 'kontralt-s5-e3',
+              code: 'Ćwiczenie 5.3',
+              number: 3,
+              title: 'Szybko z Sopranem i Altem',
+              badge: 'rabbit',
+              badgeLabel: 'Szybko',
+              mixBadge: 'Kontralt + Sopran i Alt',
+              type: 'rhythm-score',
+              scoreUrl: ALL_SCORE,
+              partSegments: [
+                { partId: 'P5', startMeasure: 138, endMeasure: 143, rehearsal: 'Q' },
+                { partId: 'P5', startMeasure: 144, endMeasure: 152, rehearsal: 'R' }
+              ],
+              backgroundVoices: [
+                { partId: 'P3', chordPick: 'bottom', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.22 },
+                { partId: 'P3', chordPick: 'top', startMeasure: 144, endMeasure: 152, targetStartBeat: 16, gain: 0.20 },
+                { partId: 'P4', startMeasure: 136, endMeasure: 152, targetStartBeat: 0, minGain: 0.06, maxGain: 0.30, fadeInEndBeat: 3.75, steadyGain: 0.24 }
+              ],
+              disablePassCollapse: true,
+              emphasizeSyllableWords: ['rhythm'],
+              playRhythmHits: false,
+              playPitchedNotes: true,
+              tempo: 70,
+              tempoOptions: [60, 70, 80, 90, 100],
+              countInMeasures: 2,
+              instruction: 'Zaśpiewaj finałowe sekcje Q i R (70–100 BPM) z sopranem i altem w tle — wszystkie głosy łączą się na trzech perkusyjnych „Yeah!” i finałowym akordzie „Life!”.'
+            }
+          ]
+        }
       ]
     },
 

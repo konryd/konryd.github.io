@@ -2470,6 +2470,15 @@ button:focus-visible {
   stroke: #F46055;
 }
 
+.score-notehead--shout {
+  transition: stroke 0.1s ease;
+}
+
+.score-notehead--shout.is-passed {
+  fill: none;
+  stroke: #F46055;
+}
+
 .score-scoop {
   transition: stroke 0.1s ease;
 }

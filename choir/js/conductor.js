@@ -2,7 +2,7 @@
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const SCORE_URL = './musicxml/all-a-l.musicxml';
+  const SCORE_URL = './musicxml/all.musicxml';
   const STEP_TO_DIATONIC = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
   const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -47,7 +47,13 @@
     { id: 'J', label: 'J', seqMeasure: 81, title: 'You can do it' },
     { id: 'K', label: 'K', seqMeasure: 89, title: 'Like a bird' },
     { id: 'L', label: 'L', seqMeasure: 97, title: 'Du we du' },
-    { id: 'L2', label: 'L2', seqMeasure: 105, title: 'Powtórka L' }
+    { id: 'L2', label: 'L2', seqMeasure: 105, title: 'Powtórka L' },
+    { id: 'M', label: 'M', seqMeasure: 113, title: 'M (a-moll)' },
+    { id: 'N', label: 'N', seqMeasure: 121, title: 'N (To feel)' },
+    { id: 'O', label: 'O', seqMeasure: 129, title: 'O (+ Kontralt)' },
+    { id: 'P', label: 'P', seqMeasure: 137, title: 'P (To feel…)' },
+    { id: 'Q', label: 'Q', seqMeasure: 145, title: 'Q (Spread…)' },
+    { id: 'R', label: 'R', seqMeasure: 151, title: 'R (Finał!)' }
   ];
 
   // Stave definitions (top to bottom)
@@ -151,6 +157,8 @@
         const type = getText(nEl, 'type') || (isRest ? 'whole' : 'quarter');
         const dots = nEl.querySelectorAll(':scope > dot').length;
         const accidental = getText(nEl, 'accidental') || null;
+        const noteheadTxt = getText(nEl, 'notehead').toLowerCase();
+        const isShout = !isRest && (noteheadTxt === 'x' || noteheadTxt === 'cross');
         const ties = Array.from(nEl.querySelectorAll(':scope > tie')).map((t) => t.getAttribute('type'));
         const slurs = Array.from(nEl.querySelectorAll('notations > slur')).map((s) => s.getAttribute('type'));
         const beams = {};
@@ -190,6 +198,7 @@
 
         events.push({
           isRest,
+          isShout,
           pitches: pitch ? [Object.assign({}, pitch, { accidental })] : [],
           durationBeats,
           offsetBeats: beatCursor,
@@ -221,6 +230,7 @@
   function cloneMeasureEvents(events, startBeat) {
     return events.map((ev) => ({
       isRest: ev.isRest,
+      isShout: Boolean(ev.isShout),
       pitches: ev.pitches.map((p) => Object.assign({}, p)),
       durationBeats: ev.durationBeats,
       offsetBeats: ev.offsetBeats,
@@ -290,10 +300,36 @@
     const p4 = parsePartMeasures(doc, 'P4', 0);
     const p5 = parsePartMeasures(doc, 'P5', -1); // Kontralt rendered in G 8vb clef
 
-    // Build chronological sequence: M1..M104 + repeat M97..M104 (112 measures total)
+    // Build chronological sequence:
+    // M1..M104 (A..L 1st volta) + M97..M103 + M105 (L repeat + 2nd volta) + M106..M152 (M..R finale) (159 measures)
     const seqOrigNumbers = [];
     for (let m = 1; m <= 104; m++) seqOrigNumbers.push({ orig: m, isRepeat: false });
-    for (let m = 97; m <= 104; m++) seqOrigNumbers.push({ orig: m, isRepeat: true });
+    for (let m = 97; m <= 103; m++) seqOrigNumbers.push({ orig: m, isRepeat: true });
+    seqOrigNumbers.push({ orig: 105, isRepeat: true });
+    for (let m = 106; m <= 152; m++) seqOrigNumbers.push({ orig: m, isRepeat: false });
+
+    function trimEventsAfterOffset(events, measureStartBeat, maxOffset, totalBeats) {
+      const kept = events.filter((ev) => ev.offsetBeats < maxOffset - 0.001);
+      const padStart = maxOffset;
+      const padDur = Math.max(0, totalBeats - padStart);
+      if (padDur > 0.001) {
+        kept.push({
+          isRest: true,
+          offsetBeats: padStart,
+          startBeat: measureStartBeat + padStart,
+          durationBeats: padDur,
+          type: padDur >= 1.0 ? 'quarter' : 'eighth',
+          dots: 0,
+          pitches: [],
+          stem: 'up',
+          beams: {},
+          ties: [],
+          slurs: [],
+          lyric: null
+        });
+      }
+      return kept;
+    }
 
     const countInBeats = COUNT_IN_MEASURES * 2;
     let beatCursor = countInBeats;
@@ -310,16 +346,25 @@
       const keyFifths = (m1 && typeof m1.keyFifths === 'number') ? m1.keyFifths : -1;
       let rehearsal = m1 ? m1.rehearsal : null;
       if (item.isRepeat && item.orig === 97) rehearsal = 'L2';
+      if (item.clearRehearsal) rehearsal = null;
 
       const startBeat = beatCursor;
       const endBeat = beatCursor + beats;
       beatCursor = endBeat;
 
-      const s1Events = m1 ? cloneMeasureEvents(m1.events, startBeat) : [];
-      const s2Events = m2 ? cloneMeasureEvents(m2.events, startBeat) : [];
-      const sopEvents = m3 ? cloneMeasureEvents(m3.events, startBeat) : [];
-      const altEvents = m4 ? cloneMeasureEvents(m4.events, startBeat) : [];
-      const konEvents = m5 ? cloneMeasureEvents(m5.events, startBeat) : [];
+      let s1Events = m1 ? cloneMeasureEvents(m1.events, startBeat) : [];
+      let s2Events = m2 ? cloneMeasureEvents(m2.events, startBeat) : [];
+      let sopEvents = m3 ? cloneMeasureEvents(m3.events, startBeat) : [];
+      let altEvents = m4 ? cloneMeasureEvents(m4.events, startBeat) : [];
+      let konEvents = m5 ? cloneMeasureEvents(m5.events, startBeat) : [];
+
+      if (typeof item.endBeatLimit === 'number') {
+        s1Events = trimEventsAfterOffset(s1Events, startBeat, item.endBeatLimit, beats);
+        s2Events = trimEventsAfterOffset(s2Events, startBeat, item.endBeatLimit, beats);
+        sopEvents = trimEventsAfterOffset(sopEvents, startBeat, item.endBeatLimit, beats);
+        altEvents = trimEventsAfterOffset(altEvents, startBeat, item.endBeatLimit, beats);
+        konEvents = trimEventsAfterOffset(konEvents, startBeat, item.endBeatLimit, beats);
+      }
 
       // Combined soloists visual stave:
       // - If P2 has sounding notes (e.g. M8..M16, M41..M44), P2 is primary (with its lyrics under the stave)
@@ -406,40 +451,56 @@
       kontralt: []
     };
 
+    function pushRawOrExtendTie(stream, ev, midi, gainMul) {
+      if (ev.ties.includes('stop')) {
+        if (stream.length) {
+          stream[stream.length - 1].durationBeats += ev.durationBeats;
+        }
+        return;
+      }
+      stream.push({
+        startBeat: ev.startBeat,
+        durationBeats: ev.durationBeats,
+        midi,
+        gainMul,
+        isShout: Boolean(ev.isShout),
+        slurs: ev.slurs || []
+      });
+    }
+
     measures.forEach((m) => {
       m.staves.solo.audioP1.forEach((ev) => {
-        if (ev.isRest || !ev.pitches.length || ev.ties.includes('stop')) return;
-        rawStreams.solo1.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: ev.pitches[0].midi, gainMul: 1.0, slurs: ev.slurs || [] });
+        if (ev.isRest || !ev.pitches.length) return;
+        pushRawOrExtendTie(rawStreams.solo1, ev, ev.pitches[0].midi, 1.0);
       });
       m.staves.solo.audioP2.forEach((ev) => {
-        if (ev.isRest || !ev.pitches.length || ev.ties.includes('stop')) return;
-        rawStreams.solo2.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: ev.pitches[0].midi, gainMul: 1.0, slurs: ev.slurs || [] });
+        if (ev.isRest || !ev.pitches.length) return;
+        pushRawOrExtendTie(rawStreams.solo2, ev, ev.pitches[0].midi, 1.0);
       });
 
       // Soprano -> split cleanly between 'sop1' (top) and 'sop2' (bottom)
       m.staves.sop.primary.forEach((ev) => {
-        if (ev.isRest || !ev.pitches.length || ev.ties.includes('stop')) return;
-        const slurs = ev.slurs || [];
+        if (ev.isRest || !ev.pitches.length) return;
         if (ev.pitches.length >= 2) {
           const lowP = ev.pitches[0];
           const highP = ev.pitches[ev.pitches.length - 1];
-          rawStreams.sop2.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: lowP.midi, gainMul: 1.0, slurs });
-          rawStreams.sop1.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: highP.midi, gainMul: 1.0, slurs });
+          pushRawOrExtendTie(rawStreams.sop2, ev, lowP.midi, 1.0);
+          pushRawOrExtendTie(rawStreams.sop1, ev, highP.midi, 1.0);
         } else {
           const p = ev.pitches[0];
-          rawStreams.sop1.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: p.midi, gainMul: 0.52, slurs });
-          rawStreams.sop2.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: p.midi, gainMul: 0.52, slurs });
+          pushRawOrExtendTie(rawStreams.sop1, ev, p.midi, 0.52);
+          pushRawOrExtendTie(rawStreams.sop2, ev, p.midi, 0.52);
         }
       });
 
       m.staves.alt.primary.forEach((ev) => {
-        if (ev.isRest || !ev.pitches.length || ev.ties.includes('stop')) return;
-        rawStreams.alt.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: ev.pitches[0].midi, gainMul: 1.0, slurs: ev.slurs || [] });
+        if (ev.isRest || !ev.pitches.length) return;
+        pushRawOrExtendTie(rawStreams.alt, ev, ev.pitches[0].midi, 1.0);
       });
 
       m.staves.kontralt.primary.forEach((ev) => {
-        if (ev.isRest || !ev.pitches.length || ev.ties.includes('stop')) return;
-        rawStreams.kontralt.push({ startBeat: ev.startBeat, durationBeats: ev.durationBeats, midi: ev.pitches[0].midi, gainMul: 1.0, slurs: ev.slurs || [] });
+        if (ev.isRest || !ev.pitches.length) return;
+        pushRawOrExtendTie(rawStreams.kontralt, ev, ev.pitches[0].midi, 1.0);
       });
     });
 
@@ -481,6 +542,7 @@
           durationBeats: cur.durationBeats,
           midi: cur.midi,
           gainMul: cur.gainMul,
+          isShout: Boolean(cur.isShout),
           slurSteps: null
         });
       }
@@ -892,7 +954,10 @@
         }, '4'));
       }
 
-      // Render measures for this stave
+      // Render measures for this stave (track slurs & ties across barlines & page breaks)
+      let slurStartPn = null;
+      let slurTailPn = null;
+      let tieStartPn = null;
       measureLayouts.forEach((ml) => {
         const { measure, startX, endX, hasKeyChange, noteOriginX, noteSpanPx } = ml;
         const staveData = measure.staves[staveDef.id];
@@ -1053,7 +1118,6 @@
           });
         });
 
-        let slurStartPn = null;
         positioned.forEach((pn) => {
           const { ev, x } = pn;
           if (ev.isRest) {
@@ -1124,18 +1188,29 @@
               }
             }
 
-            // Highlight upper divisi note subtly in Soprano with accent blue
+            // Highlight upper divisi note subtly in Soprano with accent blue; render percussive shouts as bold X-noteheads
             const isUpperDivisi = staveDef.id === 'sop' && ev.pitches.length >= 2 && pIdx === ev.pitches.length - 1;
-            staveGroup.appendChild(svgEl('ellipse', {
-              cx: x,
-              cy: y,
-              rx: 4.5,
-              ry: 3.3,
-              transform: `rotate(-18 ${x} ${y})`,
-              fill: (isHalf || isWhole) ? '#FFFFFF' : (isUpperDivisi ? '#0284C7' : '#1E293B'),
-              stroke: isUpperDivisi ? '#0369A1' : '#1E293B',
-              'stroke-width': (isHalf || isWhole) ? 1.8 : 0.8
-            }));
+            if (ev.isShout) {
+              staveGroup.appendChild(svgEl('path', {
+                d: `M ${(x - 4.4).toFixed(1)} ${(y - 3.8).toFixed(1)} L ${(x + 4.4).toFixed(1)} ${(y + 3.8).toFixed(1)} M ${(x - 4.4).toFixed(1)} ${(y + 3.8).toFixed(1)} L ${(x + 4.4).toFixed(1)} ${(y - 3.8).toFixed(1)}`,
+                fill: 'none',
+                stroke: '#BE123C',
+                'stroke-width': 2.1,
+                'stroke-linecap': 'round',
+                class: 'conductor-shout-head'
+              }));
+            } else {
+              staveGroup.appendChild(svgEl('ellipse', {
+                cx: x,
+                cy: y,
+                rx: 4.5,
+                ry: 3.3,
+                transform: `rotate(-18 ${x} ${y})`,
+                fill: (isHalf || isWhole) ? '#FFFFFF' : (isUpperDivisi ? '#0284C7' : '#1E293B'),
+                stroke: isUpperDivisi ? '#0369A1' : '#1E293B',
+                'stroke-width': (isHalf || isWhole) ? 1.8 : 0.8
+              }));
+            }
 
             if (ev.dots > 0) {
               staveGroup.appendChild(svgEl('circle', {
@@ -1147,12 +1222,13 @@
             }
           });
 
-          // Curved slur arc connecting slurred notes (2-note and multi-note legatos)
+          // Curved slur arc connecting slurred notes (within bar, across barlines, or across page breaks)
           if (Array.isArray(ev.slurs) && ev.slurs.includes('start')) {
             slurStartPn = pn;
-          } else if (Array.isArray(ev.slurs) && ev.slurs.includes('stop') && slurStartPn) {
-            const sx1 = slurStartPn.x;
-            const sy1 = slurStartPn.botY + 6.5;
+            slurTailPn = pn;
+          } else if (Array.isArray(ev.slurs) && ev.slurs.includes('stop')) {
+            const sx1 = slurStartPn ? slurStartPn.x : Math.max(startX + 4, x - 20);
+            const sy1 = slurStartPn ? slurStartPn.botY + 6.5 : pn.botY + 8.0;
             const sx2 = x;
             const sy2 = pn.botY + 6.5;
             const cx = (sx1 + sx2) / 2;
@@ -1166,6 +1242,30 @@
               class: 'conductor-slur'
             }));
             slurStartPn = null;
+            slurTailPn = null;
+          } else if (slurStartPn) {
+            slurTailPn = pn;
+          }
+
+          // Tie bow across same-pitch tied notes (e.g. finale "Life!" M151 -> M152)
+          if (Array.isArray(ev.ties) && ev.ties.includes('start')) {
+            tieStartPn = pn;
+          } else if (Array.isArray(ev.ties) && ev.ties.includes('stop')) {
+            const tx1 = tieStartPn ? tieStartPn.x + 4 : Math.max(startX + 4, x - 20);
+            const ty1 = tieStartPn ? tieStartPn.botY + 6.5 : pn.botY + 8.0;
+            const tx2 = x - 4;
+            const ty2 = pn.botY + 6.5;
+            const tcx = (tx1 + tx2) / 2;
+            const tcy = Math.max(ty1, ty2) + 8.5;
+            staveGroup.appendChild(svgEl('path', {
+              d: `M ${tx1.toFixed(1)} ${ty1.toFixed(1)} Q ${tcx.toFixed(1)} ${tcy.toFixed(1)} ${tx2.toFixed(1)} ${ty2.toFixed(1)}`,
+              fill: 'none',
+              stroke: '#334155',
+              'stroke-width': 1.5,
+              'stroke-linecap': 'round',
+              class: 'conductor-slur'
+            }));
+            tieStartPn = null;
           }
 
           // Lyric directly below notes (never separate text panel!)
@@ -1187,6 +1287,26 @@
           }
         });
       });
+
+      // If a slur starts near the end of this page and resolves on the next page (e.g. M129 -> M130),
+      // draw a graceful outgoing slur bow to the barline edge.
+      if (slurStartPn && measureLayouts.length) {
+        const lastEndX = measureLayouts[measureLayouts.length - 1].endX;
+        const sx1 = slurStartPn.x;
+        const sy1 = slurStartPn.botY + 6.5;
+        const sx2 = Math.max(slurTailPn ? slurTailPn.x + 8 : sx1 + 18, lastEndX - 1);
+        const sy2 = (slurTailPn ? slurTailPn.botY : slurStartPn.botY) + 6.5;
+        const cx = (sx1 + sx2) / 2;
+        const cy = Math.max(sy1, sy2) + 9.0;
+        staveGroup.appendChild(svgEl('path', {
+          d: `M ${sx1.toFixed(1)} ${sy1.toFixed(1)} Q ${cx.toFixed(1)} ${cy.toFixed(1)} ${sx2.toFixed(1)} ${sy2.toFixed(1)}`,
+          fill: 'none',
+          stroke: '#334155',
+          'stroke-width': 1.5,
+          'stroke-linecap': 'round',
+          class: 'conductor-slur'
+        }));
+      }
 
       svg.appendChild(staveGroup);
     });
@@ -1380,6 +1500,11 @@
       state.playbackGain.gain.value = 1.0;
       state.playbackGain.connect(state.masterGain);
 
+      // Gentle small rehearsal-room ambience so piano voices & crowd shouts live in the same room
+      if (global.ChoirAudio && typeof global.ChoirAudio.attachSmallRoomReverb === 'function') {
+        global.ChoirAudio.attachSmallRoomReverb(state.audioCtx, state.playbackGain, state.masterGain, 0.18);
+      }
+
       MIXER_CHANNELS.forEach((ch) => {
         const g = state.audioCtx.createGain();
         g.connect(state.playbackGain);
@@ -1419,61 +1544,44 @@
     };
   }
 
+  const SHOUT_CHANNEL_OFFSET = {
+    sop1: { variant: 0, delaySec: 0.0 },
+    alt: { variant: 1, delaySec: 0.004 },
+    sop2: { variant: 2, delaySec: 0.007 },
+    kontralt: { variant: 1, delaySec: 0.010 }
+  };
+
+  function scheduleChoirShoutBuzzer(ctx, destNode, startTime, durSec, effectiveGainMul, channelId, beatNum) {
+    if (!global.ChoirAudio || typeof global.ChoirAudio.scheduleCrowdShout !== 'function') return;
+    const cfg = SHOUT_CHANNEL_OFFSET[channelId] || { variant: 0, delaySec: 0 };
+    const variantIdx = (cfg.variant + Math.round((beatNum || 0) * 0.5)) % 3;
+    const peak = 0.44 * (effectiveGainMul || 1.0);
+    const res = global.ChoirAudio.scheduleCrowdShout(
+      ctx,
+      destNode,
+      startTime + cfg.delaySec,
+      durSec,
+      peak,
+      variantIdx
+    );
+    if (res && res.source) {
+      trackOscillator(res.source, res.stopAt);
+    }
+  }
+
   function scheduleChoirNote(ctx, note, startTime, durSec, secPerBeat) {
     const ch = state.channels[note.channel];
     if (!ch || !ch.gainNode) return;
-    const freq = midiToFreq(note.midi);
-    const osc = ctx.createOscillator();
-    const osc2 = ctx.createOscillator();
-    const filter = ctx.createBiquadFilter();
-    const env = ctx.createGain();
-
-    // Distinct gentle timbres per register so conductor hears each voice clearly
-    if (note.channel === 'kontralt') {
-      osc.type = 'triangle';
-      osc2.type = 'sawtooth';
-      filter.frequency.value = Math.min(2200, freq * 4.5);
-    } else if (note.channel === 'alt') {
-      osc.type = 'triangle';
-      osc2.type = 'sine';
-      filter.frequency.value = Math.min(2800, freq * 4.2);
-    } else if (note.channel === 'solo') {
-      osc.type = 'triangle';
-      osc2.type = 'sine';
-      filter.frequency.value = Math.min(3600, freq * 5.0);
-    } else {
-      osc.type = 'sine';
-      osc2.type = 'triangle';
-      filter.frequency.value = Math.min(4200, freq * 5.0);
-    }
-    filter.type = 'lowpass';
-    osc.frequency.setValueAtTime(freq, startTime);
-    osc2.frequency.setValueAtTime(freq * 2, startTime);
-
-    // Smooth continuous vocal legato glide across slurred note chains (2-note or 4-note)
-    if (Array.isArray(note.slurSteps) && note.slurSteps.length >= 2 && secPerBeat > 0) {
-      let cursor = startTime;
-      const isTwoNoteSlur = note.slurSteps.length === 2;
-      for (let k = 0; k < note.slurSteps.length - 1; k++) {
-        const curStep = note.slurSteps[k];
-        const nextStep = note.slurSteps[k + 1];
-        const stepDur = Math.max(0.06, curStep.durationBeats * secPerBeat);
-        const glideDur = isTwoNoteSlur
-          ? Math.min(0.26, stepDur * 0.62)
-          : Math.min(0.16, stepDur * 0.50);
-        const glideStart = Math.max(cursor + 0.015, cursor + stepDur - glideDur * 0.42);
-        const curF = midiToFreq(curStep.midi);
-        const nextF = midiToFreq(nextStep.midi);
-        osc.frequency.setValueAtTime(curF, glideStart);
-        osc.frequency.exponentialRampToValueAtTime(nextF, glideStart + glideDur);
-        osc2.frequency.setValueAtTime(curF * 2, glideStart);
-        osc2.frequency.exponentialRampToValueAtTime(nextF * 2, glideStart + glideDur);
-        cursor += stepDur;
+    if (note.isShout) {
+      let effectiveGainMul = note.gainMul || 1.0;
+      if ((note.channel === 'sop1' || note.channel === 'sop2') && effectiveGainMul < 0.7) {
+        const otherSop = note.channel === 'sop1' ? 'sop2' : 'sop1';
+        if (getChannelEffectiveVol(otherSop) <= 0.01) effectiveGainMul = 0.94;
       }
+      scheduleChoirShoutBuzzer(ctx, ch.gainNode, startTime, durSec, effectiveGainMul, note.channel, note.startBeat);
+      return;
     }
-
-    const subGain = ctx.createGain();
-    subGain.gain.value = note.channel === 'kontralt' ? 0.16 : 0.12;
+    const freq = midiToFreq(note.midi);
 
     // Compensate unison Soprano gain if only one of Sopran 1 / Sopran 2 is dialed up
     let effectiveGainMul = note.gainMul || 1.0;
@@ -1484,29 +1592,68 @@
       }
     }
 
-    const peak = 0.135 * effectiveGainMul;
+    if (global.ChoirAudio && typeof global.ChoirAudio.schedulePianoNote === 'function') {
+      const voiceColor = note.channel === 'kontralt'
+        ? 'kontralt'
+        : (note.channel === 'alt' ? 'alt' : (note.channel === 'solo' ? 'solo' : 'sop'));
+      const pianoOpts = {
+        destNode: ch.gainNode,
+        gainScale: effectiveGainMul,
+        peakBase: 0.175,
+        voiceColor
+      };
+
+      // Smooth continuous legato glide across slurred note chains (2-note or 4-note)
+      if (Array.isArray(note.slurSteps) && note.slurSteps.length >= 2 && secPerBeat > 0) {
+        let lastNoteOffset = 0;
+        for (let k = 0; k < note.slurSteps.length - 1; k++) {
+          lastNoteOffset += Math.max(0.06, note.slurSteps[k].durationBeats * secPerBeat);
+        }
+        pianoOpts.decayStartOffsetSec = lastNoteOffset;
+        pianoOpts.applyPitchCurve = (f1, f2) => {
+          let cursor = startTime;
+          const isTwoNoteSlur = note.slurSteps.length === 2;
+          for (let k = 0; k < note.slurSteps.length - 1; k++) {
+            const curStep = note.slurSteps[k];
+            const nextStep = note.slurSteps[k + 1];
+            const stepDur = Math.max(0.06, curStep.durationBeats * secPerBeat);
+            const glideDur = isTwoNoteSlur
+              ? Math.min(0.095, Math.max(0.032, stepDur * 0.22))
+              : Math.min(0.055, Math.max(0.024, stepDur * 0.18));
+            const glideStart = Math.max(cursor + 0.015, cursor + stepDur - glideDur * 0.55);
+            const curF = midiToFreq(curStep.midi);
+            const nextF = midiToFreq(nextStep.midi);
+            f1.setValueAtTime(curF, glideStart);
+            f1.exponentialRampToValueAtTime(nextF, glideStart + glideDur);
+            f2.setValueAtTime(curF, glideStart);
+            f2.exponentialRampToValueAtTime(nextF, glideStart + glideDur);
+            cursor += stepDur;
+          }
+        };
+      }
+
+      const res = global.ChoirAudio.schedulePianoNote(ctx, startTime, freq, durSec, pianoOpts);
+      if (res && Array.isArray(res.sources)) {
+        res.sources.forEach((s) => trackOscillator(s.node, s.stopAt));
+      }
+      return;
+    }
+
+    // Minimal fallback if ChoirAudio unavailable
+    const osc = ctx.createOscillator();
+    const env = ctx.createGain();
+    osc.type = 'triangle';
+    osc.frequency.setValueAtTime(freq, startTime);
     const actualDur = Math.max(0.06, durSec * 0.94);
-    const attack = Math.min(0.022, actualDur * 0.25);
-    const release = Math.min(0.055, actualDur * 0.35);
-
     env.gain.setValueAtTime(0.0001, startTime);
-    env.gain.linearRampToValueAtTime(peak, startTime + attack);
-    env.gain.setValueAtTime(peak * 0.85, Math.max(startTime + attack, startTime + actualDur - release));
+    env.gain.linearRampToValueAtTime(0.135 * effectiveGainMul, startTime + 0.015);
     env.gain.exponentialRampToValueAtTime(0.0001, startTime + actualDur);
-
-    osc.connect(filter);
-    osc2.connect(subGain);
-    subGain.connect(filter);
-    filter.connect(env);
+    osc.connect(env);
     env.connect(ch.gainNode);
-
     const stopAt = startTime + actualDur + 0.02;
     osc.start(startTime);
-    osc2.start(startTime);
     osc.stop(stopAt);
-    osc2.stop(stopAt);
     trackOscillator(osc, stopAt);
-    trackOscillator(osc2, stopAt);
   }
 
   function scheduleClick(ctx, time, isDownbeat) {
@@ -1642,16 +1789,16 @@
       !(opts && opts.skipBroadcast) &&
       global.ChoirUltrasonicSync
     ) {
-      // Leader broadcast: snap to exact integer beat offset (0..227), emit 280 ms 17.5->19.0 kHz Tukey chirp
-      // + 17.6/18.7 kHz CRC-6 FSK beatOffset & tempo, and lock Leader playback to chirpEnd + DELTA_MARGIN!
-      const beatOffset = Math.max(0, Math.min(Math.floor(state.score.totalBeats - 1), Math.round(state.currentBeat)));
-      state.currentBeat = beatOffset;
+      // Leader broadcast: snap to exact measure downbeat (2-beat units, 0..255 -> up to 510 beats),
+      // emit 420 ms 19.1->20.2 kHz Tukey chirp + FSK measureOffset & tempo, lock Leader to chirpEnd + DELTA_MARGIN!
+      const measureOffset = Math.max(0, Math.min(Math.floor((state.score.totalBeats - 1) / 2), Math.round(state.currentBeat / 2)));
+      state.currentBeat = measureOffset * 2;
       const tempoIdx = Math.max(0, TEMPO_OPTIONS.indexOf(state.tempo));
-      const tx = global.ChoirUltrasonicSync.emitPlayCue(ctx, { beatOffset, tempoIdx });
+      const tx = global.ChoirUltrasonicSync.emitPlayCue(ctx, { beatOffset: measureOffset, tempoIdx });
       if (tx && typeof tx.playAtAudioTime === 'number') {
         anchorTime = tx.playAtAudioTime;
       }
-      flashSyncStatus(`Nadawanie START (${formatBeatOffsetLabel(beatOffset)}, ${state.tempo} BPM)…`);
+      flashSyncStatus(`Nadawanie START (${formatBeatOffsetLabel(state.currentBeat)}, ${state.tempo} BPM)…`);
     }
 
     state.anchorBeat = state.currentBeat;
@@ -2514,8 +2661,9 @@
           updateTempoUI();
         }
         let targetBeat = state.currentBeat;
-        if (typeof beatOffset === 'number' && beatOffset >= 0 && beatOffset < state.score.totalBeats) {
-          targetBeat = beatOffset;
+        const decodedBeat = typeof beatOffset === 'number' ? beatOffset * 2 : null;
+        if (typeof decodedBeat === 'number' && decodedBeat >= 0 && decodedBeat < state.score.totalBeats) {
+          targetBeat = decodedBeat;
         }
         if (state.isPlaying) {
           stopPlayback(true, { skipBroadcast: true, preserveRxState: true });
@@ -2524,7 +2672,7 @@
         const pIdx = findPageForBeat(targetBeat);
         syncSlotsForJump(pIdx);
         updateVisualsForBeat(targetBeat);
-        updateSyncBarUI('PLAYING', { beatOffset: typeof beatOffset === 'number' ? beatOffset : targetBeat });
+        updateSyncBarUI('PLAYING', { beatOffset: typeof decodedBeat === 'number' ? decodedBeat : targetBeat });
         startPlaybackFromBeat(targetBeat, { targetAudioTime: targetPlayTime, skipBroadcast: true });
       },
       onStopCue: () => {

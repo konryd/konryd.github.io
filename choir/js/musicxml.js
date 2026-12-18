@@ -178,6 +178,8 @@
 
         const hasStaccato = Boolean(nEl.querySelector('notations > articulations > staccato'));
         const hasScoop = Boolean(nEl.querySelector('notations > articulations > scoop'));
+        const noteheadText = getText(nEl, 'notehead').toLowerCase();
+        const isShout = !isRest && (noteheadText === 'x' || noteheadText === 'cross');
 
         let lyric = null;
         const lyricEl = nEl.querySelector(':scope > lyric');
@@ -209,6 +211,7 @@
           slurs,
           hasStaccato,
           hasScoop,
+          isShout,
           lyric
         });
 
@@ -880,7 +883,12 @@
     cueScore.measures.forEach((m) => {
       m.notes.forEach((n) => {
         if (n.isRest || !n.pitch) return;
-        if (n.ties && n.ties.includes('stop')) return;
+        if (n.ties && n.ties.includes('stop')) {
+          if (rawNotes.length) {
+            rawNotes[rawNotes.length - 1].durationBeats += n.durationBeats;
+          }
+          return;
+        }
         const beat = targetStartBeat + n.startBeat;
         if (beat < 0) return;
         rawNotes.push({
@@ -890,6 +898,7 @@
           alter: n.pitch.alter || 0,
           octave: n.pitch.octave,
           slurs: Array.isArray(n.slurs) ? n.slurs.slice() : [],
+          isShout: Boolean(n.isShout),
           isAccent: Math.abs(n.offsetBeats) < 0.001
         });
       });
@@ -1007,10 +1016,32 @@
           if (mIdx === 0 && segCfg && segCfg.rehearsal) {
             copy.rehearsal = segCfg.rehearsal;
           }
+          if (mIdx === segRes.measures.length - 1 && segCfg && segCfg.clearLastRehearsal) {
+            copy.rehearsal = null;
+          }
+          if (segCfg && typeof segCfg.keyFifths === 'number') {
+            copy.keyFifths = segCfg.keyFifths;
+          }
+          if (mIdx === 0 && segCfg && Array.isArray(segCfg.fillFirstMeasureLyrics) && copy.notes) {
+            let lIdx = 0;
+            copy.notes = copy.notes.map((n) => {
+              if (!n.isRest && (!n.lyric || !n.lyric.text) && lIdx < segCfg.fillFirstMeasureLyrics.length) {
+                const txt = segCfg.fillFirstMeasureLyrics[lIdx++];
+                return Object.assign({}, n, {
+                  lyric: { text: txt, syllabic: 'single', displayHyphen: false }
+                });
+              }
+              return n;
+            });
+          }
           mergedMeasures.push(copy);
         });
       });
+      const mergedKeyFifths = mergedMeasures.length && typeof mergedMeasures[0].keyFifths === 'number'
+        ? mergedMeasures[0].keyFifths
+        : first.keyFifths;
       parsed = Object.assign({}, first, {
+        keyFifths: mergedKeyFifths,
         measures: mergedMeasures,
         suppressAutoRehearsal: true
       });

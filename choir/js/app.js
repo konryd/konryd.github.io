@@ -2,6 +2,7 @@
   'use strict';
 
   const STORAGE_KEY = 'konryd_choir_progress_v2';
+  const OPENED_STORAGE_KEY = 'konryd_choir_opened_v1';
   const STREAK_STORAGE_KEY = 'konryd_choir_streak_v1';
   const WELCOME_DISMISSED_KEY = 'konryd_choir_welcome_dismissed_v1';
 
@@ -107,6 +108,7 @@
     activeLyricsController: null,
     activePlayer: null,
     completedStations: loadCompletedStations(),
+    openedStations: loadOpenedStations(),
     streak: loadStreak()
   };
 
@@ -651,6 +653,71 @@
     }
   }
 
+  function loadOpenedStations() {
+    try {
+      const raw = global.localStorage.getItem(OPENED_STORAGE_KEY);
+      if (!raw) return {};
+      const parsed = JSON.parse(raw);
+      return parsed && typeof parsed === 'object' ? parsed : {};
+    } catch (_) {
+      return {};
+    }
+  }
+
+  function saveOpenedStations() {
+    try {
+      global.localStorage.setItem(OPENED_STORAGE_KEY, JSON.stringify(state.openedStations));
+    } catch (_) {
+      // Ignore quota errors
+    }
+  }
+
+  function markStationOpened(stationId) {
+    if (!stationId) return;
+    if (!state.openedStations[stationId]) {
+      state.openedStations[stationId] = true;
+      saveOpenedStations();
+    }
+  }
+
+  function isStationOpened(stationId) {
+    return Boolean(state.openedStations[stationId] || state.completedStations[stationId]);
+  }
+
+  function isSectionUnlocked(voice, section, visited) {
+    if (!section) return false;
+    const reqs = section.unlockAfterSections;
+    if (!Array.isArray(reqs) || reqs.length === 0) return true;
+    // If the singer already opened/completed any exercise in this section (e.g. via deep link), keep it visible
+    if (Array.isArray(section.stations) && section.stations.some((st) => isStationOpened(st.id))) {
+      return true;
+    }
+    if (!voice || !Array.isArray(voice.sections)) return false;
+    const seen = visited || new Set();
+    if (seen.has(section.id)) return false;
+    seen.add(section.id);
+    return reqs.some((reqId) => {
+      const prevSec = voice.sections.find((s) => s.id === reqId);
+      if (!prevSec || !isSectionUnlocked(voice, prevSec, seen)) return false;
+      return Array.isArray(prevSec.stations) && prevSec.stations.some((st) => isStationOpened(st.id));
+    });
+  }
+
+  function getVisibleSections(voice) {
+    if (!voice || !Array.isArray(voice.sections)) return [];
+    return voice.sections.filter((sec) => isSectionUnlocked(voice, sec));
+  }
+
+  function getVisibleStations(voice) {
+    const out = [];
+    getVisibleSections(voice).forEach((sec) => {
+      (sec.stations || []).forEach((st) => {
+        out.push({ section: sec, station: st });
+      });
+    });
+    return out;
+  }
+
   function getStationStars(stationId) {
     const entry = state.completedStations[stationId];
     if (!entry) return 0;
@@ -677,8 +744,8 @@
 
   function countCompletedForVoice(voiceId) {
     const voice = global.ChoirData.VOICES[voiceId];
-    const all = global.ChoirData.getAllStations(voice);
-    return all.filter((item) => isStationCompleted(item.station.id)).length;
+    const visible = getVisibleStations(voice);
+    return visible.filter((item) => isStationCompleted(item.station.id)).length;
   }
 
   function updateVoiceBadges() {
@@ -693,12 +760,12 @@
     pairs.forEach(({ id, el }) => {
       const voice = global.ChoirData.VOICES[id];
       if (!voice || !el) return;
-      const all = global.ChoirData.getAllStations(voice);
+      const visible = getVisibleStations(voice);
       if (voice.comingSoon) {
         el.textContent = 'Wkrótce...';
         el.classList.add('voice-card__progress--soon');
       } else {
-        el.textContent = `${countCompletedForVoice(id)} / ${all.length}`;
+        el.textContent = `${countCompletedForVoice(id)} / ${visible.length}`;
         el.classList.remove('voice-card__progress--soon');
       }
     });
@@ -1021,12 +1088,13 @@
     }
 
     els.pathHeaderStat.hidden = false;
-    const allStations = global.ChoirData.getAllStations(voice);
+    const visibleSections = getVisibleSections(voice);
+    const visibleStations = getVisibleStations(voice);
     const doneCount = countCompletedForVoice(voiceId);
-    els.pathCompletedCount.textContent = `${doneCount}/${allStations.length}`;
+    els.pathCompletedCount.textContent = `${doneCount}/${visibleStations.length}`;
 
     let totalSlots = 0;
-    voice.sections.forEach((sec) => {
+    visibleSections.forEach((sec) => {
       totalSlots += sec.stations.length + (sec.hasMoreComing ? 1 : 0);
     });
     state.activeBystanders = pickRandomBystanders(Math.max(2, totalSlots));
@@ -1108,20 +1176,22 @@
   function renderSections(voice) {
     els.pathSections.innerHTML = '';
 
-    const allStations = global.ChoirData.getAllStations(voice);
-    const firstUncompleted = allStations.find((item) => !isStationCompleted(item.station.id));
+    const visibleSections = getVisibleSections(voice);
+    const visibleStations = getVisibleStations(voice);
+    const firstUncompleted = visibleStations.find((item) => !isStationCompleted(item.station.id));
     const currentStationId = firstUncompleted
       ? firstUncompleted.station.id
-      : (allStations[0] && allStations[0].station.id);
+      : (visibleStations[0] && visibleStations[0].station.id);
 
     const stageWidth = Math.min(els.pathScroll.clientWidth - 32 || global.innerWidth - 32, 440);
     const amplitude = Math.max(54, Math.min(84, stageWidth * 0.19));
 
     let bystanderCursor = 0;
 
-    voice.sections.forEach((section, secIdx) => {
+    visibleSections.forEach((section) => {
+      const origSecIdx = voice.sections.indexOf(section);
       const sectionEl = document.createElement('div');
-      const themeIndex = ((secIdx) % 6) + 1;
+      const themeIndex = ((origSecIdx >= 0 ? origSecIdx : 0) % 6) + 1;
       sectionEl.className = `path-section path-section--theme-${themeIndex}`;
 
       const bannerSticky = document.createElement('div');
@@ -2948,6 +3018,9 @@
     const entry = getStationEntry();
     if (!entry) return;
     const { section, station } = entry;
+
+    markStationOpened(station.id);
+    updateVoiceBadges();
 
     if (!opts || !opts.skipHashPush) {
       setRouteHash(buildStationHash(state.voiceId, section, station), false);
