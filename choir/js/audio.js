@@ -806,21 +806,57 @@
     return { stopAt: stopTime, sources, stopNow };
   }
 
-  // ---- Christmas Sleigh Bells Metronome (cached per AudioContext, active during Santa season) ----
+  // ---- Christmas Sleigh Bells Metronome (D2 Lush Sleigh + High Chime Cascade, active during Santa season) ----
   const sleighBellCache = new WeakMap();
+  const sleighBusByDest = new WeakMap();
   let sleighBeatCounter = 0;
 
-  function buildSleighBellBuffer(ctx, kind, variantSeed) {
+  // Tuned D2 parameters: Ring Decay 0.90x, High Sparkle 65%, Room Reverb 40%, Volume 100%
+  const SLEIGH_DECAY_MUL = 0.90;
+  const SLEIGH_HI_SPARKLE = 0.65;
+  const SLEIGH_REVERB_WET = 0.40;
+
+  function buildSleighHallIR(ctx) {
+    const sr = ctx.sampleRate || 48000;
+    const irDur = 1.85;
+    const irLen = Math.round(sr * irDur);
+    const ir = ctx.createBuffer(2, irLen, sr);
+    let s = 44556677 >>> 0;
+    function rand() {
+      s = (Math.imul(1664525, s) + 1013904223) >>> 0;
+      return (s / 2147483648) - 1;
+    }
+    for (let ch = 0; ch < 2; ch++) {
+      const d = ir.getChannelData(ch);
+      let lp = 0;
+      const pre = Math.floor((ch === 0 ? 0.012 : 0.016) * sr);
+      const fadeIn = Math.floor(0.015 * sr);
+      for (let i = pre; i < irLen; i++) {
+        const t = (i - pre) / sr;
+        const atk = (i - pre) < fadeIn ? (i - pre) / fadeIn : 1;
+        const env = atk * Math.exp(-t * 3.0);
+        const raw = rand() * env;
+        const a = Math.max(0.28, 0.85 * Math.exp(-t * 1.15));
+        lp += a * (raw - lp);
+        d[i] = lp;
+      }
+    }
+    return ir;
+  }
+
+  function buildSleighBellBuffer(ctx, kind, takeIdx) {
     const sr = ctx.sampleRate || 48000;
     const isDown = kind === 'downbeat';
     const isSub = kind === 'sub';
-    const dur = isDown ? 0.22 : (isSub ? 0.075 : 0.145);
+    const dur = isSub
+      ? 0.24
+      : (isDown ? 0.78 : 0.58) * SLEIGH_DECAY_MUL;
     const len = Math.max(1, Math.round(sr * dur));
     const buf = ctx.createBuffer(1, len, sr);
     const out = new Float32Array(len);
 
-    // Deterministic PRNG per kind + variant
-    let seed = (variantSeed || (isDown ? 12252026 : (isSub ? 12240001 : 12262026))) >>> 0;
+    // Deterministic PRNG matching Preset D2
+    let seed = (128588 + (isDown ? 1225 : (isSub ? 99 : 226)) * 31 + (takeIdx || 0) * 7919) >>> 0;
     function rand() {
       seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
       return seed / 4294967296;
@@ -828,87 +864,149 @@
 
     const TWO_PI = Math.PI * 2;
 
-    // Dense cloud of many small, light metal jingle bells (4.6 kHz - 11.8 kHz, zero glass-like low-mid ping!)
-    const nBells = isDown ? 30 : (isSub ? 7 : 18);
-    const spread = isDown ? 0.050 : (isSub ? 0.016 : 0.032);
-
-    for (let b = 0; b < nBells; b++) {
-      // Concentrate hits toward onset for crisp rhythmic beat, trailing naturally into a shake shimmer
-      const u = Math.pow(rand(), 1.35);
-      const t0 = u * spread;
-      const startI = Math.floor(t0 * sr);
-      // Small, light sleigh bell fundamentals (4.6 kHz .. 9.8 kHz)
-      const f1 = 4600 + rand() * 5200;
-      // Tight metallic spherical-shell pair
-      const f2 = f1 * (1.29 + rand() * 0.14);
-      const tau = (0.020 + rand() * 0.026) * (isDown ? 1.18 : (isSub ? 0.55 : 0.85));
-      const amp = (0.45 + rand() * 0.55) * (1 - 0.35 * u);
-      const ph1 = rand() * TWO_PI;
-      const ph2 = rand() * TWO_PI;
-      const w1 = (TWO_PI * f1) / sr;
+    function addHollowSleighBell(startSec, fBase, tauSec, amp) {
+      if (fBase > sr * 0.45) return;
+      const startI = Math.floor(startSec * sr);
+      if (startI >= len) return;
+      // Split-doublet hollow spherical bell modes (10-28 Hz shimmering trilling!)
+      const beatHz = 10 + rand() * 18;
+      const f1a = fBase;
+      const f1b = Math.min(sr * 0.45, fBase + beatHz);
+      const f2 = fBase * (1.52 + rand() * 0.18);
+      const w1a = (TWO_PI * f1a) / sr;
+      const w1b = (TWO_PI * f1b) / sr;
       const w2 = (TWO_PI * f2) / sr;
       const useF2 = f2 < sr * 0.45;
+      const tau1 = tauSec * SLEIGH_DECAY_MUL;
+      const tau2 = tau1 * 0.44;
+      const ph1a = rand() * TWO_PI;
+      const ph1b = rand() * TWO_PI;
+      const ph2 = rand() * TWO_PI;
 
       for (let i = startI; i < len; i++) {
         const dt = (i - startI) / sr;
-        let env = Math.exp(-dt / tau);
-        if (env < 0.002) break;
-        if (dt < 0.0008) env *= dt / 0.0008;
-        let s = Math.sin(w1 * (i - startI) + ph1);
+        const e1 = Math.exp(-dt / tau1);
+        if (e1 < 0.0015) break;
+        const atk = dt < 0.0012 ? dt / 0.0012 : 1;
+        let s = 0.58 * Math.sin(w1a * (i - startI) + ph1a)
+              + 0.46 * Math.sin(w1b * (i - startI) + ph1b);
         if (useF2) {
-          s += 0.65 * Math.sin(w2 * (i - startI) + ph2);
+          const e2 = Math.exp(-dt / tau2);
+          s += 0.48 * (e2 / e1) * Math.sin(w2 * (i - startI) + ph2);
         }
-        out[i] += amp * env * s;
+        out[i] += amp * atk * e1 * s;
       }
     }
 
-    // Silvery metallic shimmer bed (bandpass 6.5 - 11.5 kHz chaotic pellet chatter)
-    const fc = Math.min(8400, sr * 0.36);
-    const q = 1.4;
-    const w0 = (TWO_PI * fc) / sr;
-    const alpha = Math.sin(w0) / (2 * q);
-    const a0 = 1 + alpha;
-    const b0 = alpha / a0;
-    const b2 = -alpha / a0;
-    const a1 = (-2 * Math.cos(w0)) / a0;
-    const a2 = (1 - alpha) / a0;
-    let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
-    const shimmerTau = isDown ? 0.050 : (isSub ? 0.018 : 0.032);
-    const shimmerLvl = isDown ? 3.4 : (isSub ? 1.8 : 2.6);
+    const nBells = isSub ? 10 : (isDown ? 44 : 30);
+    const fMin = isSub ? 5200 : 3200;
+    const fSpan = isSub ? 5800 : 8200;
+    const spread = isSub ? 0.016 : (isDown ? 0.052 : 0.035);
+    const tauMin = isSub ? 0.048 : (isDown ? 0.155 : 0.112);
+    const tauSpan = isSub ? 0.052 : (isDown ? 0.175 : 0.120);
 
-    for (let i = 0; i < len; i++) {
-      const t = i / sr;
-      // Crisp wrist-shake bloom peaking ~6-12 ms then tapering into airy sleigh shimmer
-      const env = (1 - Math.exp(-t / 0.004)) * Math.exp(-t / shimmerTau);
-      const flutter = 0.72 + 0.28 * Math.sin(TWO_PI * 96 * t);
-      const x = (rand() * 2 - 1) * env * flutter;
-      const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
-      x2 = x1; x1 = x; y2 = y1; y1 = y;
-      out[i] += y * shimmerLvl;
+    // 1. Primary rich velvet sleigh-bell chorus
+    for (let b = 0; b < nBells; b++) {
+      const u = Math.pow(rand(), 1.35);
+      const t0 = u * spread;
+      const f = fMin + rand() * fSpan;
+      const tau = tauMin + rand() * tauSpan;
+      const amp = (0.45 + rand() * 0.55) * (1 - 0.28 * u);
+      addHollowSleighBell(t0, f, tau, amp);
     }
 
-    // Subtle soft leather-strap accent thump on Beat 1 (~12 ms, warm low-mid, zero glass ring)
+    // 2. Trailing pellet rebound clinks (natural wrist-shake jingle-jangle)
+    const bounceCount = isSub ? 2 : (isDown ? 16 : 9);
+    for (let r = 0; r < bounceCount; r++) {
+      const t0 = (isSub ? 0.020 : 0.048) + rand() * (isSub ? 0.024 : 0.082);
+      const f = (fMin + 600) + rand() * fSpan;
+      const tau = (tauMin * 0.72) + rand() * (tauSpan * 0.65);
+      const amp = 0.24 + rand() * 0.28;
+      addHollowSleighBell(t0, f, tau, amp);
+    }
+
+    // 3. Dedicated high silver sparkle mini-bell tier (9.8 - 14.8 kHz, scaled to 65%)
+    const hiCount = isSub ? 6 : (isDown ? 24 : 15);
+    for (let h = 0; h < hiCount; h++) {
+      const u = Math.pow(rand(), 1.2);
+      const t0 = u * (spread + (isSub ? 0.014 : 0.045));
+      const f = 9800 + rand() * 5000;
+      const tau = (0.075 + rand() * 0.115) * (isSub ? 0.55 : (isDown ? 1.1 : 0.85));
+      const amp = 0.62 * SLEIGH_HI_SPARKLE * (0.55 + rand() * 0.45);
+      addHollowSleighBell(t0, f, tau, amp);
+    }
+
+    // 4. Rising shimmering snow-chime cascade (D2 signature)
+    const chimes = isDown
+      ? [
+          [0.000, 3135.96, 0.26, 0.48],
+          [0.014, 4186.01, 0.26, 0.44],
+          [0.028, 5274.04, 0.25, 0.38],
+          [0.042, 6271.93, 0.24, 0.34],
+          [0.056, 8372.02, 0.22, 0.28],
+          [0.070, 10548.08, 0.18, 0.22]
+        ]
+      : (isSub
+          ? [[0.000, 8372.02, 0.08, 0.18]]
+          : [
+              [0.000, 6271.93, 0.17, 0.24],
+              [0.015, 8372.02, 0.16, 0.22],
+              [0.030, 10548.08, 0.14, 0.16]
+            ]);
+    for (let c = 0; c < chimes.length; c++) {
+      const ch = chimes[c];
+      const mul = ch[1] >= 6000 ? SLEIGH_HI_SPARKLE : 1.0;
+      addHollowSleighBell(ch[0], ch[1], ch[2], ch[3] * mul);
+    }
+
+    // 5. Dual-band airy metallic shimmer bed (~8.2 kHz silver + ~12.2 kHz frosty stardust)
+    function addShimmerBand(fcHz, qVal, level, tauBase) {
+      if (level <= 0.001) return;
+      const fc = Math.min(fcHz, sr * 0.42);
+      const w0 = (TWO_PI * fc) / sr;
+      const alpha = Math.sin(w0) / (2 * qVal);
+      const a0 = 1 + alpha;
+      const b0 = alpha / a0;
+      const b2 = -alpha / a0;
+      const a1 = (-2 * Math.cos(w0)) / a0;
+      const a2 = (1 - alpha) / a0;
+      let x1 = 0, x2 = 0, y1 = 0, y2 = 0;
+      const shTau = tauBase * SLEIGH_DECAY_MUL;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const env = (1 - Math.exp(-t / 0.005)) * Math.exp(-t / shTau);
+        const flutter = 0.70 + 0.30 * Math.sin(TWO_PI * 76 * t);
+        const x = (rand() * 2 - 1) * env * flutter;
+        const y = b0 * x + b2 * x2 - a1 * y1 - a2 * y2;
+        x2 = x1; x1 = x; y2 = y1; y1 = y;
+        out[i] += y * level;
+      }
+    }
+
+    addShimmerBand(8200, 1.35, isSub ? 0.65 : (isDown ? 1.45 : 1.15), isSub ? 0.022 : (isDown ? 0.072 : 0.048));
+    addShimmerBand(12200, 1.5, (isSub ? 0.50 : (isDown ? 1.55 : 1.10)) * SLEIGH_HI_SPARKLE, isSub ? 0.026 : (isDown ? 0.088 : 0.056));
+
+    // 6. Subtle warm leather-strap pulse on Beat 1
     if (isDown) {
       let ph = 0;
-      const tapN = Math.min(len, Math.floor(0.020 * sr));
+      const tapN = Math.min(len, Math.floor(0.022 * sr));
       for (let i = 0; i < tapN; i++) {
         const t = i / sr;
-        const f = 275 * Math.exp(-t * 28);
-        ph += (TWO_PI * f) / sr;
-        out[i] += 0.55 * Math.exp(-t / 0.005) * Math.sin(ph);
+        ph += (TWO_PI * 260 * Math.exp(-t * 28)) / sr;
+        out[i] += 0.22 * Math.exp(-t / 0.0055) * Math.sin(ph);
       }
     }
 
-    // Peak normalize + clean fadeout
+    // Peak normalize + smooth fadeout
     let peak = 1e-6;
     for (let i = 0; i < len; i++) {
       const a = Math.abs(out[i]);
       if (a > peak) peak = a;
     }
     const chData = buf.getChannelData(0);
-    const fadeTail = Math.max(1, Math.floor(0.016 * sr));
+    const fadeTail = Math.max(1, Math.floor((isSub ? 0.024 : 0.048) * sr));
     for (let i = 0; i < len; i++) {
-      let v = (out[i] / peak) * 0.88;
+      let v = (out[i] / peak) * 0.86;
       if (i > len - fadeTail) {
         v *= (len - i) / fadeTail;
       }
@@ -921,41 +1019,69 @@
     let pack = sleighBellCache.get(ctx);
     if (!pack) {
       pack = {
-        downbeat: buildSleighBellBuffer(ctx, 'downbeat', 12252026),
+        downbeat: buildSleighBellBuffer(ctx, 'downbeat', 0),
         beats: [
-          buildSleighBellBuffer(ctx, 'beat', 12262026),
-          buildSleighBellBuffer(ctx, 'beat', 12272026)
+          buildSleighBellBuffer(ctx, 'beat', 0),
+          buildSleighBellBuffer(ctx, 'beat', 1),
+          buildSleighBellBuffer(ctx, 'beat', 2)
         ],
-        sub: buildSleighBellBuffer(ctx, 'sub', 12240001)
+        sub: buildSleighBellBuffer(ctx, 'sub', 0),
+        hallIR: buildSleighHallIR(ctx)
       };
       sleighBellCache.set(ctx, pack);
     }
     return pack;
   }
 
+  function getSleighBellBus(ctx, destNode, hallIR) {
+    const target = destNode || ctx.destination;
+    let bus = sleighBusByDest.get(target);
+    if (!bus) {
+      bus = ctx.createGain();
+      bus.gain.value = 1.0;
+
+      const dryGain = ctx.createGain();
+      dryGain.gain.value = 1.0 - SLEIGH_REVERB_WET * 0.35; // 0.86 at 40% reverb
+      bus.connect(dryGain);
+      dryGain.connect(target);
+
+      const convolver = ctx.createConvolver();
+      convolver.normalize = true;
+      convolver.buffer = hallIR;
+      const wetGain = ctx.createGain();
+      wetGain.gain.value = SLEIGH_REVERB_WET * 2.4; // 0.96 at 40% reverb
+      bus.connect(convolver);
+      convolver.connect(wetGain);
+      wetGain.connect(target);
+
+      sleighBusByDest.set(target, bus);
+    }
+    return bus;
+  }
+
   /**
-   * Schedules a festive Christmas sleigh-bell jingle metronome click (many small, light bells).
+   * Schedules the tuned festive Christmas sleigh-bell metronome click (Preset D2 @ 0.90/65%/40%/100%).
    * Returns { source, stopAt }.
    */
   function scheduleSleighBellClick(ctx, destNode, startTime, isDownbeat, gainScale, isSubdivision) {
     const pack = getSleighBellBuffers(ctx);
+    const bus = getSleighBellBus(ctx, destNode, pack.hallIR);
     const buf = isSubdivision
       ? pack.sub
       : (isDownbeat ? pack.downbeat : pack.beats[(sleighBeatCounter++) % pack.beats.length]);
     const src = ctx.createBufferSource();
     src.buffer = buf;
-    // Tiny organic shimmer variance so consecutive shakes feel alive
-    const jitter = 0.975 + Math.random() * 0.05;
+    const jitter = 0.985 + Math.random() * 0.03;
     src.playbackRate.setValueAtTime(jitter, startTime);
 
     const g = ctx.createGain();
     const scale = typeof gainScale === 'number' ? gainScale : 1.0;
-    const baseGain = isSubdivision ? 0.058 : (isDownbeat ? 0.22 : 0.135);
-    g.gain.setValueAtTime(Math.min(0.55, Math.max(0.005, baseGain * scale)), startTime);
+    const baseGain = isSubdivision ? 0.068 : (isDownbeat ? 0.28 : 0.175);
+    g.gain.setValueAtTime(Math.min(0.65, Math.max(0.005, baseGain * scale)), startTime);
 
     src.connect(g);
-    g.connect(destNode || ctx.destination);
-    const stopAt = startTime + (buf.duration / jitter) + 0.01;
+    g.connect(bus);
+    const stopAt = startTime + (buf.duration / jitter) + 0.02;
     src.start(startTime);
     src.stop(stopAt);
     return { source: src, stopAt };

@@ -1,6 +1,6 @@
 {
-  "version": "34dc14c98970",
-  "generatedAt": "2026-12-19T21:08:12Z",
+  "version": "147ed20ea871",
+  "generatedAt": "2026-12-19T21:43:38Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -251,8 +251,8 @@
       "size": 160873
     },
     "js/audio.js": {
-      "hash": "32777161764d350d77db534dcc53e68bc67e9052cd4da79fde10162b259ac3da",
-      "size": 37757
+      "hash": "684059743caa5eef80f1a92c957d9d0c54fbf3dd4208c89b2dc4638513e4b050",
+      "size": 42229
     },
     "js/conductor.js": {
       "hash": "151fc69c7169f0e39fd0e3a2afc30f8c3a5eeefd88b36c54baa62daf9df8c483",
@@ -291,7 +291,7 @@
       "size": 35587
     },
     "js/version.js": {
-      "hash": "fde56777f053ca0a13c60e19f896c15e9e62ff123a845d8f8151288187210d15",
+      "hash": "b3dd786ccf090819aeaffc2b562b58946f2c0aa2235c2d9f3fdda7ced1ff88a3",
       "size": 47
     },
     "manifest.json": {
