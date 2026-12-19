@@ -5,7 +5,7 @@ const LEGACY_ASSETS_CACHE = 'konryd_choir_assets_v1';
 const META_CACHE = 'konryd_choir_meta_v1';
 const MANIFEST_PATH = 'asset-manifest.json';
 const LOCAL_MANIFEST_KEY = '__synced_manifest__.json';
-const CONCURRENCY = 4;
+const CONCURRENCY = 2;
 
 let activeSyncPromise = null;
 let cachedActiveCacheName = null;
@@ -351,10 +351,9 @@ async function syncAssets(reason) {
   }
 }
 
-self.addEventListener('install', (event) => {
-  event.waitUntil(
-    syncAssets('install').finally(() => self.skipWaiting())
-  );
+self.addEventListener('install', () => {
+  // Activate immediately without blocking first load; offline sync starts after first paint via CHECK_UPDATES
+  self.skipWaiting();
 });
 
 self.addEventListener('activate', (event) => {

@@ -22,6 +22,7 @@
 
   const RUNNING_VERSION = global.__CHOIR_APP_VERSION__ || null;
   let swRegistration = null;
+  let swRegisterPromise = null;
   let lastCheckTime = 0;
 
   // Clean up one-time cache-bust query param (?v=...) after an app update reload
@@ -170,6 +171,7 @@
     }
 
     try {
+      await ensureSwRegistered();
       if (swRegistration) {
         swRegistration.update().catch(() => {});
       }
@@ -364,12 +366,51 @@
     });
   }
 
+  async function ensureSwRegistered() {
+    if (!('serviceWorker' in navigator)) return null;
+    if (swRegistration) return swRegistration;
+    if (!swRegisterPromise) {
+      swRegisterPromise = navigator.serviceWorker.register('./sw.js', { scope: './' })
+        .then((reg) => {
+          swRegistration = reg;
+          return reg;
+        })
+        .catch((err) => {
+          swRegisterPromise = null;
+          throw err;
+        });
+    }
+    return swRegisterPromise;
+  }
+
+  function runAfterFirstPaint(callback) {
+    const startAfterPaint = () => {
+      // Double rAF guarantees the browser has painted the first screen before any SW/offline work begins
+      const raf = global.requestAnimationFrame || ((fn) => global.setTimeout(fn, 16));
+      raf(() => {
+        raf(() => {
+          if (typeof global.requestIdleCallback === 'function') {
+            global.requestIdleCallback(() => callback(), { timeout: 1200 });
+          } else {
+            global.setTimeout(callback, 400);
+          }
+        });
+      });
+    };
+
+    if (document.readyState === 'complete') {
+      startAfterPaint();
+    } else {
+      global.addEventListener('load', startAfterPaint, { once: true });
+    }
+  }
+
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
 
-    global.addEventListener('load', async () => {
+    runAfterFirstPaint(async () => {
       try {
-        swRegistration = await navigator.serviceWorker.register('./sw.js', { scope: './' });
+        await ensureSwRegistered();
 
         const readyReg = await navigator.serviceWorker.ready;
         if (readyReg.active) {

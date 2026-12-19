@@ -1,6 +1,6 @@
 {
-  "version": "6dc69714b4e6",
-  "generatedAt": "2026-12-19T07:33:24Z",
+  "version": "941202945bdb",
+  "generatedAt": "2026-12-19T07:39:10Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -179,8 +179,8 @@
       "size": 159304
     },
     "index.html": {
-      "hash": "176df008f8e4b889ba536337ad4ad95fb39cf65e651f7282155d54e483e5dab7",
-      "size": 57498
+      "hash": "d63992238eb50a4ada5611a3c62eda5ed9e0979f304bdb8e9e67995edcb79a8e",
+      "size": 57698
     },
     "js/app.js": {
       "hash": "051bba88790d5dc7d854d03b1c32ed36ad40834991c28e82a92c579bcdac2306",
@@ -207,8 +207,8 @@
       "size": 37073
     },
     "js/pwa.js": {
-      "hash": "d69560ec73b3cda2d45b57f6456cde3d7425ec7e88bbbf9b2b6084ed3b1bd8ff",
-      "size": 14856
+      "hash": "9e07a9e5d50f62593f40ce86c55844237469a9cdebd27622ab109e77e4302f06",
+      "size": 16062
     },
     "js/rhythm-player.js": {
       "hash": "cfe46f481cefe1842922021f87909deb27b0964cff68995ef1f8ec4115de597d",
@@ -227,7 +227,7 @@
       "size": 35587
     },
     "js/version.js": {
-      "hash": "d5b61430200ef0b4ba5f745bc9fec3c6ee4209644f15f9e48d4275b49d2924eb",
+      "hash": "b4edc7d6b10e46ba164ed4c226a59113a6c6aad63e158133bf4367be2dfae207",
       "size": 47
     },
     "manifest.json": {

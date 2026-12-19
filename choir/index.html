@@ -33,7 +33,7 @@
 
         <div class="voice-hero">
           <div class="voice-mascot-wrap">
-            <img src="./assets/mascots/dumbbell-conduct.svg" alt="Maskotka chóru" class="voice-mascot" width="136" height="156">
+            <img src="./assets/mascots/dumbbell-conduct.svg" alt="Maskotka chóru" class="voice-mascot" width="136" height="156" fetchpriority="high" decoding="async">
           </div>
           <h1 class="voice-title">Który głos?</h1>
           <p class="voice-subtitle">Wybierz swój głos, aby rozpocząć próbę</p>
@@ -444,7 +444,7 @@
                 <span class="slideshow-spark slideshow-spark--5">✦</span>
                 <span class="slideshow-spark slideshow-spark--6">★</span>
               </div>
-              <img src="./assets/mascots/dumbbell-conduct.svg" alt="" class="slideshow-mascot" id="slideshow-mascot" width="164" height="190">
+              <img src="./assets/mascots/dumbbell-conduct.svg" alt="" class="slideshow-mascot" id="slideshow-mascot" width="164" height="190" loading="lazy" decoding="async">
             </div>
 
             <p class="slideshow-text" id="slideshow-text"></p>
@@ -577,7 +577,7 @@
         <div class="celebration-halo">
           <div class="celebration-ring celebration-ring--1"></div>
           <div class="celebration-ring celebration-ring--2"></div>
-          <img src="./assets/mascots/dumbbell-celebrate.svg" alt="Świętująca maskotka" class="celebration-mascot" width="152" height="176">
+          <img src="./assets/mascots/dumbbell-celebrate.svg" alt="Świętująca maskotka" class="celebration-mascot" width="152" height="176" loading="lazy" decoding="async">
         </div>
 
         <h1 class="celebration-title">Brawo!</h1>
@@ -623,7 +623,7 @@
     <div id="exercise-intro-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="intro-modal-title" hidden>
       <div class="modal-sheet modal-sheet--intro">
         <div class="intro-modal__header">
-          <img src="./assets/mascots/dumbbell-sing.svg" alt="" class="intro-modal__mascot" width="76" height="88" aria-hidden="true">
+          <img src="./assets/mascots/dumbbell-sing.svg" alt="" class="intro-modal__mascot" width="76" height="88" loading="lazy" decoding="async" aria-hidden="true">
           <span class="intro-modal__code" id="intro-modal-code">Ćwiczenie 1.1</span>
           <h2 id="intro-modal-title" class="intro-modal__title">Rytmiczne czytanie na głos</h2>
           <p class="intro-modal__text" id="intro-modal-text">
@@ -988,16 +988,16 @@
     </div>
   </div>
 
-  <script src="./js/data.js"></script>
-  <script src="./js/audio.js"></script>
-  <script src="./js/musicxml.js"></script>
-  <script src="./js/score-renderer.js"></script>
-  <script src="./js/rhythm-player.js"></script>
-  <script src="./js/ultrasonic-sync.js"></script>
-  <script src="./js/conductor.js"></script>
-  <script src="./js/confetti.js"></script>
-  <script src="./js/version.js"></script>
-  <script src="./js/pwa.js"></script>
-  <script src="./js/app.js"></script>
+  <script defer src="./js/data.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/musicxml.js"></script>
+  <script defer src="./js/score-renderer.js"></script>
+  <script defer src="./js/rhythm-player.js"></script>
+  <script defer src="./js/ultrasonic-sync.js"></script>
+  <script defer src="./js/conductor.js"></script>
+  <script defer src="./js/confetti.js"></script>
+  <script defer src="./js/version.js"></script>
+  <script defer src="./js/pwa.js"></script>
+  <script defer src="./js/app.js"></script>
 </body>
 </html>
