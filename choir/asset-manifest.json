@@ -1,6 +1,6 @@
 {
-  "version": "941202945bdb",
-  "generatedAt": "2026-12-19T07:39:10Z",
+  "version": "750fa7706626",
+  "generatedAt": "2026-12-19T08:32:59Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -187,12 +187,12 @@
       "size": 160873
     },
     "js/audio.js": {
-      "hash": "5c52a2cd706c79d86779cd476a4076d783604df68a7b4042c3db73d0cc469f9f",
-      "size": 30043
+      "hash": "64487653cc6f70ce27b5785909bc06aadc63c590b02faac9c77b292afef97bf9",
+      "size": 32032
     },
     "js/conductor.js": {
-      "hash": "1455de92ab788c07d743d4190c94d4f067f1bd02bb0d42169109bb9372b9c604",
-      "size": 112717
+      "hash": "70ed038c92c150890c89a66e7912980c61dae0b6a6221aede82e4c3b513283a6",
+      "size": 113013
     },
     "js/confetti.js": {
       "hash": "1716e73ca90db3bbf22fefe9d2e8b0f849093e8df42afb06c1b82c44975b4180",
@@ -211,8 +211,8 @@
       "size": 16062
     },
     "js/rhythm-player.js": {
-      "hash": "cfe46f481cefe1842922021f87909deb27b0964cff68995ef1f8ec4115de597d",
-      "size": 30622
+      "hash": "725f191309de98ab1040f85b3694db61321ffb767ba2a64fd01fbb12719f888d",
+      "size": 31010
     },
     "js/score-renderer.js": {
       "hash": "c2b529c759de89bd1d0ae28f8fecbb66afe03affdf8e43901edc3e947f2247a8",
@@ -227,7 +227,7 @@
       "size": 35587
     },
     "js/version.js": {
-      "hash": "b4edc7d6b10e46ba164ed4c226a59113a6c6aad63e158133bf4367be2dfae207",
+      "hash": "72808257c3fbb91133891866a001b5708da8a7822aa1cc3d17f89b51f26b66b8",
       "size": 47
     },
     "manifest.json": {

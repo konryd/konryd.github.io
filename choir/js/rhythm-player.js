@@ -334,8 +334,11 @@
     }
   }
 
+  let nextPlayerWakeId = 1;
+
   function createPlayer(options) {
     const score = options.score;
+    const wakeTag = `rhythm-player-${nextPlayerWakeId++}`;
     let tempo = options.tempo || score.tempo || 40;
     let baseTempo = options.baseTempo || tempo;
 
@@ -704,6 +707,9 @@
         pausedAtBeat = Math.min(totalBeats, getCurrentBeat(ctx));
       }
       isPlaying = false;
+      if (global.ChoirAudio && typeof global.ChoirAudio.releaseWakeLock === 'function') {
+        global.ChoirAudio.releaseWakeLock(wakeTag);
+      }
       stopAllAudioSources();
       if (schedulerId !== null) {
         global.clearInterval(schedulerId);
@@ -740,6 +746,9 @@
       if (nextNoteIdx < 0) nextNoteIdx = noteEvents.length;
 
       isPlaying = true;
+      if (global.ChoirAudio && typeof global.ChoirAudio.acquireWakeLock === 'function') {
+        global.ChoirAudio.acquireWakeLock(wakeTag);
+      }
       onStateChange(true);
 
       startAudioTracksFromBeat(ctx, pausedAtBeat);

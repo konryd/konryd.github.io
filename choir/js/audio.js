@@ -806,6 +806,73 @@
     return { stopAt: stopTime, sources, stopNow };
   }
 
+  // ---- Screen Wake Lock Manager (keeps screen awake during playback only) ----
+  const activeWakeTags = new Set();
+  let wakeLockSentinel = null;
+  let wakeLockPending = false;
+  let wakeLockEpoch = 0;
+
+  function requestScreenWakeLock() {
+    if (activeWakeTags.size === 0) return;
+    if (document.visibilityState && document.visibilityState !== 'visible') return;
+    if (!navigator.wakeLock || typeof navigator.wakeLock.request !== 'function') return;
+    if (wakeLockSentinel || wakeLockPending) return;
+
+    const epoch = ++wakeLockEpoch;
+    wakeLockPending = true;
+    try {
+      navigator.wakeLock.request('screen').then((sentinel) => {
+        wakeLockPending = false;
+        if (activeWakeTags.size === 0 || epoch !== wakeLockEpoch) {
+          sentinel.release().catch(() => {});
+          return;
+        }
+        wakeLockSentinel = sentinel;
+        sentinel.addEventListener('release', () => {
+          if (wakeLockSentinel === sentinel) {
+            wakeLockSentinel = null;
+          }
+        });
+      }).catch(() => {
+        wakeLockPending = false;
+      });
+    } catch (_) {
+      wakeLockPending = false;
+    }
+  }
+
+  function releaseScreenWakeLockNow() {
+    wakeLockEpoch++;
+    wakeLockPending = false;
+    const sentinel = wakeLockSentinel;
+    wakeLockSentinel = null;
+    if (sentinel) {
+      try {
+        sentinel.release().catch(() => {});
+      } catch (_) {}
+    }
+  }
+
+  function acquireWakeLock(tag) {
+    activeWakeTags.add(tag || 'default');
+    requestScreenWakeLock();
+  }
+
+  function releaseWakeLock(tag) {
+    activeWakeTags.delete(tag || 'default');
+    if (activeWakeTags.size === 0) {
+      releaseScreenWakeLockNow();
+    }
+  }
+
+  if (typeof document !== 'undefined' && document.addEventListener) {
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible' && activeWakeTags.size > 0) {
+        requestScreenWakeLock();
+      }
+    });
+  }
+
   global.ChoirAudio = {
     getContext,
     unlock,
@@ -818,6 +885,8 @@
     getCrowdShoutBuffer,
     scheduleCrowdShout,
     attachSmallRoomReverb,
-    schedulePianoNote
+    schedulePianoNote,
+    acquireWakeLock,
+    releaseWakeLock
   };
 })(window);

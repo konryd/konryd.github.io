@@ -1718,6 +1718,9 @@
       state.currentBeat = 0;
     }
     state.isPlaying = false;
+    if (global.ChoirAudio && typeof global.ChoirAudio.releaseWakeLock === 'function') {
+      global.ChoirAudio.releaseWakeLock('conductor');
+    }
     if (state.schedulerTimer) {
       clearInterval(state.schedulerTimer);
       state.schedulerTimer = null;
@@ -1812,6 +1815,9 @@
 
     state.anchorAudioTime = anchorTime;
     state.isPlaying = true;
+    if (global.ChoirAudio && typeof global.ChoirAudio.acquireWakeLock === 'function') {
+      global.ChoirAudio.acquireWakeLock('conductor');
+    }
     state.lastClickBeat = Math.floor(state.currentBeat) - 1;
 
     if (global.ChoirUltrasonicSync && (state.leaderSessionOn || state.mode === 'follower')) {
