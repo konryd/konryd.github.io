@@ -1,13 +1,32 @@
 (function (global) {
   'use strict';
 
-  // Switch all dumbbell mascots to Santa Claus costumes strictly between Dec 20 and Dec 27
+  // Switch all dumbbell mascots to Santa Claus costumes from Dec 19 through Dec 29
   function isSantaSeason(now) {
     const d = now instanceof Date ? now : new Date();
-    return d.getMonth() === 11 && d.getDate() >= 20 && d.getDate() <= 27;
+    return d.getMonth() === 11 && d.getDate() >= 19 && d.getDate() <= 29;
   }
 
-  const MASCOT_DIR = isSantaSeason() ? './assets/mascots/santa' : './assets/mascots';
+  // Switch all dumbbell mascots to New Year gala costumes from Dec 30 through Jan 3
+  function isNewYearSeason(now) {
+    const d = now instanceof Date ? now : new Date();
+    return (d.getMonth() === 11 && d.getDate() >= 30) || (d.getMonth() === 0 && d.getDate() <= 3);
+  }
+
+  function getSeasonalMascotDir(now) {
+    try {
+      const params = new URLSearchParams(global.location && global.location.search ? global.location.search : '');
+      const forced = params.get('mascot');
+      if (forced === 'santa') return './assets/mascots/santa';
+      if (forced === 'newyear') return './assets/mascots/newyear';
+      if (forced === 'default') return './assets/mascots';
+    } catch (_) {}
+    if (isSantaSeason(now)) return './assets/mascots/santa';
+    if (isNewYearSeason(now)) return './assets/mascots/newyear';
+    return './assets/mascots';
+  }
+
+  const MASCOT_DIR = getSeasonalMascotDir();
 
   const MASCOT_ASSETS = {
     conduct: `${MASCOT_DIR}/dumbbell-conduct.svg`,
@@ -3244,6 +3263,7 @@
     BYSTANDER_POOL,
     VOICES,
     isSantaSeason,
+    isNewYearSeason,
     getAllStations
   };
 })(window);

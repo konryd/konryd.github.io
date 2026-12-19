@@ -1,0 +1,118 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Slightly tilted energetic warm-up stretch -->
+  <g transform="rotate(-5 105 140)">
+    <!-- Bottom nub & plates -->
+    <rect x="89" y="216" width="32" height="14" rx="7" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <rect x="67" y="201" width="76" height="20" rx="9" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+    <!-- New Year gala coat & gold cummerbund -->
+  <rect x="47" y="154" width="116" height="52" rx="18" fill="#1E1B4B" stroke="#0F172A" stroke-width="4.5"/>
+  <rect x="49" y="161" width="112" height="15" rx="4" fill="#F59E0B" stroke="#B45309" stroke-width="3.2"/>
+  <line x1="55" y1="166" x2="155" y2="166" stroke="#FEF08A" stroke-width="2.2" stroke-linecap="round" opacity="0.85"/>
+  <rect x="50" y="192" width="110" height="11" rx="5.5" fill="#312E81"/>
+  <circle cx="71" cy="187" r="2.8" fill="#FACC15"/>
+  <circle cx="139" cy="187" r="2.8" fill="#FACC15"/>
+  <path d="M105 179L107.2 184L112.2 186.2L107.2 188.4L105 193.4L102.8 188.4L97.8 186.2L102.8 184Z" fill="#FDE047"/><!-- Handle shaft -->
+    <!-- New Year gala tuxedo torso -->
+  <rect x="86" y="96" width="38" height="62" rx="6" fill="#1E1B4B" stroke="#0F172A" stroke-width="4.5"/>
+  <path d="M94 98H116L105 142Z" fill="#FFFFFF"/>
+  <path d="M93 98L105 142L117 98" stroke="#FACC15" stroke-width="2.4" stroke-linejoin="round"/>
+  <circle cx="105" cy="118" r="2.3" fill="#F59E0B"/>
+  <circle cx="105" cy="130" r="2.3" fill="#F59E0B"/>
+
+    <!-- Both arms raised stretching up joyfully -->
+    <path d="M88 119C70 115 54 103 44 87C40 80 48 74 54 80C62 92 73 103 88 107" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+    <path d="M122 119C140 115 156 103 166 87C170 80 162 74 156 80C148 92 137 103 122 107" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <!-- Top nub & plates -->
+    
+    
+    <rect x="47" y="45" width="116" height="56" rx="18" fill="#94A0AD" stroke="#4D5C6B" stroke-width="4.5"/>
+
+    
+
+      <!-- New Year festive party hat -->
+  <path d="M71 47L113 7L141 47Z" fill="#312E81" stroke="#1E1B4B" stroke-width="4.2" stroke-linejoin="round"/>
+  <!-- Diagonal gold stripes on party hat -->
+  <path d="M84 36L119 29" stroke="#FACC15" stroke-width="4.2" stroke-linecap="round"/>
+  <path d="M95 23L119 19" stroke="#F472B6" stroke-width="3.6" stroke-linecap="round"/>
+  <circle cx="97" cy="41" r="3" fill="#38BDF8"/>
+  <circle cx="121" cy="40" r="3" fill="#F472B6"/>
+  <circle cx="108" cy="28" r="2.7" fill="#FEF08A"/>
+  <!-- Festive scalloped gold brim -->
+  <rect x="63" y="42" width="84" height="13" rx="6.5" fill="#FACC15" stroke="#B45309" stroke-width="3.6"/>
+  <circle cx="79" cy="48.5" r="2.4" fill="#FEF08A"/>
+  <circle cx="105" cy="48.5" r="2.4" fill="#FEF08A"/>
+  <circle cx="131" cy="48.5" r="2.4" fill="#FEF08A"/>
+  <!-- Glittering golden tinsel pom-pom burst at tip -->
+  <g stroke="#F59E0B" stroke-width="2.6" stroke-linecap="round">
+    <line x1="113" y1="-3" x2="113" y2="15"/>
+    <line x1="104" y1="6" x2="122" y2="6"/>
+    <line x1="106" y1="0" x2="120" y2="12"/>
+    <line x1="120" y1="0" x2="106" y2="12"/>
+  </g>
+  <circle cx="113" cy="6" r="5.5" fill="#FDE047" stroke="#B45309" stroke-width="2.6"/>
+
+    <!-- Bright eyes -->
+    <ellipse cx="84" cy="72" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="85" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="82.5" cy="68.5" r="2.5" fill="#FFFFFF"/>
+    <ellipse cx="126" cy="72" rx="11.5" ry="13" fill="#FFFFFF"/>
+    <circle cx="125" cy="72" r="6.5" fill="#1A2B3C"/>
+    <circle cx="122.5" cy="68.5" r="2.5" fill="#FFFFFF"/>
+
+    <!-- Big energetic grin -->
+    <path d="M91 83H119C119 92 113 97 105 97C97 97 91 92 91 83Z" fill="#1A2B3C"/>
+    <ellipse cx="105" cy="93" rx="6" ry="3" fill="#F48FB1"/>
+      <!-- Champagne-gold New Year bow tie -->
+  <path d="M81 97C81 93 85 91 89 94L102 103L89 112C85 115 81 112 81 108V97Z" fill="#FACC15" stroke="#B45309" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M129 97C129 93 125 91 121 94L108 103L121 112C125 115 129 112 129 108V97Z" fill="#FACC15" stroke="#B45309" stroke-width="3.2" stroke-linejoin="round"/>
+  <rect x="99" y="97" width="12" height="12" rx="4.5" fill="#FDE047" stroke="#B45309" stroke-width="3.2"/>
+  </g>
+
+  <!-- Motion sparkles -->
+  <path d="M24 62L36 66M28 50L38 58" stroke="#FFC800" stroke-width="4" stroke-linecap="round"/>
+  <path d="M186 58L174 64M180 46L172 56" stroke="#14B8A6" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- New Year fireworks, stars & confetti -->
+  <g stroke-linecap="round">
+    <!-- Top-left golden-pink firework burst -->
+    <g stroke="#F59E0B" stroke-width="2.6">
+      <line x1="24" y1="13" x2="24" y2="21"/>
+      <line x1="24" y1="33" x2="24" y2="41"/>
+      <line x1="10" y1="27" x2="18" y2="27"/>
+      <line x1="30" y1="27" x2="38" y2="27"/>
+    </g>
+    <g stroke="#EC4899" stroke-width="2.4">
+      <line x1="15" y1="18" x2="20" y2="23"/>
+      <line x1="28" y1="31" x2="33" y2="36"/>
+      <line x1="33" y1="18" x2="28" y2="23"/>
+      <line x1="20" y1="31" x2="15" y2="36"/>
+    </g>
+    <circle cx="24" cy="27" r="2.8" fill="#FDE047"/>
+
+    <!-- Bottom-right cyan-gold firework burst -->
+    <g stroke="#06B6D4" stroke-width="2.3">
+      <line x1="186" y1="137" x2="186" y2="143"/>
+      <line x1="186" y1="153" x2="186" y2="159"/>
+      <line x1="175" y1="148" x2="181" y2="148"/>
+      <line x1="191" y1="148" x2="197" y2="148"/>
+    </g>
+    <g stroke="#FACC15" stroke-width="2.1">
+      <line x1="179" y1="141" x2="183" y2="145"/>
+      <line x1="189" y1="151" x2="193" y2="155"/>
+      <line x1="193" y1="141" x2="189" y2="145"/>
+      <line x1="183" y1="151" x2="179" y2="155"/>
+    </g>
+    <circle cx="186" cy="148" r="2.4" fill="#FEF08A"/>
+
+    <!-- Floating confetti ribbons & sparkles -->
+    <path d="M16 146C22 142 20 154 27 150" stroke="#EC4899" stroke-width="3" fill="none"/>
+    <path d="M174 28C180 24 179 34 186 30" stroke="#FACC15" stroke-width="3" fill="none"/>
+    <circle cx="34" cy="170" r="3" fill="#38BDF8"/>
+    <circle cx="178" cy="180" r="3" fill="#F472B6"/>
+    <path d="M192 78L194 83L199 85L194 87L192 92L190 87L185 85L190 83Z" fill="#FACC15"/>
+  </g>
+</svg>
