@@ -1658,6 +1658,19 @@
 
   function scheduleClick(ctx, time, isDownbeat) {
     if (!state.playbackGain) return;
+    if (
+      global.ChoirData &&
+      typeof global.ChoirData.isSantaThemeActive === 'function' &&
+      global.ChoirData.isSantaThemeActive() &&
+      global.ChoirAudio &&
+      typeof global.ChoirAudio.scheduleSleighBellClick === 'function'
+    ) {
+      const res = global.ChoirAudio.scheduleSleighBellClick(ctx, state.playbackGain, time, isDownbeat, 1.0, false);
+      if (res && res.source) {
+        trackOscillator(res.source, res.stopAt);
+      }
+      return;
+    }
     const osc = ctx.createOscillator();
     const env = ctx.createGain();
     osc.type = 'triangle';

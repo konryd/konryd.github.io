@@ -1,6 +1,6 @@
 {
-  "version": "ccdf931aa68f",
-  "generatedAt": "2026-12-19T13:59:21Z",
+  "version": "ca7ec7df9a39",
+  "generatedAt": "2026-12-19T14:09:09Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -158,6 +158,10 @@
       "hash": "fc49dd9769c2fbab6558167c40eacfe1de1577b98cbfa3515d50f7d0d23c125f",
       "size": 6459
     },
+    "assets/mascots/santa/christmas-tree.svg": {
+      "hash": "d26339299ffa6af5023c803c0e59db8d4cb3d6fc581fd1812081f6412b33af5b",
+      "size": 3480
+    },
     "assets/mascots/santa/dumbbell-celebrate.svg": {
       "hash": "2262dea5345e5c9aa97a2c61d1f8b14adc84709c6dbdc2760ea7bb4e5df47bef",
       "size": 3572
@@ -206,6 +210,18 @@
       "hash": "2785d8dadfa9c06475342c0ffa09f81d6b323883d600092909734b75ff27902a",
       "size": 3997
     },
+    "assets/mascots/santa/gingerbread.svg": {
+      "hash": "c2ac2f7dcd725f1dd0d0173a3da7503c013f0820d69b9ffca95214ab2b89d819",
+      "size": 4179
+    },
+    "assets/mascots/santa/reindeer.svg": {
+      "hash": "a2422513faaaf8aa801ca58d876c9776454414e9fc98c6621d4f8f797e5476dd",
+      "size": 4348
+    },
+    "assets/mascots/santa/snowman.svg": {
+      "hash": "8cc66d5bef6e2404cb78e159a6b9ae6df8c6ec70f783785843127a15eda4b11d",
+      "size": 3527
+    },
     "css/styles.css": {
       "hash": "3b59740d2bab01195285b521ae1e301ac213fe78dfe7bffc5d91e7e1c7dcd06c",
       "size": 118766
@@ -235,20 +251,20 @@
       "size": 160873
     },
     "js/audio.js": {
-      "hash": "64487653cc6f70ce27b5785909bc06aadc63c590b02faac9c77b292afef97bf9",
-      "size": 32032
+      "hash": "1092f8c9106a315b54a87921534a61e42bae48e88ae9d427beedfe3218e5f255",
+      "size": 37345
     },
     "js/conductor.js": {
-      "hash": "70ed038c92c150890c89a66e7912980c61dae0b6a6221aede82e4c3b513283a6",
-      "size": 113013
+      "hash": "151fc69c7169f0e39fd0e3a2afc30f8c3a5eeefd88b36c54baa62daf9df8c483",
+      "size": 113491
     },
     "js/confetti.js": {
       "hash": "1716e73ca90db3bbf22fefe9d2e8b0f849093e8df42afb06c1b82c44975b4180",
       "size": 3792
     },
     "js/data.js": {
-      "hash": "ad57fd54fdd22fbc2d923ac2a131a0fc0d45a8af1073600ee2a95b520b3ddbcb",
-      "size": 151106
+      "hash": "8ff38a6a688b8df01811c5e361a43906b122a99f104cc4dd3dd4ccbcd3cfcdfb",
+      "size": 151972
     },
     "js/musicxml.js": {
       "hash": "7a14ca9f71b3da1be4e0e6806f5b0051129df43c0e7d25be51e089311fd9ced2",
@@ -259,8 +275,8 @@
       "size": 16062
     },
     "js/rhythm-player.js": {
-      "hash": "725f191309de98ab1040f85b3694db61321ffb767ba2a64fd01fbb12719f888d",
-      "size": 31010
+      "hash": "e23cf7bf5d3fbf0fec2915cf3f198bfa27b3cf42e47ca04909bff584d1aa4a9d",
+      "size": 31800
     },
     "js/score-renderer.js": {
       "hash": "c2b529c759de89bd1d0ae28f8fecbb66afe03affdf8e43901edc3e947f2247a8",
@@ -275,7 +291,7 @@
       "size": 35587
     },
     "js/version.js": {
-      "hash": "9288638d2ea536bdf8810cee4d0ef0ef4d2e646d23aee35ffdd4dedeedd71c7e",
+      "hash": "1156d7bc68da76a23ad4bc43793f20218b2d94f0ac3afe6bbe0887c1eec162ba",
       "size": 47
     },
     "manifest.json": {

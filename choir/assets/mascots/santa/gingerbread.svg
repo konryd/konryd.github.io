@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="46" ry="7.5" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Gingerbread body + arms + legs (one crisp rounded cookie silhouette) -->
+  <rect x="74" y="176" width="24" height="48" rx="12" fill="#C87A3B" stroke="#7C4315" stroke-width="4.5"/>
+  <rect x="112" y="176" width="24" height="48" rx="12" fill="#C87A3B" stroke="#7C4315" stroke-width="4.5"/>
+  <!-- Arms -->
+  <rect x="34" y="122" width="46" height="22" rx="11" transform="rotate(-18 34 122)" fill="#C87A3B" stroke="#7C4315" stroke-width="4.5"/>
+  <rect x="132" y="109" width="46" height="22" rx="11" transform="rotate(18 132 109)" fill="#C87A3B" stroke="#7C4315" stroke-width="4.5"/>
+  <!-- Torso -->
+  <rect x="66" y="108" width="78" height="86" rx="28" fill="#C87A3B" stroke="#7C4315" stroke-width="4.5"/>
+  <!-- Head -->
+  <circle cx="105" cy="74" r="40" fill="#C87A3B" stroke="#7C4315" stroke-width="4.5"/>
+
+  <!-- White icing squiggles on cuffs & forehead -->
+  <path d="M77 208C81 204 85 212 89 208C92 204 95 210 96 208" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M115 208C119 204 123 212 127 208C130 204 133 210 134 208" stroke="#FFFFFF" stroke-width="4" stroke-linecap="round"/>
+  <path d="M46 123C50 128 45 133 51 136" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M161 122C157 127 162 132 156 135" stroke="#FFFFFF" stroke-width="3.8" stroke-linecap="round"/>
+  <path d="M84 48C90 43 96 49 105 45C114 49 120 43 126 48" stroke="#FFFFFF" stroke-width="4.2" stroke-linecap="round"/>
+
+  <!-- Peppermint candy buttons -->
+  <circle cx="105" cy="144" r="8" fill="#FFFFFF" stroke="#DC2626" stroke-width="3"/>
+  <path d="M100 144H110M105 139V149" stroke="#DC2626" stroke-width="2.5" stroke-linecap="round"/>
+  <circle cx="105" cy="168" r="8" fill="#FFFFFF" stroke="#16A34A" stroke-width="3"/>
+  <path d="M100 168H110M105 163V173" stroke="#16A34A" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Festive red bow tie -->
+  <path d="M84 111C84 107 88 105 92 108L102 115L92 123C88 126 84 123 84 119V111Z" fill="#EF4444" stroke="#991B1B" stroke-width="3.2" stroke-linejoin="round"/>
+  <path d="M126 111C126 107 122 105 118 108L108 115L118 123C122 126 126 123 126 119V111Z" fill="#EF4444" stroke="#991B1B" stroke-width="3.2" stroke-linejoin="round"/>
+  <rect x="99" y="110" width="12" height="11" rx="4.5" fill="#EF4444" stroke="#991B1B" stroke-width="3.2"/>
+
+  <!-- Expressive eyes & rosy frosting cheeks -->
+  <ellipse cx="89" cy="70" rx="9" ry="10.5" fill="#FFFFFF"/>
+  <circle cx="91" cy="71" r="5" fill="#1A2B3C"/>
+  <circle cx="89" cy="68" r="1.9" fill="#FFFFFF"/>
+  <ellipse cx="121" cy="70" rx="9" ry="10.5" fill="#FFFFFF"/>
+  <circle cx="123" cy="71" r="5" fill="#1A2B3C"/>
+  <circle cx="121" cy="68" r="1.9" fill="#FFFFFF"/>
+  <ellipse cx="77" cy="83" rx="6" ry="3.5" fill="#FDA4AF" opacity="0.72"/>
+  <ellipse cx="133" cy="83" rx="6" ry="3.5" fill="#FDA4AF" opacity="0.72"/>
+
+  <!-- Singing smile -->
+  <path d="M93 85C93 85 99 96 105 96C111 96 117 85 117 85C117 85 111 87 105 87C99 87 93 85 93 85Z" fill="#1A2B3C"/>
+  <ellipse cx="105" cy="92.5" rx="4.8" ry="2.5" fill="#F48FB1"/>
+
+  <!-- Little carol songbook in right hand -->
+  <rect x="160" y="96" width="28" height="32" rx="4" transform="rotate(10 160 96)" fill="#FFFFFF" stroke="#64748B" stroke-width="3.2"/>
+  <line x1="166" y1="106" x2="181" y2="109" stroke="#14B8A6" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="165" y1="113" x2="180" y2="116" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+  <line x1="164" y1="120" x2="177" y2="122" stroke="#94A3B8" stroke-width="2.5" stroke-linecap="round"/>
+
+  <!-- Floating musical note -->
+  <path d="M28 50V70C26 69 23 69 21 71C18 73 18 77 21 78C24 80 28 79 30 76C31 74 31 72 31 70V57L41 53V47L28 50Z" fill="#14B8A6"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.88">
+    <path d="M178 44V58M171 51H185M173.5 46.5L182.5 55.5M182.5 46.5L173.5 55.5"/>
+    <path d="M24 166V176M19 171H29M20.5 167.5L27.5 174.5M27.5 167.5L20.5 174.5"/>
+  </g>
+</svg>

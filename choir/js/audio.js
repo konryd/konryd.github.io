@@ -806,6 +806,151 @@
     return { stopAt: stopTime, sources, stopNow };
   }
 
+  // ---- Christmas Sleigh Bells Metronome (cached per AudioContext, active during Santa season) ----
+  const sleighBellCache = new WeakMap();
+
+  function buildSleighBellBuffer(ctx, kind) {
+    const sr = ctx.sampleRate || 48000;
+    const isDown = kind === 'downbeat';
+    const isSub = kind === 'sub';
+    const dur = isDown ? 0.24 : (isSub ? 0.08 : 0.16);
+    const len = Math.max(1, Math.round(sr * dur));
+    const buf = ctx.createBuffer(1, len, sr);
+    const out = new Float32Array(len);
+
+    // Deterministic PRNG per kind
+    let seed = (isDown ? 12252026 : (isSub ? 12240001 : 12262026)) >>> 0;
+    function rand() {
+      seed = (Math.imul(1664525, seed) + 1013904223) >>> 0;
+      return seed / 4294967296;
+    }
+
+    const TWO_PI = Math.PI * 2;
+    // Staggered tiny brass bell hits emulate a cluster of sleigh bells jingling on a strap
+    const bells = isDown
+      ? [
+          { t: 0.000, f: 2480, amp: 1.00, tau: 0.068 },
+          { t: 0.009, f: 3180, amp: 0.82, tau: 0.056 },
+          { t: 0.019, f: 3910, amp: 0.72, tau: 0.052 },
+          { t: 0.030, f: 4720, amp: 0.56, tau: 0.044 }
+        ]
+      : (isSub
+          ? [
+              { t: 0.000, f: 4120, amp: 0.72, tau: 0.022 },
+              { t: 0.007, f: 5260, amp: 0.45, tau: 0.018 }
+            ]
+          : [
+              { t: 0.000, f: 2940, amp: 0.90, tau: 0.044 },
+              { t: 0.009, f: 3740, amp: 0.74, tau: 0.038 },
+              { t: 0.018, f: 4580, amp: 0.54, tau: 0.032 }
+            ]);
+
+    // Inharmonic spherical jingle-bell overtone ratios (non-pitched metallic sparkle)
+    const modeRatios = [1.0, 1.46, 2.08, 2.79];
+    const modeAmps = [1.0, 0.58, 0.34, 0.18];
+    const modeTauScale = [1.0, 0.76, 0.56, 0.40];
+
+    for (let b = 0; b < bells.length; b++) {
+      const bell = bells[b];
+      const startI = Math.floor(bell.t * sr);
+      for (let m = 0; m < modeRatios.length; m++) {
+        const freq = bell.f * modeRatios[m];
+        if (freq > sr * 0.44) continue;
+        const w = (TWO_PI * freq) / sr;
+        const tau = bell.tau * modeTauScale[m];
+        const a = bell.amp * modeAmps[m];
+        const ph0 = rand() * TWO_PI;
+        for (let i = startI; i < len; i++) {
+          const dt = (i - startI) / sr;
+          const attack = dt < 0.0018 ? dt / 0.0018 : 1;
+          const env = attack * Math.exp(-dt / tau);
+          if (env < 0.0005) break;
+          out[i] += a * env * Math.sin(w * (i - startI) + ph0);
+        }
+      }
+    }
+
+    // Subtle crisp downbeat brass bell body ping (~1760 Hz) so beat 1 stands out clearly
+    if (isDown) {
+      const wBody = (TWO_PI * 1760) / sr;
+      for (let i = 0; i < len; i++) {
+        const t = i / sr;
+        const attack = t < 0.002 ? t / 0.002 : 1;
+        const env = attack * Math.exp(-t / 0.055);
+        out[i] += 0.46 * env * Math.sin(wBody * i);
+      }
+    }
+
+    // Gentle high-passed metallic pellet rattle shimmer during the shake onset
+    const rattleDur = isDown ? 0.042 : (isSub ? 0.016 : 0.028);
+    const rattleN = Math.min(len, Math.floor(rattleDur * sr));
+    let hpX = 0, hpY = 0, hp2X = 0, hp2Y = 0;
+    for (let i = 0; i < rattleN; i++) {
+      const t = i / sr;
+      const env = Math.exp(-t / (rattleDur * 0.45));
+      const x = (rand() * 2 - 1) * env;
+      hpY = 0.65 * (hpY + x - hpX); hpX = x;
+      hp2Y = 0.65 * (hp2Y + hpY - hp2X); hp2X = hpY;
+      out[i] += hp2Y * (isDown ? 0.48 : 0.34);
+    }
+
+    // Peak normalize + clean fadeout
+    let peak = 1e-6;
+    for (let i = 0; i < len; i++) {
+      const a = Math.abs(out[i]);
+      if (a > peak) peak = a;
+    }
+    const chData = buf.getChannelData(0);
+    const fadeTail = Math.max(1, Math.floor(0.015 * sr));
+    for (let i = 0; i < len; i++) {
+      let v = (out[i] / peak) * 0.88;
+      if (i > len - fadeTail) {
+        v *= (len - i) / fadeTail;
+      }
+      chData[i] = v;
+    }
+    return buf;
+  }
+
+  function getSleighBellBuffers(ctx) {
+    let pack = sleighBellCache.get(ctx);
+    if (!pack) {
+      pack = {
+        downbeat: buildSleighBellBuffer(ctx, 'downbeat'),
+        beat: buildSleighBellBuffer(ctx, 'beat'),
+        sub: buildSleighBellBuffer(ctx, 'sub')
+      };
+      sleighBellCache.set(ctx, pack);
+    }
+    return pack;
+  }
+
+  /**
+   * Schedules a festive Christmas sleigh-bell jingle metronome click.
+   * Returns { source, stopAt }.
+   */
+  function scheduleSleighBellClick(ctx, destNode, startTime, isDownbeat, gainScale, isSubdivision) {
+    const pack = getSleighBellBuffers(ctx);
+    const buf = isSubdivision ? pack.sub : (isDownbeat ? pack.downbeat : pack.beat);
+    const src = ctx.createBufferSource();
+    src.buffer = buf;
+    // Tiny organic sparkle pitch variance so consecutive jingles feel alive
+    const jitter = 0.985 + Math.random() * 0.03;
+    src.playbackRate.setValueAtTime(jitter, startTime);
+
+    const g = ctx.createGain();
+    const scale = typeof gainScale === 'number' ? gainScale : 1.0;
+    const baseGain = isSubdivision ? 0.042 : (isDownbeat ? 0.145 : 0.088);
+    g.gain.setValueAtTime(Math.min(0.45, Math.max(0.005, baseGain * scale)), startTime);
+
+    src.connect(g);
+    g.connect(destNode || ctx.destination);
+    const stopAt = startTime + (buf.duration / jitter) + 0.01;
+    src.start(startTime);
+    src.stop(stopAt);
+    return { source: src, stopAt };
+  }
+
   // ---- Screen Wake Lock Manager (keeps screen awake during playback only) ----
   const activeWakeTags = new Set();
   let wakeLockSentinel = null;
@@ -886,6 +1031,7 @@
     scheduleCrowdShout,
     attachSmallRoomReverb,
     schedulePianoNote,
+    scheduleSleighBellClick,
     acquireWakeLock,
     releaseWakeLock
   };

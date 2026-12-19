@@ -27,6 +27,11 @@
   }
 
   const MASCOT_DIR = getSeasonalMascotDir();
+  const SANTA_THEME_ACTIVE = MASCOT_DIR === './assets/mascots/santa';
+
+  function isSantaThemeActive() {
+    return SANTA_THEME_ACTIVE;
+  }
 
   const MASCOT_ASSETS = {
     conduct: `${MASCOT_DIR}/dumbbell-conduct.svg`,
@@ -105,6 +110,31 @@
       alt: 'Hantel pirat śpiewa szanty'
     }
   ];
+
+  if (SANTA_THEME_ACTIVE) {
+    BYSTANDER_POOL.push(
+      {
+        id: 'santa-reindeer',
+        image: './assets/mascots/santa/reindeer.svg',
+        alt: 'Świąteczny renifer Rudolf śpiewa kolędę'
+      },
+      {
+        id: 'santa-snowman',
+        image: './assets/mascots/santa/snowman.svg',
+        alt: 'Uśmiechnięty bałwanek w cylindrze dyryguje'
+      },
+      {
+        id: 'santa-tree',
+        image: './assets/mascots/santa/christmas-tree.svg',
+        alt: 'Wesoła choinka z gwiazdą i bombkami'
+      },
+      {
+        id: 'santa-gingerbread',
+        image: './assets/mascots/santa/gingerbread.svg',
+        alt: 'Pierniczek z nutkami śpiewa w chórze'
+      }
+    );
+  }
 
   const ALT_SOP_SCORE = './musicxml/alt-sop-cde.musicxml';
   const ALT_SOP_BAS_SCORE = './musicxml/alt-sop-bas-cde.musicxml';
@@ -3263,6 +3293,7 @@
     BYSTANDER_POOL,
     VOICES,
     isSantaSeason,
+    isSantaThemeActive,
     isNewYearSeason,
     getAllStations
   };

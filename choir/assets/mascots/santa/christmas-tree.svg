@@ -1,0 +1,55 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="50" ry="7.5" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Trunk & festive red boots -->
+  <rect x="91" y="192" width="28" height="30" rx="6" fill="#92400E" stroke="#451A03" stroke-width="4.2"/>
+  <rect x="74" y="213" width="26" height="15" rx="7.5" fill="#DC2626" stroke="#991B1B" stroke-width="3.6"/>
+  <rect x="110" y="213" width="26" height="15" rx="7.5" fill="#DC2626" stroke="#991B1B" stroke-width="3.6"/>
+
+  <!-- Bottom evergreen tier -->
+  <path d="M105 112L168 197C171 201 168 206 162 206H48C42 206 39 201 42 197L105 112Z" fill="#15803D" stroke="#14532D" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Middle evergreen tier -->
+  <path d="M105 74L156 150C159 154 156 159 150 159H60C54 159 51 154 54 150L105 74Z" fill="#16A34A" stroke="#14532D" stroke-width="4.5" stroke-linejoin="round"/>
+  <!-- Top evergreen tier -->
+  <path d="M105 40L143 102C146 106 143 111 137 111H73C67 111 64 106 67 102L105 40Z" fill="#22C55E" stroke="#14532D" stroke-width="4.5" stroke-linejoin="round"/>
+
+  <!-- Golden garland swoops -->
+  <path d="M72 103C90 113 120 113 138 103" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+  <path d="M60 151C88 164 122 164 150 151" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+  <path d="M51 193C86 206 124 206 159 193" stroke="#FACC15" stroke-width="4" stroke-linecap="round"/>
+
+  <!-- Colorful baubles -->
+  <circle cx="80" cy="186" r="7.5" fill="#EF4444" stroke="#991B1B" stroke-width="2.5"/>
+  <circle cx="131" cy="184" r="7.5" fill="#38BDF8" stroke="#0369A1" stroke-width="2.5"/>
+  <circle cx="105" cy="176" r="7.5" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>
+  <circle cx="66" cy="170" r="6" fill="#F472B6" stroke="#BE185D" stroke-width="2.2"/>
+  <circle cx="144" cy="170" r="6" fill="#FACC15" stroke="#B45309" stroke-width="2.2"/>
+  <circle cx="84" cy="94" r="6" fill="#38BDF8" stroke="#0369A1" stroke-width="2.2"/>
+  <circle cx="126" cy="94" r="6" fill="#EF4444" stroke="#991B1B" stroke-width="2.2"/>
+
+  <!-- Cute expressive face in middle tier -->
+  <ellipse cx="89" cy="126" rx="9" ry="11" fill="#FFFFFF"/>
+  <circle cx="91" cy="127" r="5.2" fill="#1A2B3C"/>
+  <circle cx="88.5" cy="124" r="2" fill="#FFFFFF"/>
+  <ellipse cx="121" cy="126" rx="9" ry="11" fill="#FFFFFF"/>
+  <circle cx="123" cy="127" r="5.2" fill="#1A2B3C"/>
+  <circle cx="120.5" cy="124" r="2" fill="#FFFFFF"/>
+  <path d="M95 140C95 140 100 149 105 149C110 149 115 140 115 140C115 140 110 142 105 142C100 142 95 140 95 140Z" fill="#1A2B3C"/>
+  <ellipse cx="105" cy="146" rx="4.2" ry="2.2" fill="#F48FB1"/>
+
+  <!-- Glowing golden star topper -->
+  <circle cx="105" cy="30" r="21" fill="#FDE047" opacity="0.32"/>
+  <path d="M105 10L111 23L125 25L115 35L117 49L105 42L93 49L95 35L85 25L99 23L105 10Z" fill="#FACC15" stroke="#B45309" stroke-width="3.5" stroke-linejoin="round"/>
+
+  <!-- Floating musical notes -->
+  <circle cx="29" cy="92" r="5" fill="#F46055"/>
+  <path d="M34 92V74L46 70V86" stroke="#F46055" stroke-width="3.5" stroke-linecap="round" stroke-linejoin="round"/>
+  <circle cx="41" cy="86" r="5" fill="#F46055"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.88">
+    <path d="M178 46V60M171 53H185M173.5 48.5L182.5 57.5M182.5 48.5L173.5 57.5"/>
+    <path d="M24 148V158M19 153H29M20.5 149.5L27.5 156.5M27.5 149.5L20.5 156.5"/>
+  </g>
+</svg>

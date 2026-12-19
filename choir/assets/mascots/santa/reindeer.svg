@@ -1,0 +1,75 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 210 245" fill="none">
+  <!-- Ground shadow -->
+  <ellipse cx="105" cy="233" rx="50" ry="7.5" fill="#CBD5E1" opacity="0.55"/>
+
+  <!-- Antlers -->
+  <g stroke="#5C3419" stroke-width="6.5" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M80 60C70 42 57 31 48 16"/>
+    <path d="M67 43C54 41 44 37 37 29"/>
+    <path d="M61 32C62 21 66 15 71 10"/>
+    <path d="M130 60C140 42 153 31 162 16"/>
+    <path d="M143 43C156 41 166 37 173 29"/>
+    <path d="M149 32C148 21 144 15 139 10"/>
+  </g>
+  <!-- Tiny gold bells hanging from antlers -->
+  <circle cx="43" cy="36" r="5" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>
+  <circle cx="167" cy="36" r="5" fill="#FACC15" stroke="#B45309" stroke-width="2.5"/>
+
+  <!-- Ears -->
+  <ellipse cx="58" cy="74" rx="16" ry="9" transform="rotate(-24 58 74)" fill="#B46936" stroke="#6B3715" stroke-width="4.2"/>
+  <ellipse cx="60" cy="75" rx="9" ry="4.5" transform="rotate(-24 60 75)" fill="#F3C5A2"/>
+  <ellipse cx="152" cy="74" rx="16" ry="9" transform="rotate(24 152 74)" fill="#B46936" stroke="#6B3715" stroke-width="4.2"/>
+  <ellipse cx="150" cy="75" rx="9" ry="4.5" transform="rotate(24 150 75)" fill="#F3C5A2"/>
+
+  <!-- Little legs & hooves -->
+  <rect x="74" y="196" width="20" height="28" rx="9" fill="#B46936" stroke="#6B3715" stroke-width="4.2"/>
+  <rect x="74" y="214" width="20" height="14" rx="6" fill="#3B2314" stroke="#1E130B" stroke-width="3.5"/>
+  <rect x="116" y="196" width="20" height="28" rx="9" fill="#B46936" stroke="#6B3715" stroke-width="4.2"/>
+  <rect x="116" y="214" width="20" height="14" rx="6" fill="#3B2314" stroke="#1E130B" stroke-width="3.5"/>
+
+  <!-- Plump reindeer body -->
+  <ellipse cx="105" cy="168" rx="46" ry="44" fill="#B46936" stroke="#6B3715" stroke-width="4.5"/>
+  <ellipse cx="105" cy="173" rx="28" ry="30" fill="#F3D5B5"/>
+
+  <!-- Cheerful arms -->
+  <path d="M64 150C49 144 41 133 38 124C36 118 44 114 49 120C54 127 61 134 71 138" fill="#B46936" stroke="#6B3715" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+  <path d="M146 150C161 144 169 133 172 124C174 118 166 114 161 120C156 127 149 134 139 138" fill="#B46936" stroke="#6B3715" stroke-width="4.2" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- Festive green & red striped scarf -->
+  <rect x="66" y="121" width="78" height="19" rx="9.5" fill="#16A34A" stroke="#14532D" stroke-width="3.8"/>
+  <rect x="82" y="122" width="11" height="17" fill="#DC2626"/>
+  <rect x="115" y="122" width="11" height="17" fill="#DC2626"/>
+  <path d="M122 137H138L142 169L129 164L118 169L122 137Z" fill="#16A34A" stroke="#14532D" stroke-width="3.5" stroke-linejoin="round"/>
+  <line x1="122" y1="150" x2="139" y2="150" stroke="#DC2626" stroke-width="5.5"/>
+
+  <!-- Reindeer head -->
+  <ellipse cx="105" cy="86" rx="46" ry="40" fill="#B46936" stroke="#6B3715" stroke-width="4.5"/>
+  <!-- Soft tan muzzle -->
+  <ellipse cx="105" cy="102" rx="31" ry="21" fill="#F3D5B5" stroke="#8C5229" stroke-width="2.5"/>
+
+  <!-- Expressive eyes -->
+  <ellipse cx="86" cy="78" rx="10" ry="12" fill="#FFFFFF"/>
+  <circle cx="88" cy="79" r="5.8" fill="#1A2B3C"/>
+  <circle cx="85.5" cy="75.5" r="2.2" fill="#FFFFFF"/>
+  <ellipse cx="124" cy="78" rx="10" ry="12" fill="#FFFFFF"/>
+  <circle cx="126" cy="79" r="5.8" fill="#1A2B3C"/>
+  <circle cx="123.5" cy="75.5" r="2.2" fill="#FFFFFF"/>
+
+  <!-- Glowing Rudolph red nose -->
+  <circle cx="105" cy="94" r="14" fill="#EF4444" opacity="0.22"/>
+  <ellipse cx="105" cy="94" rx="10.5" ry="8.5" fill="#EF4444" stroke="#991B1B" stroke-width="3.2"/>
+  <ellipse cx="101.5" cy="91" rx="3.2" ry="2" fill="#FCA5A5"/>
+
+  <!-- Happy singing mouth -->
+  <path d="M95 107C95 107 100 116 105 116C110 116 115 107 115 107C115 107 110 109 105 109C100 109 95 107 95 107Z" fill="#1A2B3C"/>
+  <ellipse cx="105" cy="113" rx="4.5" ry="2.2" fill="#F48FB1"/>
+
+  <!-- Floating musical note -->
+  <path d="M180 76V96C178 95 175 95 173 97C170 99 170 103 173 104C176 106 180 105 182 102C183 100 183 98 183 96V83L193 79V73L180 76Z" fill="#14B8A6"/>
+
+  <!-- Winter snowflakes -->
+  <g stroke="#38BDF8" stroke-width="2.6" stroke-linecap="round" opacity="0.88">
+    <path d="M22 68V82M15 75H29M17.5 70.5L26.5 79.5M26.5 70.5L17.5 79.5"/>
+    <path d="M186 154V164M181 159H191M182.5 155.5L189.5 162.5M189.5 155.5L182.5 162.5"/>
+  </g>
+</svg>

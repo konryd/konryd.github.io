@@ -17,9 +17,20 @@
     return buf;
   }
 
-  // Mild, warm wood/rim pulse for steady metronome beats (distinct from lower hand-drum syllable hits)
+  // Mild, warm wood/rim pulse for steady metronome beats (jingle sleigh bells during Santa season!)
   function scheduleMetronomeTick(ctx, time, isDownbeat, gainScale) {
     const scale = typeof gainScale === 'number' ? gainScale : 1;
+
+    if (
+      global.ChoirData &&
+      typeof global.ChoirData.isSantaThemeActive === 'function' &&
+      global.ChoirData.isSantaThemeActive() &&
+      global.ChoirAudio &&
+      typeof global.ChoirAudio.scheduleSleighBellClick === 'function'
+    ) {
+      global.ChoirAudio.scheduleSleighBellClick(ctx, ctx.destination, time, isDownbeat, scale, false);
+      return;
+    }
 
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
@@ -59,9 +70,19 @@
     noise.stop(time + 0.022);
   }
 
-  // Teeny-tiny gentle chirp on off-beat eighths for slow-tempo subdivision
+  // Teeny-tiny gentle chirp on off-beat eighths for slow-tempo subdivision (silver sleigh twinkle during Santa season)
   function scheduleEighthChirp(ctx, time, gainScale) {
     const scale = typeof gainScale === 'number' ? gainScale : 1;
+    if (
+      global.ChoirData &&
+      typeof global.ChoirData.isSantaThemeActive === 'function' &&
+      global.ChoirData.isSantaThemeActive() &&
+      global.ChoirAudio &&
+      typeof global.ChoirAudio.scheduleSleighBellClick === 'function'
+    ) {
+      global.ChoirAudio.scheduleSleighBellClick(ctx, ctx.destination, time, false, scale, true);
+      return;
+    }
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     osc.type = 'sine';
