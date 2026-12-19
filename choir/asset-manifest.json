@@ -1,6 +1,6 @@
 {
-  "version": "65ded06fe167",
-  "generatedAt": "2026-12-18T23:12:21Z",
+  "version": "6dc69714b4e6",
+  "generatedAt": "2026-12-19T07:33:24Z",
   "files": {
     "assets/audio/alt_bpm100.m4a": {
       "hash": "9e8fe4697dba913a1f934edc23ed212e5b637ec8c647a2af25ef3c6522d53022",
@@ -227,180 +227,20 @@
       "size": 35587
     },
     "js/version.js": {
-      "hash": "a8e37cef7d6d401860f6cc94d972c5e4f851b5d7f16f3b106cca12f40fedebcc",
+      "hash": "d5b61430200ef0b4ba5f745bc9fec3c6ee4209644f15f9e48d4275b49d2924eb",
       "size": 47
     },
     "manifest.json": {
       "hash": "e7c268aa8fbd26bc23d272e7dbeae20281272497af050d02f37674b10d10ad43",
       "size": 594
     },
-    "musicxml/all-Alto.musicxml": {
-      "hash": "5e4e5da36b7a01b685190b16e1d667a9e8ba454a637a2dc49c7671a090ad32a8",
-      "size": 357852
-    },
-    "musicxml/all-Alto_(1).musicxml": {
-      "hash": "cfba82729f8750aec54a2213c6979f0d53cbae6974f932847343b339ac68eecd",
-      "size": 124129
-    },
-    "musicxml/all-Contr.musicxml": {
-      "hash": "cd9cc2d747110b0dfc8b5e76d9ee1f815faaa6eaf31a83bfb0643156afdc8c25",
-      "size": 3476
-    },
-    "musicxml/all-Soprano.musicxml": {
-      "hash": "de5eb83070a376acd5ddfbe6a20188d78af031e63bcc713ec0ceb6f4cb0cad08",
-      "size": 76923
-    },
-    "musicxml/all-Soprano_(1).musicxml": {
-      "hash": "9c61f836e71b138342d18da2b2729ca688573b094d4996a5932c2ba0da9db00d",
-      "size": 75188
-    },
-    "musicxml/all-Soprano_(2).musicxml": {
-      "hash": "8b2be83f79f10fc19e1bb65f36b45d06e472ed25be52045c5386da728f7157e6",
-      "size": 334052
-    },
-    "musicxml/all-a-h-Alto.musicxml": {
-      "hash": "fab98d17e7f500826a037d72e65545f224c8fc1aaa4c1b9d3a8ef7d8a913a8ad",
-      "size": 195277
-    },
-    "musicxml/all-a-h-Alto_(1).musicxml": {
-      "hash": "37f34c23b2f39ad285260e77378212c4d546698aa91e2e41594f0e9ad25bf6cb",
-      "size": 49507
-    },
-    "musicxml/all-a-h-Contr.musicxml": {
-      "hash": "8d0dbd020b9970f6fa8df5c3ee50888e970a9a9ceb3f3264345da3d08770a0ea",
-      "size": 3476
-    },
-    "musicxml/all-a-h-Soprano.musicxml": {
-      "hash": "a19a9e8ba32188cf24e986953c4176f44f303548bc6e01601ebe3f2b0f2e134d",
-      "size": 75379
-    },
-    "musicxml/all-a-h-Soprano_(1).musicxml": {
-      "hash": "4eb7ff237fdb3d166c19e099ac5f268be054c2b63d316f32e64a6046bd319a19",
-      "size": 74100
-    },
-    "musicxml/all-a-h-Soprano_(2).musicxml": {
-      "hash": "8081ab1946b247ca2ea99788c51e58e91cec9b7dada22e988d7f63761b1fce83",
-      "size": 154759
-    },
-    "musicxml/all-a-h.musicxml": {
-      "hash": "129cf6da812dd6ecacf9226eec3dacd5249dd78a658381648bcb217f2215c6b7",
-      "size": 556073
-    },
-    "musicxml/all-a-i-Alto.musicxml": {
-      "hash": "f1508e0421f2c70ffffa0e903dc0a74c8b208b440877971f87f8604a49f12e5f",
-      "size": 244355
-    },
-    "musicxml/all-a-i-Alto_(1).musicxml": {
-      "hash": "37f34c23b2f39ad285260e77378212c4d546698aa91e2e41594f0e9ad25bf6cb",
-      "size": 49507
-    },
-    "musicxml/all-a-i-Contr.musicxml": {
-      "hash": "8d0dbd020b9970f6fa8df5c3ee50888e970a9a9ceb3f3264345da3d08770a0ea",
-      "size": 3476
-    },
-    "musicxml/all-a-i-Soprano.musicxml": {
-      "hash": "24c33beb84ada798f9bf4ad691f7bd7a45d9780b304b953a36fa627fae708f1f",
-      "size": 75835
-    },
-    "musicxml/all-a-i-Soprano_(1).musicxml": {
-      "hash": "4eb7ff237fdb3d166c19e099ac5f268be054c2b63d316f32e64a6046bd319a19",
-      "size": 74100
-    },
-    "musicxml/all-a-i-Soprano_(2).musicxml": {
-      "hash": "5b564786044625af423d07ec9ab23be5b4c4514c231bba12a81aaffaf2619575",
-      "size": 187329
-    },
-    "musicxml/all-a-i.musicxml": {
-      "hash": "532f8257efc9e652735f13bd398475f6eed1c689d0a348c8e11c755f74c4e616",
-      "size": 637343
-    },
-    "musicxml/all-a-k-Alto.musicxml": {
-      "hash": "4dc296d7eb7b41fb334e6dcbe8a170378909aace1ed44bc2a3c75338a3441753",
-      "size": 240217
-    },
-    "musicxml/all-a-k-Alto_(1).musicxml": {
-      "hash": "a38b242da4f4e936441c2ae9f06d0c57617ffbd864096e77fe688addf9cb8bd2",
-      "size": 49218
-    },
-    "musicxml/all-a-k-Contr.musicxml": {
-      "hash": "8d0dbd020b9970f6fa8df5c3ee50888e970a9a9ceb3f3264345da3d08770a0ea",
-      "size": 3476
-    },
-    "musicxml/all-a-k-Soprano.musicxml": {
-      "hash": "3fa5f39b7786706513620f80a6cbfbae0ba29e975d90158ae676e3829d05516a",
-      "size": 75451
-    },
-    "musicxml/all-a-k-Soprano_(1).musicxml": {
-      "hash": "f1d92e15a004543a4d8a77028f181034fe3f8a853d4e579abd018890e4ca229c",
-      "size": 73717
-    },
-    "musicxml/all-a-k-Soprano_(2).musicxml": {
-      "hash": "0bc0b0462734e06becbdf1f59061318157aa28b1c3eb79309ec99240375039b5",
-      "size": 192712
-    },
-    "musicxml/all-a-k.musicxml": {
-      "hash": "e908481464fb8ab97fd436ee4f1d74957e8b92228f38aaebbee0ae755c794084",
-      "size": 639592
-    },
-    "musicxml/all-a-l-Alto.musicxml": {
-      "hash": "5225011505a35e40981bbf014a858f42282e1a5991450e19c488f5eb7c0b20d5",
-      "size": 337795
-    },
-    "musicxml/all-a-l-Alto_(1).musicxml": {
-      "hash": "7b565e9b7602f500069839fb2c190907d980115489ccd6b1ebc0a1158845c48a",
-      "size": 89997
-    },
-    "musicxml/all-a-l-Contr.musicxml": {
-      "hash": "a1f8f98d869dcb9ec74847c65ed9c341249f75947d94dfe314666b9cbcec8bad",
-      "size": 3476
-    },
-    "musicxml/all-a-l-Soprano.musicxml": {
-      "hash": "ceb737192784275831530a8dbff824ff651fa4fb12e20156f29da9ef2c80ca3b",
-      "size": 76726
-    },
-    "musicxml/all-a-l-Soprano_(1).musicxml": {
-      "hash": "7ed93319d78332e398d8b81a2575a9d1c6dd6b61ce14790140b5752b4efdb3b2",
-      "size": 74604
-    },
-    "musicxml/all-a-l-Soprano_(2).musicxml": {
-      "hash": "b9774978839c900d937e46e6ff35f65ebd32f6136cfcef9309efe2b1315d10c4",
-      "size": 295731
-    },
-    "musicxml/all-a-l.musicxml": {
-      "hash": "e7ac1a0e61f09054b51d1817c485548f684791ca9105b237c3a9d0f2001b85a2",
-      "size": 880576
-    },
     "musicxml/all.musicxml": {
       "hash": "ff66dd8e6e26fcbcf76117c7440de1a1fe555d383bff06e84a4f5ef0997f029d",
       "size": 943460
     },
-    "musicxml/alt-cde.musicxml": {
-      "hash": "be41417a6bda10f45cd2c4bb55c9d00dec83e781f355fb7c031c378072e24f56",
-      "size": 90591
-    },
-    "musicxml/alt-sop-bas-cde-Alto.musicxml": {
-      "hash": "b63bdfc76625599f36c0d8f12d0b06c158cbe7a304b8c2180a21d57f646f147d",
-      "size": 90599
-    },
-    "musicxml/alt-sop-bas-cde-Basso.musicxml": {
-      "hash": "9839eee48326657e7f41fac4ea11ccfc5d8921a06f412878b1379bb2b40b59ae",
-      "size": 24266
-    },
-    "musicxml/alt-sop-bas-cde-Soprano.musicxml": {
-      "hash": "0af886f49d6e028bd7592c90e719251c2b9ccea94110a2767cfc14958d37addd",
-      "size": 48658
-    },
     "musicxml/alt-sop-bas-cde.musicxml": {
       "hash": "22269d6bc2d0daa81ae1bf2520b51b9eb8c7d47040143f0e08bd0033b74e3c82",
       "size": 175605
-    },
-    "musicxml/alt-sop-cde-Alto.musicxml": {
-      "hash": "b63bdfc76625599f36c0d8f12d0b06c158cbe7a304b8c2180a21d57f646f147d",
-      "size": 90599
-    },
-    "musicxml/alt-sop-cde-Soprano.musicxml": {
-      "hash": "0af886f49d6e028bd7592c90e719251c2b9ccea94110a2767cfc14958d37addd",
-      "size": 48658
     },
     "musicxml/alt-sop-cde.musicxml": {
       "hash": "2f9fa311a60f4881f007f870b8d38c38772aafad38b3cb9aa826dc7458ae697b",
@@ -409,74 +249,6 @@
     "musicxml/kontralt-b-e.musicxml": {
       "hash": "be8ac38c7ce031412cf525813c8aebda12cf950ed7caf2f80d57e95c5fe570ab",
       "size": 201072
-    },
-    "musicxml/solo-sop-alt-bas-abcde-Alto.musicxml": {
-      "hash": "226167b181f50b8c03671ed3014ac2534822804ea49cf7d2aebe3a1f532c8b7f",
-      "size": 95018
-    },
-    "musicxml/solo-sop-alt-bas-abcde-Basso.musicxml": {
-      "hash": "23b859f72de0b03fdd54983246eb9eb0aad6cd35128a304d5b5a71e997aca6e6",
-      "size": 28099
-    },
-    "musicxml/solo-sop-alt-bas-abcde-Soprano.musicxml": {
-      "hash": "3303bc9f3a503d20656106a4814217cfd4a96ec9b98ed91abbb285adf07607bb",
-      "size": 52473
-    },
-    "musicxml/solo-sop-alt-bas-abcde-Soprano_2.musicxml": {
-      "hash": "cb10b46c63c19224282fd0dd9ae96d099e9ead5702a322dd8c32044f75823695",
-      "size": 60242
-    },
-    "musicxml/solo-sop-alt-bas-abcde.musicxml": {
-      "hash": "291b19c66072fdf877b71c4d183a5bb590f2907fea6cb005292b65f399eb3bf3",
-      "size": 250861
-    },
-    "musicxml/solo2-sab-abcde-Alto.musicxml": {
-      "hash": "226167b181f50b8c03671ed3014ac2534822804ea49cf7d2aebe3a1f532c8b7f",
-      "size": 95018
-    },
-    "musicxml/solo2-sab-abcde-Basso.musicxml": {
-      "hash": "680112ba37eadfd39b572891b989b01fb26bf4a68242768fa4b715150ae710d9",
-      "size": 28195
-    },
-    "musicxml/solo2-sab-abcde-Soprano.musicxml": {
-      "hash": "34b2bdff8a9183ad245c31b1bf35e83a0c939f95723f5ebc89eb1ace61483e9a",
-      "size": 44948
-    },
-    "musicxml/solo2-sab-abcde-Soprano_(1).musicxml": {
-      "hash": "eb7f10e31fe724aa14476727fcc4a64d0c4fcf108409d3735a2e7a5b6e6da6ee",
-      "size": 43043
-    },
-    "musicxml/solo2-sab-abcde-Soprano_(2).musicxml": {
-      "hash": "28fba2b302233a752071edfc9e33d36eca6edd0fd7145735a6ed1e193e1a1ab7",
-      "size": 52481
-    },
-    "musicxml/solo2-sab-abcde.musicxml": {
-      "hash": "8cdf36d72d50fd1fb081482bb7a2204e07665d57ba32d6aa52b74b3d5c3441d2",
-      "size": 276291
-    },
-    "musicxml/solo2-sab-abcdefg-Alto.musicxml": {
-      "hash": "ace0c24a2649e767d734a5a518aa3afc44629f91939e8893ddadd8ba1107a8e6",
-      "size": 121775
-    },
-    "musicxml/solo2-sab-abcdefg-Basso.musicxml": {
-      "hash": "3f646b6e30be850397a7a37759bc1943f091271a4b4bf207c7447b3eeffcce99",
-      "size": 28258
-    },
-    "musicxml/solo2-sab-abcdefg-Soprano.musicxml": {
-      "hash": "8d64bcd9943054da44d7c8e3ce22c7aa5342d65d2b2f8b2f0e9aed9b050abc65",
-      "size": 54980
-    },
-    "musicxml/solo2-sab-abcdefg-Soprano_(1).musicxml": {
-      "hash": "18b1b19ca1a8b50ffc5d081d22e8d09ab3350fc517e2b7c0439936e3f44d4de0",
-      "size": 52497
-    },
-    "musicxml/solo2-sab-abcdefg-Soprano_(2).musicxml": {
-      "hash": "b707336aacca59bfa2080122190dc09fae9b8ec8f99cbadfc76068dbbe2b9ca5",
-      "size": 52541
-    },
-    "musicxml/solo2-sab-abcdefg.musicxml": {
-      "hash": "a2789d79b7bb6d395000439292e0292d00bd74c3a50eac672a1230c09a2547fd",
-      "size": 326070
     }
   }
 }

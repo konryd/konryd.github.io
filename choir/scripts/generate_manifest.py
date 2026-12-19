@@ -10,6 +10,7 @@ from __future__ import annotations
 
 import hashlib
 import json
+import re
 from datetime import datetime, timezone
 from pathlib import Path
 
@@ -28,7 +29,6 @@ INCLUDED_DIRS = [
     "js",
     "assets",
     "icons",
-    "musicxml",
 ]
 
 IGNORED_NAMES = {
@@ -44,6 +44,25 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: fh.read(65536), b""):
             hasher.update(chunk)
     return hasher.hexdigest()
+
+
+def discover_referenced_musicxml() -> list[Path]:
+    """Only cache MusicXML files actually referenced by js/*.js so unused/untracked exports never break sync."""
+    refs: set[str] = set()
+    js_dir = ROOT_DIR / "js"
+    if js_dir.is_dir():
+        for js_file in sorted(js_dir.rglob("*.js")):
+            text = js_file.read_text(encoding="utf-8", errors="ignore")
+            for match in re.findall(r"(?:\./)?(musicxml/[A-Za-z0-9_.\-()]+\.musicxml)", text):
+                refs.add(match)
+    found: list[Path] = []
+    for rel in sorted(refs):
+        candidate = ROOT_DIR / rel
+        if candidate.is_file():
+            found.append(candidate)
+        else:
+            raise FileNotFoundError(f"Referenced MusicXML file missing: {rel}")
+    return found
 
 
 def collect_files() -> list[Path]:
@@ -63,9 +82,9 @@ def collect_files() -> list[Path]:
                 continue
             if path.name in IGNORED_NAMES or path.name.startswith("."):
                 continue
-            if rel_dir == "musicxml" and path.suffix.lower() != ".musicxml":
-                continue
             collected.append(path)
+
+    collected.extend(discover_referenced_musicxml())
 
     return sorted(collected, key=lambda p: p.relative_to(ROOT_DIR).as_posix())
 
