@@ -1400,16 +1400,36 @@
       if (!this.bundleConfig) return;
       const a = this.anim;
       const speed = 1.0 - Math.exp(-dt * 8.5);
-      const slowSpeed = 1.0 - Math.exp(-dt * 6.2);
-      const slideSpeed = a.targetSlide < a.slide ? (1.0 - Math.exp(-dt * 11.5)) : slowSpeed;
+      const slowSpeed = 1.0 - Math.exp(-dt * 6.8);
+      const fastClose = 1.0 - Math.exp(-dt * 11.0);
 
-      a.yaw += (a.targetYaw - a.yaw) * speed;
+      // Strict physical sequencing so the card NEVER passes through the envelope paper in any transition!
+      // 1. If sliding back into the envelope (targetSlide < 0.99), first fully close the card (cardOpen -> 0) before sliding!
+      const effectiveTargetCardOpen = a.targetSlide < 0.95 ? 0.0 : a.targetCardOpen;
+      const cardCloseRate = effectiveTargetCardOpen < a.cardOpen ? fastClose : slowSpeed;
+      a.cardOpen += (effectiveTargetCardOpen - a.cardOpen) * cardCloseRate;
+      a.rhsZoom += ((effectiveTargetCardOpen < 0.5 ? 0.0 : a.targetRhsZoom) - a.rhsZoom) * fastClose;
+
+      // 2. Only slide back toward envelope once card is folded shut (cardOpen < 0.04)!
+      //    And only slide OUT once flap is mostly open (flap > 0.72)!
+      let effectiveTargetSlide = a.targetSlide;
+      if (a.targetSlide < a.slide && a.cardOpen > 0.04) {
+        effectiveTargetSlide = a.slide; // Wait for card to finish closing first!
+      } else if (a.targetSlide > a.slide && a.flap < 0.72 && a.slide < 0.20) {
+        effectiveTargetSlide = a.slide; // Wait for flap to open first!
+      }
+      a.slide += (effectiveTargetSlide - a.slide) * slowSpeed;
+
+      // 3. Keep flap wide open whenever the card is peeking out or outside the envelope!
+      const effectiveTargetFlap = (a.slide > 0.03 || a.targetSlide > 0.03) ? 1.0 : a.targetFlap;
+      a.flap += (effectiveTargetFlap - a.flap) * slowSpeed;
+
+      // 4. When returning to envelope_front from the card, keep viewing the back while tucking the card in & sealing the flap, then flip to front!
+      const tuckingInToFront = (this.stage === 'envelope_front' && (a.slide > 0.04 || a.flap > 0.25));
+      const effectiveTargetYaw = tuckingInToFront ? Math.PI : a.targetYaw;
+      a.yaw += (effectiveTargetYaw - a.yaw) * speed;
       a.pitch += (a.targetPitch - a.pitch) * speed;
       a.zoom += (a.targetZoom - a.zoom) * speed;
-      a.flap += (a.targetFlap - a.flap) * slowSpeed;
-      a.slide += (a.targetSlide - a.slide) * slideSpeed;
-      a.cardOpen += (a.targetCardOpen - a.cardOpen) * slowSpeed;
-      a.rhsZoom += (a.targetRhsZoom - a.rhsZoom) * speed;
       a.time += dt;
 
       const foldAngle = (1.0 - clamp(a.cardOpen, 0, 1)) * Math.PI;
@@ -1421,7 +1441,7 @@
         this.updateDynamicMesh(this.meshes.cardEdges, geom.edges);
       }
 
-      const flapClamped = clamp(Math.max(a.flap, smoothstep(0.02, 0.10, a.slide)), 0, 1);
+      const flapClamped = clamp(Math.max(a.flap, smoothstep(0.015, 0.08, a.slide)), 0, 1);
       if (Math.abs(flapClamped - this.lastFlapBuilt) > 0.0005) {
         this.lastFlapBuilt = flapClamped;
         const hf = buildPillowHingeAndFlapData(this.bundleConfig.envAspect, flapClamped);
@@ -1454,22 +1474,26 @@
       const viewProj = M4.multiply(proj, view);
 
       const floatY = Math.sin(a.time * 1.45) * 0.015;
-      const pullOut    = smoothstep(0.0,  0.56, a.slide);
-      const stepClear  = smoothstep(0.55, 0.78, a.slide);
-      const standUp    = smoothstep(0.64, 1.00, a.slide);
-      const envRetreat = smoothstep(0.58, 1.00, a.slide);
-      const envOpacity = 1.0 - smoothstep(0.74, 0.99, a.slide);
+      // Strictly non-overlapping 3-phase reversible path (0->1 AND 1->0):
+      //  Phase 1 (0.00 -> 0.52): Strictly straight vertical slide inside pocket at z=0 (landscape, compressed) until bottom edge clears +0.50!
+      //  Phase 2 (0.52 -> 0.74): Card steps cleanly forward (-Z) above pocket while envelope retreats down (-Y) & back (+Z) — still landscape!
+      //  Phase 3 (0.74 -> 1.00): Envelope is already well below & behind; card rotates upright (90°->0°), centers, and relaxes thickness!
+      const pullOut    = smoothstep(0.00, 0.52, a.slide);
+      const stepClear  = smoothstep(0.52, 0.74, a.slide);
+      const standUp    = smoothstep(0.74, 1.00, a.slide);
+      const envRetreat = smoothstep(0.54, 0.96, a.slide);
+      const envOpacity = 1.0 - smoothstep(0.76, 0.99, a.slide);
 
-      const flapCenterShift = -0.17 * smoothstep(0.0, 1.0, a.flap) * (1.0 - envRetreat);
-      const envY = floatY + flapCenterShift - envRetreat * 1.65;
-      const envZ = envRetreat * 0.72;
+      const flapCenterShift = -0.17 * smoothstep(0.0, 1.0, flapClamped) * (1.0 - envRetreat);
+      const envY = floatY + flapCenterShift - envRetreat * 1.75;
+      const envZ = envRetreat * 0.76;
 
       const envBaseY = floatY + flapCenterShift;
       const pulledY  = envBaseY - 0.02 + pullOut * 0.96;
       const cardLocalY = lerp(pulledY, floatY, standUp);
-      const cardLocalZ = lerp(0.0, -0.28, stepClear) * (1.0 - standUp) + (-0.06) * standUp;
+      const cardLocalZ = lerp(0.0, -0.34, stepClear) * (1.0 - standUp) + (-0.06) * standUp;
       const cardRotZ   = lerp(Math.PI * 0.5, 0.0, standUp);
-      const cardZScale = lerp(0.45, 1.0, smoothstep(0.56, 0.82, a.slide));
+      const cardZScale = lerp(0.45, 1.0, smoothstep(0.72, 0.96, a.slide));
 
       // --- 1. Soft Ground Shadow ---
       gl.useProgram(this.shadowProg);
