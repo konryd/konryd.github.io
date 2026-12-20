@@ -1,0 +1,21 @@
+{
+  "entries" : [
+    {
+      "dataIv" : "MwnQPIfsIoXqw9MC",
+      "file" : "data\/1.enc",
+      "probeCt" : "fscGC\/LDzVDFu\/+8BmTwO1jUe1xHvfknk+wepw==",
+      "probeIv" : "C5FsZgQQjLssPIiB",
+      "salt" : "0gV3OO7Tmpsk8AdM59ZGmQ=="
+    },
+    {
+      "dataIv" : "qpjGP1MpGJCtW9hU",
+      "file" : "data\/2.enc",
+      "probeCt" : "5R5GvgmiSSZqc72G8wz3PdL52WkW9qxmR0GkAA==",
+      "probeIv" : "se5Ly3JTMts2pJZO",
+      "salt" : "qw\/DG+TWGU+duJQ5MIBulQ=="
+    }
+  ],
+  "iterations" : 600000,
+  "kdf" : "PBKDF2-SHA256",
+  "version" : 1
+}
