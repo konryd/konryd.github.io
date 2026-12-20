@@ -776,6 +776,10 @@
       this.celebrated = false;
       this.hasInteracted = false;
       this.started = false;
+      this.rafId = null;
+      this.lastFrameTime = 0;
+      this.isIntersecting = true;
+      this.lastActivityTime = performance.now();
       this.bundleConfig = null;
 
       this.anim = {
@@ -801,6 +805,25 @@
       this.resize();
       window.addEventListener('resize', () => this.resize());
       window.addEventListener('hashchange', () => this.tryUnlockFromHash());
+      document.addEventListener('visibilitychange', () => {
+        if (document.hidden) this.pauseLoop();
+        else this.wake();
+      });
+      window.addEventListener('pagehide', () => this.pauseLoop());
+      if ('IntersectionObserver' in window) {
+        this.io = new IntersectionObserver((entries) => {
+          const visible = entries.some(e => e.isIntersecting);
+          this.isIntersecting = visible;
+          if (!visible) this.pauseLoop();
+          else this.wake();
+        }, { threshold: 0.01 });
+        this.io.observe(this.canvas);
+      }
+      this.canvas.addEventListener('webglcontextlost', (e) => {
+        e.preventDefault();
+        this.pauseLoop();
+      });
+      this.canvas.addEventListener('webglcontextrestored', () => this.wake());
 
       this.tryUnlockFromHash();
     }
@@ -1020,8 +1043,8 @@
 
         if (!this.started) {
           this.started = true;
-          this.startLoop();
         }
+        this.requestFrame();
       } catch (err) {
         if (err && err.message === 'NO_WEBCRYPTO') {
           this.showUnlock('Ta strona wymaga bezpiecznego połączenia (HTTPS).');
@@ -1062,6 +1085,7 @@
         a.rhsZoom = a.targetRhsZoom;
       }
       this.syncUI();
+      this.requestFrame();
     }
 
     toggleRhsZoom() {
@@ -1072,12 +1096,16 @@
       a.targetPitch = enable ? 0.02 : 0.05;
       a.targetZoom = 1.0;
       a.targetCardOpen = enable ? 0.96 : 0.92;
+      this.requestFrame();
     }
 
     maybeCelebrate() {
       if (!this.celebrated && this.bundleConfig) {
         this.celebrated = true;
-        setTimeout(() => this.confetti.burst(this.bundleConfig.confetti), 280);
+        setTimeout(() => {
+          this.confetti.burst(this.bundleConfig.confetti);
+          this.requestFrame();
+        }, 280);
       }
     }
 
@@ -1187,6 +1215,7 @@
       this.ui.sliderInput.addEventListener('input', (e) => {
         if (!this.bundleConfig) return;
         this.hideHint();
+        this.requestFrame();
         const v = Number(e.target.value) / 100;
         if (this.stage === 'envelope_open') {
           this.anim.targetSlide = v;
@@ -1236,8 +1265,10 @@
           this.ui.primaryBtn.click();
         } else if (e.code === 'ArrowLeft') {
           this.anim.targetYaw -= 0.35;
+          this.requestFrame();
         } else if (e.code === 'ArrowRight') {
           this.anim.targetYaw += 0.35;
+          this.requestFrame();
         }
       });
     }
@@ -1275,6 +1306,7 @@
           if (totalMove > 5) this.hideHint();
           this.anim.targetYaw -= dx * 0.0085;
           this.anim.targetPitch = clamp(this.anim.targetPitch + dy * 0.0075, -1.15, 1.15);
+          this.requestFrame();
         } else if (pointers.size === 2) {
           this.hideHint();
           totalMove += 20;
@@ -1282,6 +1314,7 @@
           const dist = Math.hypot(pts[0].x - pts[1].x, pts[0].y - pts[1].y);
           if (lastPinchDist && dist > 10) {
             this.anim.targetZoom = clamp(this.anim.targetZoom * (dist / lastPinchDist), 0.55, 2.5);
+            this.requestFrame();
           }
           lastPinchDist = dist;
         }
@@ -1314,6 +1347,7 @@
         this.hideHint();
         const factor = Math.exp(-e.deltaY * 0.0012);
         this.anim.targetZoom = clamp(this.anim.targetZoom * factor, 0.55, 2.5);
+        this.requestFrame();
       }, { passive: false });
     }
 
@@ -1326,6 +1360,7 @@
       this.aspect = w / Math.max(1, h);
       this.gl.viewport(0, 0, this.canvas.width, this.canvas.height);
       this.confetti.resize();
+      this.requestFrame();
     }
 
     computeCameraDistance(fovRad) {
@@ -1473,9 +1508,12 @@
       const view = M4.lookAt([camX, camY, camZ], [lookX, lookY, 0], [0, 1, 0]);
       const viewProj = M4.multiply(proj, view);
 
-      // Gently stop hover motion when zoomed in (tap-to-read RHS or pinch/wheel zoom) so text stays rock-steady!
+      // Gently stop hover motion when zoomed in or after 12s of inactivity so GPU drops to 0% when idle!
       const manualZoomDamp = smoothstep(1.25, 1.75, a.zoom);
-      const floatY = Math.sin(a.time * 1.45) * 0.015 * (1.0 - rhsT) * (1.0 - manualZoomDamp);
+      const idleSec = (performance.now() - this.lastActivityTime) * 0.001;
+      const idleDamp = smoothstep(10.0, 12.5, idleSec);
+      const hoverAmp = 0.015 * (1.0 - rhsT) * (1.0 - manualZoomDamp) * (1.0 - idleDamp);
+      const floatY = Math.sin(a.time * 1.45) * hoverAmp;
       // Strictly non-overlapping 3-phase reversible path (0->1 AND 1->0):
       //  Phase 1 (0.00 -> 0.52): Strictly straight vertical slide inside pocket at z=0 (landscape, compressed) until bottom edge clears +0.50!
       //  Phase 2 (0.52 -> 0.74): Card steps cleanly forward (-Z) above pocket while envelope retreats down (-Y) & back (+Z) — still landscape!
@@ -1603,17 +1641,49 @@
       }
 
       this.confetti.update();
+
+      // Return true only if still animating (settling springs, gentle unzoomed hover, or active confetti).
+      // When zoomed in and settled (or tab hidden), stop rAF completely to save battery & GPU!
+      const settling =
+        Math.abs(effectiveTargetYaw - a.yaw) > 0.0004 ||
+        Math.abs(a.targetPitch - a.pitch) > 0.0004 ||
+        Math.abs(a.targetZoom - a.zoom) > 0.0004 ||
+        Math.abs(effectiveTargetFlap - a.flap) > 0.0004 ||
+        Math.abs(effectiveTargetSlide - a.slide) > 0.0004 ||
+        Math.abs(effectiveTargetCardOpen - a.cardOpen) > 0.0004 ||
+        Math.abs((effectiveTargetCardOpen < 0.5 ? 0.0 : a.targetRhsZoom) - a.rhsZoom) > 0.0004 ||
+        tuckingInToFront;
+      return settling || hoverAmp > 0.0002 || this.confetti.running;
     }
 
-    startLoop() {
-      let last = performance.now();
-      const tick = (now) => {
-        const dt = Math.min(0.05, (now - last) * 0.001);
-        last = now;
-        this.render(dt);
-        requestAnimationFrame(tick);
-      };
-      requestAnimationFrame(tick);
+    wake() {
+      this.lastActivityTime = performance.now();
+      this.requestFrame();
+    }
+
+    requestFrame() {
+      this.lastActivityTime = performance.now();
+      if (!this.started || document.hidden || !this.isIntersecting || this.rafId !== null) return;
+      this.lastFrameTime = performance.now();
+      this.rafId = requestAnimationFrame((now) => this.tick(now));
+    }
+
+    pauseLoop() {
+      if (this.rafId !== null) {
+        cancelAnimationFrame(this.rafId);
+        this.rafId = null;
+      }
+    }
+
+    tick(now) {
+      this.rafId = null;
+      if (document.hidden || !this.isIntersecting || !this.started) return;
+      const dt = Math.min(0.05, Math.max(0, (now - this.lastFrameTime) * 0.001));
+      this.lastFrameTime = now;
+      const keepRunning = this.render(dt);
+      if (keepRunning && !document.hidden && this.isIntersecting) {
+        this.rafId = requestAnimationFrame((t) => this.tick(t));
+      }
     }
 
     showError(msg) {
