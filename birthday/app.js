@@ -1473,7 +1473,9 @@
       const view = M4.lookAt([camX, camY, camZ], [lookX, lookY, 0], [0, 1, 0]);
       const viewProj = M4.multiply(proj, view);
 
-      const floatY = Math.sin(a.time * 1.45) * 0.015;
+      // Gently stop hover motion when zoomed in (tap-to-read RHS or pinch/wheel zoom) so text stays rock-steady!
+      const manualZoomDamp = smoothstep(1.25, 1.75, a.zoom);
+      const floatY = Math.sin(a.time * 1.45) * 0.015 * (1.0 - rhsT) * (1.0 - manualZoomDamp);
       // Strictly non-overlapping 3-phase reversible path (0->1 AND 1->0):
       //  Phase 1 (0.00 -> 0.52): Strictly straight vertical slide inside pocket at z=0 (landscape, compressed) until bottom edge clears +0.50!
       //  Phase 2 (0.52 -> 0.74): Card steps cleanly forward (-Z) above pocket while envelope retreats down (-Y) & back (+Z) — still landscape!
