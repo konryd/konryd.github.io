@@ -785,6 +785,7 @@
         flap: 0.0,     targetFlap: 0.0,
         slide: 0.0,    targetSlide: 0.0,
         cardOpen: 0.0, targetCardOpen: 0.0,
+        rhsZoom: 0.0,  targetRhsZoom: 0.0,
         time: 0,
       };
 
@@ -1033,6 +1034,7 @@
     goToStage(stage, snap = false) {
       this.stage = stage;
       const a = this.anim;
+      a.targetRhsZoom = 0.0;
       if (stage === 'envelope_front') {
         a.targetYaw = 0; a.targetPitch = 0.06; a.targetZoom = 1.0;
         a.targetFlap = 0.0; a.targetSlide = 0.0; a.targetCardOpen = 0.0;
@@ -1057,8 +1059,19 @@
       if (snap) {
         a.yaw = a.targetYaw; a.pitch = a.targetPitch; a.zoom = a.targetZoom;
         a.flap = a.targetFlap; a.slide = a.targetSlide; a.cardOpen = a.targetCardOpen;
+        a.rhsZoom = a.targetRhsZoom;
       }
       this.syncUI();
+    }
+
+    toggleRhsZoom() {
+      const a = this.anim;
+      const enable = a.targetRhsZoom < 0.5;
+      a.targetRhsZoom = enable ? 1.0 : 0.0;
+      a.targetYaw = Math.PI;
+      a.targetPitch = enable ? 0.02 : 0.05;
+      a.targetZoom = 1.0;
+      a.targetCardOpen = enable ? 0.96 : 0.92;
     }
 
     maybeCelebrate() {
@@ -1186,6 +1199,7 @@
           }
         } else if (this.stage === 'card_closed' || this.stage === 'card_open') {
           this.anim.targetCardOpen = v;
+          if (v < 0.5) this.anim.targetRhsZoom = 0.0;
           const deg = Math.round(v * 180);
           this.ui.sliderVal.textContent = `${deg}°`;
           if (v > 0.65) this.maybeCelebrate();
@@ -1281,7 +1295,11 @@
           el.classList.remove('dragging');
           if (wasSingle && downPos && totalMove < 8) {
             this.hideHint();
-            this.ui.primaryBtn.click();
+            if (this.stage === 'card_open' && this.anim.cardOpen > 0.55) {
+              this.toggleRhsZoom();
+            } else {
+              this.ui.primaryBtn.click();
+            }
           }
           downPos = null;
         }
@@ -1317,14 +1335,15 @@
       const openT = smoothstep(0.0, 1.0, this.anim.cardOpen);
       const slideT = smoothstep(0.45, 1.0, this.anim.slide);
       const flapT = smoothstep(0.0, 1.0, this.anim.flap);
+      const rhsT = smoothstep(0.0, 1.0, this.anim.rhsZoom);
 
       const envW = (this.bundleConfig ? this.bundleConfig.envAspect : 1.5) * 1.18;
       const envH = lerp(1.22, 1.85, flapT);
 
       const closedCardW = this.cardDims.Cw * 1.18;
       const closedCardH = this.cardDims.Ch * 1.16;
-      const openCardW = (this.cardDims.Cw * 2.0) * 1.12;
-      const openCardH = this.cardDims.Ch * 1.16;
+      const openCardW = lerp((this.cardDims.Cw * 2.0) * 1.12, this.cardDims.Cw * 0.96, rhsT);
+      const openCardH = lerp(this.cardDims.Ch * 1.16, this.cardDims.Ch * 0.96, rhsT);
 
       const cardW = lerp(closedCardW, openCardW, openT);
       const cardH = lerp(closedCardH, openCardH, openT);
@@ -1332,12 +1351,12 @@
       const targetW = lerp(envW, cardW, slideT);
       const targetH = lerp(envH, cardH, slideT);
 
-      const verticalPadding = this.aspect < 0.75 ? 1.36 : 1.24;
-      const horizPadding = this.aspect < 0.75 ? 1.08 : 1.14;
+      const verticalPadding = lerp(this.aspect < 0.75 ? 1.36 : 1.24, this.aspect < 0.75 ? 1.24 : 1.34, rhsT);
+      const horizPadding = lerp(this.aspect < 0.75 ? 1.08 : 1.14, this.aspect < 0.75 ? 1.02 : 1.10, rhsT);
 
       const distForH = (targetH * 0.5 * verticalPadding) / tanHalfY;
       const distForW = (targetW * 0.5 * horizPadding) / tanHalfX;
-      return Math.max(distForH, distForW, 2.1) / this.anim.zoom;
+      return Math.max(distForH, distForW, 1.45) / this.anim.zoom;
     }
 
     drawMesh(mesh, model, viewProj, opts) {
@@ -1390,6 +1409,7 @@
       a.flap += (a.targetFlap - a.flap) * slowSpeed;
       a.slide += (a.targetSlide - a.slide) * slideSpeed;
       a.cardOpen += (a.targetCardOpen - a.cardOpen) * slowSpeed;
+      a.rhsZoom += (a.targetRhsZoom - a.rhsZoom) * speed;
       a.time += dt;
 
       const foldAngle = (1.0 - clamp(a.cardOpen, 0, 1)) * Math.PI;
@@ -1420,14 +1440,17 @@
 
       const fovRad = (this.aspect < 0.75 ? 40 : 35) * Math.PI / 180;
       const dist = this.computeCameraDistance(fovRad);
-      const lookY = this.aspect < 0.75 ? -0.09 : -0.06;
+      const rhsT = smoothstep(0.0, 1.0, a.rhsZoom);
+      // Center of the right-hand invitation text column (x=1450/2000 -> +0.45*Cw in card-local X -> -0.45*Cw in world X!)
+      const lookX = -this.cardDims.Cw * 0.45 * rhsT;
+      const lookY = lerp(this.aspect < 0.75 ? -0.09 : -0.06, this.aspect < 0.75 ? -0.11 : -0.14, rhsT);
 
-      const camX = dist * Math.cos(a.pitch) * Math.sin(a.yaw);
-      const camY = dist * Math.sin(a.pitch) + lookY;
+      const camX = lookX + dist * Math.cos(a.pitch) * Math.sin(a.yaw);
+      const camY = lookY + dist * Math.sin(a.pitch);
       const camZ = dist * Math.cos(a.pitch) * Math.cos(a.yaw);
 
       const proj = M4.perspective(fovRad, this.aspect, 0.1, 40.0);
-      const view = M4.lookAt([camX, camY, camZ], [0, lookY, 0], [0, 1, 0]);
+      const view = M4.lookAt([camX, camY, camZ], [lookX, lookY, 0], [0, 1, 0]);
       const viewProj = M4.multiply(proj, view);
 
       const floatY = Math.sin(a.time * 1.45) * 0.015;
