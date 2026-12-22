@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#14B8A6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Chór">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <title>Wszystkie głosy — Próba Chóru</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/conductor.css">
+</head>
+<body data-page="conductor">
+  <div id="app" class="app-shell">
+    <section id="view-conductor" class="view view--conductor view--active" aria-label="Widok dyrygenta — wszystkie głosy">
+      <header class="conductor-topbar">
+        <div class="conductor-topbar__left">
+          <a href="./index.html" id="btn-close-conductor" class="icon-btn icon-btn--close" aria-label="Zamknij widok dyrygenta">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="18" y1="6" x2="6" y2="18"/>
+              <line x1="6" y1="6" x2="18" y2="18"/>
+            </svg>
+          </a>
+
+          <button type="button" id="btn-conductor-play" class="conductor-play-btn" aria-label="Odtwórz lub zatrzymaj">
+            <svg id="conductor-play-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <polygon points="6,4 20,12 6,20"/>
+            </svg>
+            <svg id="conductor-stop-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" hidden>
+              <rect x="6" y="5" width="4.5" height="14" rx="1.2"/>
+              <rect x="13.5" y="5" width="4.5" height="14" rx="1.2"/>
+            </svg>
+            <span id="conductor-play-label">Start</span>
+          </button>
+
+          <button type="button" id="btn-conductor-restart" class="conductor-tool-btn" aria-label="Od początku" title="Od początku">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <polyline points="1 4 1 10 7 10"/>
+              <path d="M3.51 15a9 9 0 1 0 2.13-9.36L1 10"/>
+            </svg>
+          </button>
+
+          <div class="conductor-bpm" role="group" aria-label="Tempo partytury">
+            <button type="button" id="btn-conductor-bpm-down" class="conductor-bpm__btn" aria-label="Zwolnij o 10 BPM">−</button>
+            <span class="conductor-bpm__val" id="conductor-bpm-text">70 BPM</span>
+            <button type="button" id="btn-conductor-bpm-up" class="conductor-bpm__btn" aria-label="Przyspiesz o 10 BPM">+</button>
+          </div>
+        </div>
+
+        <div class="conductor-topbar__right">
+          <span class="conductor-measure-pill" id="conductor-measure-readout">Gotowy · t. 1</span>
+          <button type="button" id="btn-conductor-session" class="conductor-tool-btn conductor-tool-btn--label conductor-tool-btn--session" aria-pressed="false" title="Uruchom sesję wielourządzeniową (19.1–20.2 kHz)">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <circle cx="12" cy="12" r="2.1" fill="currentColor"/>
+              <path d="M8.5 8.5a5 5 0 0 0 0 7"/>
+              <path d="M15.5 8.5a5 5 0 0 1 0 7"/>
+            </svg>
+            <span id="conductor-session-label">Sesja</span>
+          </button>
+          <button type="button" id="btn-conductor-metronome" class="conductor-tool-btn conductor-tool-btn--label is-active" aria-pressed="true" title="Metronom">
+            Metronom
+          </button>
+          <button type="button" id="btn-conductor-mixer" class="conductor-tool-btn conductor-tool-btn--label" aria-expanded="false" title="Mikser głosów">
+            Mikser
+          </button>
+        </div>
+      </header>
+
+      <div class="conductor-sync-bar" id="conductor-sync-bar" hidden>
+        <div class="conductor-sync-bar__left">
+          <span class="conductor-sync-dot" id="conductor-sync-dot" aria-hidden="true"></span>
+          <span class="conductor-sync-bar__text" id="conductor-sync-text">Nasłuchuję sygnału (19.1–20.2 kHz)…</span>
+          <span class="conductor-sync-bar__hint" id="conductor-sync-hint"></span>
+        </div>
+        <div class="conductor-sync-bar__actions">
+          <button type="button" id="btn-conductor-focus-voice" class="conductor-sync-chip" hidden>Głos: Alt · zmień</button>
+          <button type="button" id="btn-conductor-mic-retry" class="conductor-sync-chip conductor-sync-chip--warn" hidden>Włącz mikrofon</button>
+        </div>
+      </div>
+
+      <div class="conductor-scrubber-bar" id="conductor-scrubber-bar">
+        <span class="conductor-scrub-time" id="conductor-time-current">0:00</span>
+        <div class="conductor-scrubber" id="conductor-scrubber" role="slider" tabindex="0"
+             aria-label="Pasek odtwarzania z rozdziałami" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+          <div class="conductor-scrubber__chapters" id="conductor-scrubber-chapters"></div>
+          <div class="conductor-scrubber__thumb" id="conductor-scrubber-thumb" aria-hidden="true"></div>
+          <div class="conductor-scrubber__tooltip" id="conductor-scrubber-tooltip" hidden>
+            <span class="conductor-scrubber__tooltip-main" id="conductor-tooltip-main">Sekcja A · t. 1</span>
+            <span class="conductor-scrubber__tooltip-precision" id="conductor-tooltip-precision">Rozdziały · odsuń palec dla precyzji</span>
+          </div>
+        </div>
+        <span class="conductor-scrub-time" id="conductor-time-total">3:15</span>
+      </div>
+
+      <div class="conductor-mixer-panel" id="conductor-mixer-panel" hidden>
+        <div class="conductor-mixer-sliders" id="conductor-mixer-sliders"></div>
+        <div class="conductor-bt-latency" id="conductor-bt-latency-row" hidden>
+          <span class="conductor-bt-latency__label">Opóźnienie słuchawek Bluetooth</span>
+          <input type="range" id="conductor-bt-latency-range" class="conductor-bt-latency__range" min="0" max="300" step="10" value="0" aria-label="Opóźnienie słuchawek Bluetooth w milisekundach">
+          <span class="conductor-bt-latency__val" id="conductor-bt-latency-val">0 ms</span>
+        </div>
+      </div>
+
+      <main class="conductor-stage" id="conductor-stage">
+        <div class="conductor-slot is-active-slot" id="conductor-slot-top">
+          <span class="conductor-slot__badge" id="conductor-slot-top-badge">Sekcja A · t. 1–4</span>
+          <div class="conductor-slot__host" id="conductor-slot-top-host"></div>
+        </div>
+
+        <div class="conductor-slot" id="conductor-slot-bottom">
+          <span class="conductor-slot__badge" id="conductor-slot-bottom-badge">t. 5–8</span>
+          <div class="conductor-slot__host" id="conductor-slot-bottom-host"></div>
+        </div>
+      </main>
+    </section>
+
+    <!-- Native <dialog>: Rehearsal Voice Picker (Próba) -->
+    <dialog id="rehearsal-voice-modal" class="native-dialog" aria-labelledby="rehearsal-modal-title">
+      <div class="modal-sheet modal-sheet--rehearsal">
+        <button type="button" id="btn-close-rehearsal-voice-modal" class="modal-close-x" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="rehearsal-modal__head">
+          <span class="rehearsal-modal__badge">Próba na żywo · 19.1–20.2 kHz</span>
+          <h2 id="rehearsal-modal-title" class="rehearsal-modal__title">Wybierz swój głos</h2>
+          <p class="rehearsal-modal__subtitle">
+            Pozostałe głosy zostaną wyciszone do 0% (możesz je zmienić w Mikserze).
+          </p>
+        </div>
+
+        <div class="rehearsal-voice-list" id="rehearsal-voice-list">
+          <button type="button" class="rehearsal-voice-btn" data-rehearsal-voice="alt" style="--rv-color:#E11D48; --rv-tint:#FFF1F2;">
+            <span class="rehearsal-voice-btn__dot" aria-hidden="true"></span>
+            <span class="rehearsal-voice-btn__label">Alt</span>
+            <span class="rehearsal-voice-btn__sub">Głos altowy</span>
+          </button>
+          <button type="button" class="rehearsal-voice-btn" data-rehearsal-voice="sop1" style="--rv-color:#0284C7; --rv-tint:#F0F9FF;">
+            <span class="rehearsal-voice-btn__dot" aria-hidden="true"></span>
+            <span class="rehearsal-voice-btn__label">Sopran 1</span>
+            <span class="rehearsal-voice-btn__sub">Wysoki sopran (divisi górny)</span>
+          </button>
+          <button type="button" class="rehearsal-voice-btn" data-rehearsal-voice="sop2" style="--rv-color:#0EA5E9; --rv-tint:#F0F9FF;">
+            <span class="rehearsal-voice-btn__dot" aria-hidden="true"></span>
+            <span class="rehearsal-voice-btn__label">Sopran 2</span>
+            <span class="rehearsal-voice-btn__sub">Niski sopran (divisi dolny)</span>
+          </button>
+          <button type="button" class="rehearsal-voice-btn" data-rehearsal-voice="kontralt" style="--rv-color:#7E22CE; --rv-tint:#FAF5FF;">
+            <span class="rehearsal-voice-btn__dot" aria-hidden="true"></span>
+            <span class="rehearsal-voice-btn__label">Kontralt</span>
+            <span class="rehearsal-voice-btn__sub">Głos kontraltowy</span>
+          </button>
+          <button type="button" class="rehearsal-voice-btn" data-rehearsal-voice="solo" style="--rv-color:#EA580C; --rv-tint:#FFF7ED;">
+            <span class="rehearsal-voice-btn__dot" aria-hidden="true"></span>
+            <span class="rehearsal-voice-btn__label">Soliści</span>
+            <span class="rehearsal-voice-btn__sub">Partie solowe</span>
+          </button>
+        </div>
+      </div>
+    </dialog>
+
+    <!-- Native <dialog>: Ultrasonic Sync Debug Log (10x Metronom) -->
+    <dialog id="ultrasonic-log-modal" class="native-dialog native-dialog--wide" aria-labelledby="ultrasonic-log-title">
+      <div class="modal-sheet modal-sheet--ulog">
+        <button type="button" id="btn-close-ulog-modal" class="modal-close-x" aria-label="Zamknij logi">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="ulog-modal__head">
+          <span class="ulog-modal__badge" id="ulog-device-badge">ID: — · Rola: —</span>
+          <h2 id="ultrasonic-log-title" class="ulog-modal__title">Logi synchronizacji 19.1–20.2 kHz</h2>
+        </div>
+
+        <textarea id="ultrasonic-log-text" class="ulog-modal__textarea" readonly spellcheck="false" aria-label="Log diagnostyczny synchronizacji ultradźwiękowej"></textarea>
+
+        <div class="ulog-modal__actions">
+          <button type="button" id="btn-ulog-copy" class="btn-duo btn-duo--primary">Kopiuj logi</button>
+          <button type="button" id="btn-ulog-clear" class="btn-duo btn-duo--secondary">Wyczyść</button>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="update-toast" class="update-toast" role="status" aria-live="polite" hidden>
+      <span class="update-toast__msg" id="update-toast-msg">Dostępna nowa wersja aplikacji</span>
+      <button type="button" id="update-toast-reload" class="update-toast__btn">Odśwież</button>
+    </div>
+  </div>
+
+  <script defer src="./js/version.js"></script>
+  <script defer src="./js/shell.js"></script>
+  <script defer src="./js/audio.js"></script>
+  <script defer src="./js/ultrasonic-sync.js"></script>
+  <script defer src="./js/conductor.js"></script>
+  <script defer src="./js/pwa.js"></script>
+</body>
+</html>

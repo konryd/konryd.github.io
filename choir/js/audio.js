@@ -1154,6 +1154,37 @@
     });
   }
 
+  // ---- Chunked Idle DSP Pre-Warming (eliminates first-Play main-thread stall on budget phones) ----
+  const warmedCtxSet = new WeakSet();
+
+  function warmDspOnIdle(customCtx) {
+    const ctx = customCtx || getContext();
+    if (!ctx || warmedCtxSet.has(ctx)) return;
+    warmedCtxSet.add(ctx);
+
+    const tasks = [
+      () => { getPianoResources(ctx); },
+      () => {
+        if (global.ChoirData && typeof global.ChoirData.isSantaThemeActive === 'function' && global.ChoirData.isSantaThemeActive()) {
+          getSleighBellBuffers(ctx);
+        }
+      },
+      () => { getCrowdShoutBuffer(ctx, 0); }
+    ];
+
+    let idx = 0;
+    const schedule = typeof global.requestIdleCallback === 'function'
+      ? (fn) => global.requestIdleCallback(fn, { timeout: 1500 })
+      : (fn) => global.setTimeout(fn, 120);
+
+    function step() {
+      if (idx >= tasks.length) return;
+      try { tasks[idx++](); } catch (_) {}
+      if (idx < tasks.length) schedule(step);
+    }
+    schedule(step);
+  }
+
   global.ChoirAudio = {
     getContext,
     unlock,
@@ -1169,6 +1200,7 @@
     schedulePianoNote,
     scheduleSleighBellClick,
     acquireWakeLock,
-    releaseWakeLock
+    releaseWakeLock,
+    warmDspOnIdle
   };
 })(window);

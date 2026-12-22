@@ -1,14 +1,22 @@
-/* Smart hash-based atomic PWA Service Worker for Próba Chóru */
+/* Smart hash-based, priority-ordered, per-exercise-ready Atomic PWA Service Worker for Próba Chóru
+ * - 100% cache & message-protocol compatible with previous SPA installs:
+ *   reuses unchanged .m4a / .svg / .png files directly from konryd_choir_assets_* with zero re-download
+ * - Priority-ordered background downloads: HTML/CSS/JS/JSON first -> icons/mascots -> .m4a audio last
+ * - Yields background sync when interactive per-exercise fetches are in flight, caching on-demand in
+ *   RUNTIME_CACHE (never copying unverified runtime entries into atomic versioned caches)
+ */
 
 const ASSETS_CACHE_PREFIX = 'konryd_choir_assets_';
 const LEGACY_ASSETS_CACHE = 'konryd_choir_assets_v1';
 const META_CACHE = 'konryd_choir_meta_v1';
+const RUNTIME_CACHE = 'konryd_choir_runtime_v1';
 const MANIFEST_PATH = 'asset-manifest.json';
 const LOCAL_MANIFEST_KEY = '__synced_manifest__.json';
 const CONCURRENCY = 2;
 
 let activeSyncPromise = null;
 let cachedActiveCacheName = null;
+let inFlightInteractive = 0;
 
 function resolveUrl(relPath) {
   return new URL(relPath, self.registration.scope).href;
@@ -18,6 +26,24 @@ function cacheNameForVersion(version) {
   return `${ASSETS_CACHE_PREFIX}${version}`;
 }
 
+function filePriority(relPath) {
+  if (/\.(?:html|css|js|json)$/i.test(relPath)) return 0; // Tier 1: shells, logic, compiled scores
+  if (/\.(?:svg|png|jpe?g|webp|ico)$/i.test(relPath)) return 1; // Tier 2: icons & mascots
+  return 2; // Tier 3: .m4a audio tracks (downloaded last, fetched on-demand if opened first)
+}
+
+function waitForInteractiveYield() {
+  if (inFlightInteractive <= 0) return Promise.resolve();
+  return new Promise((resolve) => {
+    const start = Date.now();
+    const check = () => {
+      if (inFlightInteractive <= 0 || Date.now() - start > 1500) resolve();
+      else setTimeout(check, 40);
+    };
+    setTimeout(check, 40);
+  });
+}
+
 function calcManifestStats(manifest) {
   if (!manifest || !manifest.files || typeof manifest.files !== 'object') {
     return { totalFiles: 0, totalBytes: 0 };
@@ -25,14 +51,9 @@ function calcManifestStats(manifest) {
   const entries = Object.values(manifest.files);
   let totalBytes = 0;
   for (const item of entries) {
-    if (item && typeof item.size === 'number') {
-      totalBytes += item.size;
-    }
+    if (item && typeof item.size === 'number') totalBytes += item.size;
   }
-  return {
-    totalFiles: entries.length,
-    totalBytes
-  };
+  return { totalFiles: entries.length, totalBytes };
 }
 
 async function readLocalManifest() {
@@ -51,9 +72,7 @@ async function writeLocalManifest(manifest) {
   const body = JSON.stringify(manifest);
   await metaCache.put(
     resolveUrl(LOCAL_MANIFEST_KEY),
-    new Response(body, {
-      headers: { 'Content-Type': 'application/json; charset=utf-8' }
-    })
+    new Response(body, { headers: { 'Content-Type': 'application/json; charset=utf-8' } })
   );
   if (manifest && manifest.cacheName) {
     cachedActiveCacheName = manifest.cacheName;
@@ -67,7 +86,7 @@ async function getActiveCacheName() {
     cachedActiveCacheName = local.cacheName;
     return cachedActiveCacheName;
   }
-  return LEGACY_ASSETS_CACHE;
+  return null;
 }
 
 async function cleanupOldCaches(keepCacheName) {
@@ -89,11 +108,9 @@ async function broadcast(message) {
 async function fetchRemoteManifest() {
   const url = `${resolveUrl(MANIFEST_PATH)}?cb=${Date.now()}`;
   const response = await fetch(url, { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error(`Manifest fetch failed: HTTP ${response.status}`);
-  }
+  if (!response.ok) throw new Error(`Manifest fetch failed: HTTP ${response.status}`);
   const data = await response.json();
-  if (!data || typeof data.files !== 'object' || !data.version) {
+  if (!data || typeof data.files !== 'object' || Array.isArray(data.files) || !data.version) {
     throw new Error('Invalid asset-manifest.json format');
   }
   return data;
@@ -104,10 +121,7 @@ async function downloadFileIntoCache(targetCache, relPath, hash) {
   const bust = hash ? String(hash).slice(0, 12) : String(Date.now());
   const fetchUrl = `${canonicalUrl}?h=${encodeURIComponent(bust)}`;
   const response = await fetch(fetchUrl, { cache: 'no-store' });
-  if (!response.ok) {
-    throw new Error(`Failed to fetch ${relPath}: HTTP ${response.status}`);
-  }
-  // Store under canonical URL (without ?h=...) so standard page requests match cleanly
+  if (!response.ok) throw new Error(`Failed to fetch ${relPath}: HTTP ${response.status}`);
   const blob = await response.blob();
   const headers = new Headers(response.headers);
   headers.set('Cache-Control', 'no-cache');
@@ -121,9 +135,7 @@ async function downloadFileIntoCache(targetCache, relPath, hash) {
 }
 
 async function syncAssets(reason) {
-  if (activeSyncPromise) {
-    return activeSyncPromise;
-  }
+  if (activeSyncPromise) return activeSyncPromise;
 
   activeSyncPromise = (async () => {
     const localManifest = await readLocalManifest();
@@ -172,7 +184,7 @@ async function syncAssets(reason) {
     const targetCacheName = cacheNameForVersion(remoteManifest.version);
     const needsMigration = prevCacheName !== targetCacheName;
 
-    // 1. Determine which files need network download vs. can be copied locally from prevCache
+    // 1. Determine which files need network download vs. can be copied locally from prevCache (hash-verified!)
     const toDownload = [];
     const toCopy = [];
     for (const relPath of remotePaths) {
@@ -183,18 +195,25 @@ async function syncAssets(reason) {
       if (hashMatches) {
         const cached = await prevCache.match(resolveUrl(relPath));
         if (cached) {
-          if (needsMigration) {
-            toCopy.push({ relPath, cached });
-          }
+          if (needsMigration) toCopy.push({ relPath, cached });
           continue;
         }
       }
       toDownload.push(relPath);
     }
 
+    // Priority order: Tier 1 (HTML/CSS/JS/JSON) -> Tier 2 (icons/mascots) -> Tier 3 (.m4a audio)
+    toDownload.sort((a, b) => {
+      const pa = filePriority(a);
+      const pb = filePriority(b);
+      if (pa !== pb) return pa - pb;
+      const sa = (remoteFiles[a] && remoteFiles[a].size) || 0;
+      const sb = (remoteFiles[b] && remoteFiles[b].size) || 0;
+      return sa - sb;
+    });
+
     const toDelete = Object.keys(localFiles).filter((relPath) => !remoteFiles[relPath]);
 
-    // Fast path: already on this exact atomic versioned cache with every file present
     if (!needsMigration && toDownload.length === 0 && toDelete.length === 0) {
       cachedActiveCacheName = prevCacheName;
       const result = {
@@ -221,10 +240,10 @@ async function syncAssets(reason) {
       return sum + (entry && typeof entry.size === 'number' ? entry.size : 0);
     }, 0);
 
-    // 2. Build the complete target snapshot in targetCache WITHOUT mutating prevCache!
+    // 2. Build the complete target snapshot in targetCache WITHOUT mutating prevCache
     const targetCache = needsMigration ? await caches.open(targetCacheName) : prevCache;
 
-    // Copy unchanged files locally from prevCache -> targetCache (zero network cost)
+    // Copy unchanged files locally from prevCache -> targetCache (zero network cost!)
     for (const item of toCopy) {
       await targetCache.put(resolveUrl(item.relPath), item.cached.clone());
     }
@@ -248,44 +267,44 @@ async function syncAssets(reason) {
       });
     }
 
-    // 3. Download changed/missing files into targetCache in small parallel batches
-    for (let i = 0; i < toDownload.length; i += CONCURRENCY) {
-      const batch = toDownload.slice(i, i + CONCURRENCY);
-      await Promise.allSettled(
-        batch.map(async (relPath) => {
-          try {
-            const entry = remoteFiles[relPath];
-            await downloadFileIntoCache(targetCache, relPath, entry && entry.hash);
-            downloaded.push(relPath);
-            bytesDownloaded += (entry && typeof entry.size === 'number') ? entry.size : 0;
+    // 3. Download changed/missing files in priority order, yielding to interactive exercise fetches
+    const queue = toDownload.slice();
+    async function worker() {
+      while (queue.length > 0) {
+        await waitForInteractiveYield();
+        const relPath = queue.shift();
+        if (!relPath) break;
+        try {
+          const entry = remoteFiles[relPath];
+          await downloadFileIntoCache(targetCache, relPath, entry && entry.hash);
+          downloaded.push(relPath);
+          bytesDownloaded += (entry && typeof entry.size === 'number') ? entry.size : 0;
 
-            await broadcast({
-              type: 'SYNC_PROGRESS',
-              localVersion,
-              remoteVersion: remoteManifest.version,
-              totalFiles: remoteStats.totalFiles,
-              totalBytes: remoteStats.totalBytes,
-              filesToDownload: toDownload.length,
-              filesDownloaded: downloaded.length,
-              bytesToDownload,
-              bytesDownloaded,
-              currentFile: relPath
-            });
-          } catch (_) {
-            failed.push(relPath);
-          }
-        })
-      );
+          await broadcast({
+            type: 'SYNC_PROGRESS',
+            localVersion,
+            remoteVersion: remoteManifest.version,
+            totalFiles: remoteStats.totalFiles,
+            totalBytes: remoteStats.totalBytes,
+            filesToDownload: toDownload.length,
+            filesDownloaded: downloaded.length,
+            bytesToDownload,
+            bytesDownloaded,
+            currentFile: relPath
+          });
+        } catch (_) {
+          failed.push(relPath);
+        }
+      }
     }
+
+    await Promise.all(Array.from({ length: CONCURRENCY }, () => worker()));
 
     const allSucceeded = failed.length === 0;
 
-    // 4. ATOMIC COMMIT: Only flip active cache when EVERY file in the new version is ready!
+    // 4. ATOMIC COMMIT: Only flip active cache when EVERY file in the new version is ready
     if (!allSucceeded) {
-      if (needsMigration) {
-        // Discard incomplete staged snapshot; keep serving the previous consistent cache
-        await caches.delete(targetCacheName);
-      }
+      if (needsMigration) await caches.delete(targetCacheName);
       const result = {
         type: 'SYNC_RESULT',
         status: 'partial',
@@ -305,7 +324,6 @@ async function syncAssets(reason) {
       return result;
     }
 
-    // Delete obsolete files if updating in-place (same version missing-file repair)
     if (!needsMigration) {
       for (const relPath of toDelete) {
         await targetCache.delete(resolveUrl(relPath));
@@ -352,7 +370,6 @@ async function syncAssets(reason) {
 }
 
 self.addEventListener('install', () => {
-  // Activate immediately without blocking first load; offline sync starts after first paint via CHECK_UPDATES
   self.skipWaiting();
 });
 
@@ -360,7 +377,9 @@ self.addEventListener('activate', (event) => {
   event.waitUntil(
     (async () => {
       const activeName = await getActiveCacheName();
-      await cleanupOldCaches(activeName);
+      if (activeName) {
+        await cleanupOldCaches(activeName);
+      }
       await self.clients.claim();
     })()
   );
@@ -410,37 +429,41 @@ self.addEventListener('fetch', (event) => {
 
   event.respondWith(
     (async () => {
-      const activeCacheName = await getActiveCacheName();
-      const assetsCache = await caches.open(activeCacheName);
-
       const scopeUrl = new URL(self.registration.scope);
-      const hasStaticAssetExt = /\.(?:svg|png|jpe?g|webp|gif|ico|m4a|mp3|wav|musicxml|xml|json|css|js)$/i.test(url.pathname);
-      const isRootRequest =
-        (!hasStaticAssetExt && req.mode === 'navigate') ||
-        url.pathname === scopeUrl.pathname ||
-        url.pathname === `${scopeUrl.pathname}index.html`;
+      const scopeNoSlash = scopeUrl.pathname.replace(/\/$/, '');
+      const isDirRoot = url.pathname === scopeUrl.pathname || url.pathname === scopeNoSlash;
+      const cleanUrl = isDirRoot ? resolveUrl('index.html') : `${url.origin}${url.pathname}`;
 
-      if (isRootRequest) {
-        const indexCached = await assetsCache.match(resolveUrl('index.html'));
-        if (indexCached) return indexCached;
+      // 1. Atomic versioned cache (instant offline hit for all MPA pages & assets)
+      const activeCacheName = await getActiveCacheName();
+      if (activeCacheName) {
+        const assetsCache = await caches.open(activeCacheName);
+        const hit = (await assetsCache.match(cleanUrl)) || (await assetsCache.match(req));
+        if (hit) return hit;
       }
 
-      const exactMatch = await assetsCache.match(req);
-      if (exactMatch) return exactMatch;
+      // 2. Runtime cache (instant hit for exercises opened before initial background sync finishes)
+      const runtimeCache = await caches.open(RUNTIME_CACHE);
+      const rtHit = (await runtimeCache.match(cleanUrl)) || (await runtimeCache.match(req));
+      if (rtHit) return rtHit;
 
-      const cleanUrl = `${url.origin}${url.pathname}`;
-      const cleanMatch = await assetsCache.match(cleanUrl);
-      if (cleanMatch) return cleanMatch;
-
+      // 3. Priority network fetch (pauses background precacher so active exercise loads immediately!)
+      inFlightInteractive += 1;
       try {
         const networkResponse = await fetch(req);
+        if (networkResponse && networkResponse.ok && networkResponse.type === 'basic') {
+          runtimeCache.put(cleanUrl, networkResponse.clone()).catch(() => {});
+        }
         return networkResponse;
       } catch (err) {
-        if (req.mode === 'navigate') {
+        if (req.mode === 'navigate' && activeCacheName) {
+          const assetsCache = await caches.open(activeCacheName);
           const fallback = await assetsCache.match(resolveUrl('index.html'));
           if (fallback) return fallback;
         }
         throw err;
+      } finally {
+        inFlightInteractive = Math.max(0, inFlightInteractive - 1);
       }
     })()
   );

@@ -18,20 +18,17 @@
     return diatonic - refLine;
   }
 
-  function parseMusicXML(xmlString, options) {
+  function parseMusicXML(scoreJson, options) {
     const opts = options || {};
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xmlString, 'application/xml');
-    const parseError = doc.querySelector('parsererror');
-    if (parseError) {
-      throw new Error('Nie udało się odczytać pliku MusicXML.');
+    if (!scoreJson || typeof scoreJson !== 'object' || !scoreJson.parts) {
+      throw new Error('Nie udało się odczytać skompilowanych nut.');
     }
 
-    const part = opts.partId
-      ? doc.querySelector(`part[id="${opts.partId}"]`)
-      : doc.querySelector('part');
-    if (!part) {
-      throw new Error(`Brak partii${opts.partId ? ' ' + opts.partId : ''} w pliku MusicXML.`);
+    const partKeys = Object.keys(scoreJson.parts);
+    const partId = opts.partId || partKeys[0];
+    const partMeasures = scoreJson.parts[partId];
+    if (!partMeasures) {
+      throw new Error(`Brak partii${opts.partId ? ' ' + opts.partId : ''} w pliku nut.`);
     }
 
     let divisions = 4;
@@ -40,88 +37,49 @@
     let keyFifths = 0;
     let clefSign = 'G';
     let clefOctaveChange = 0;
-    let tempo = 80;
-
-    // Also inspect P1 for global tempo if this part doesn't specify one
-    const firstPartSound = doc.querySelector('part sound[tempo]');
-    if (firstPartSound && firstPartSound.getAttribute('tempo')) {
-      const t = parseFloat(firstPartSound.getAttribute('tempo'));
-      if (!Number.isNaN(t) && t > 0) tempo = t;
-    }
+    let tempo = (typeof scoreJson.docTempo === 'number' && scoreJson.docTempo > 0) ? scoreJson.docTempo : 80;
 
     const rawMeasures = [];
-    const measureEls = Array.from(part.querySelectorAll(':scope > measure'));
-    const p1Rehearsals = new Map();
-    if (opts.copyRehearsalsFromP1) {
-      const p1El = doc.querySelector('part[id="P1"]');
-      if (p1El) {
-        p1El.querySelectorAll(':scope > measure').forEach((pm) => {
-          const rEl = pm.querySelector('direction rehearsal');
-          const rTxt = rEl ? (rEl.textContent || '').trim() : '';
-          if (rTxt) {
-            const mNum = parseInt(pm.getAttribute('number'), 10);
-            if (!Number.isNaN(mNum)) p1Rehearsals.set(mNum, rTxt);
-          }
-        });
-      }
-    }
+    const p1Rehearsals = (opts.copyRehearsalsFromP1 && scoreJson.p1Rehearsals) || null;
+    const chordPick = opts.chordPick || 'bottom';
+    const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
-    for (const mEl of measureEls) {
-      const attrs = mEl.querySelector(':scope > attributes');
+    for (let mi = 0; mi < partMeasures.length; mi++) {
+      const mData = partMeasures[mi];
+      const attrs = mData.a;
       if (attrs) {
-        const divText = getText(attrs, 'divisions');
-        if (divText) divisions = parseInt(divText, 10) || divisions;
-
-        const fifthsText = getText(attrs, 'key > fifths');
-        if (fifthsText !== '') keyFifths = parseInt(fifthsText, 10);
-
-        const bText = getText(attrs, 'time > beats');
-        const btText = getText(attrs, 'time > beat-type');
-        if (bText) beatsPerMeasure = parseInt(bText, 10) || beatsPerMeasure;
-        if (btText) beatType = parseInt(btText, 10) || beatType;
-
-        const signText = getText(attrs, 'clef > sign');
-        if (signText) clefSign = signText;
-
-        const octChangeText = getText(attrs, 'clef > clef-octave-change');
-        if (octChangeText !== '') clefOctaveChange = parseInt(octChangeText, 10) || 0;
+        if (attrs.div) divisions = attrs.div;
+        if (typeof attrs.kf === 'number') keyFifths = attrs.kf;
+        if (attrs.b) beatsPerMeasure = attrs.b;
+        if (attrs.bt) beatType = attrs.bt;
+        if (attrs.cs) clefSign = attrs.cs;
+        if (typeof attrs.co === 'number') clefOctaveChange = attrs.co;
       }
 
-      const soundEl = mEl.querySelector('direction > sound[tempo], sound[tempo]');
-      if (soundEl && soundEl.getAttribute('tempo')) {
-        const parsedTempo = parseFloat(soundEl.getAttribute('tempo'));
-        if (!Number.isNaN(parsedTempo) && parsedTempo > 0) {
-          tempo = parsedTempo;
-        }
+      if (typeof mData.t === 'number' && mData.t > 0) {
+        tempo = mData.t;
       }
 
-      const mNumParsed = parseInt(mEl.getAttribute('number'), 10) || rawMeasures.length + 1;
-      const rehearsalEl = mEl.querySelector('direction rehearsal');
-      const rehearsal = (rehearsalEl ? (rehearsalEl.textContent || '').trim() : null)
-        || p1Rehearsals.get(mNumParsed)
-        || null;
+      const mNumParsed = mData.n || rawMeasures.length + 1;
+      const rehearsal = mData.r || (p1Rehearsals && p1Rehearsals[String(mNumParsed)]) || null;
 
       const notes = [];
       let measureBeatCursor = 0;
-      const noteEls = Array.from(mEl.querySelectorAll(':scope > note'));
-      const chordPick = opts.chordPick || 'bottom';
-      const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
+      const rawNotes = mData.notes || [];
 
-      for (const nEl of noteEls) {
-        if (nEl.querySelector(':scope > chord')) {
-          if (notes.length > 0 && !notes[notes.length - 1].isRest) {
-            const step = getText(nEl, 'pitch > step') || 'G';
-            const alterText = getText(nEl, 'pitch > alter');
-            const alter = alterText === '' ? 0 : parseInt(alterText, 10);
-            const octave = parseInt(getText(nEl, 'pitch > octave'), 10) || 4;
+      for (let ni = 0; ni < rawNotes.length; ni++) {
+        const nd = rawNotes[ni];
+        if (nd.c) {
+          if (notes.length > 0 && !notes[notes.length - 1].isRest && nd.p) {
+            const step = nd.p[0] || 'G';
+            const alter = nd.p[1] || 0;
+            const octave = nd.p[2] || 4;
             const prev = notes[notes.length - 1];
             const prevMidi = prev.pitch
               ? (prev.pitch.octave + 1) * 12 + (STEP_TO_SEMITONE[prev.pitch.step] || 0) + (prev.pitch.alter || 0)
               : -1;
             const curMidi = (octave + 1) * 12 + (STEP_TO_SEMITONE[step] || 0) + alter;
-            const shouldReplace = chordPick === 'top'
-              ? curMidi > prevMidi
-              : curMidi < prevMidi;
+            const shouldReplace = chordPick === 'top' ? curMidi > prevMidi : curMidi < prevMidi;
             if (shouldReplace) {
               prev.pitch = {
                 step,
@@ -129,7 +87,7 @@
                 octave,
                 staffStep: pitchToStaffSteps(step, octave, clefSign, clefOctaveChange)
               };
-              prev.accidental = getText(nEl, 'accidental') || null;
+              prev.accidental = nd.ac || null;
               if (chordPick === 'top') {
                 prev.stem = 'down';
               }
@@ -138,59 +96,43 @@
           continue;
         }
 
-        const isRest = Boolean(nEl.querySelector(':scope > rest'));
-        const durRaw = parseInt(getText(nEl, 'duration'), 10);
-        const duration = Number.isNaN(durRaw) ? divisions * beatsPerMeasure : durRaw;
+        const isRest = Boolean(nd.r);
+        const duration = typeof nd.d === 'number' ? nd.d : divisions * beatsPerMeasure;
         const durationBeats = duration / divisions;
-
-        const type = getText(nEl, 'type') || (isRest ? 'whole' : 'quarter');
-        const dots = nEl.querySelectorAll(':scope > dot').length;
+        const type = nd.ty || (isRest ? 'whole' : 'quarter');
+        const dots = nd.dt || 0;
 
         let pitch = null;
-        if (!isRest) {
-          const step = getText(nEl, 'pitch > step') || 'G';
-          const alterText = getText(nEl, 'pitch > alter');
-          const octave = parseInt(getText(nEl, 'pitch > octave'), 10) || 4;
+        if (!isRest && nd.p) {
+          const step = nd.p[0] || 'G';
+          const alter = nd.p[1] || 0;
+          const octave = nd.p[2] || 4;
           pitch = {
             step,
-            alter: alterText === '' ? 0 : parseInt(alterText, 10),
+            alter,
             octave,
             staffStep: pitchToStaffSteps(step, octave, clefSign, clefOctaveChange)
           };
         }
 
-        const accidental = getText(nEl, 'accidental') || null;
-        const stem = getText(nEl, 'stem') || 'up';
-
-        const beams = {};
-        nEl.querySelectorAll(':scope > beam').forEach((bEl) => {
-          const num = bEl.getAttribute('number') || '1';
-          beams[num] = (bEl.textContent || '').trim();
-        });
-
-        const ties = Array.from(nEl.querySelectorAll(':scope > tie')).map(
-          (t) => t.getAttribute('type')
-        );
-
-        const slurs = Array.from(nEl.querySelectorAll('notations > slur')).map(
-          (s) => s.getAttribute('type')
-        );
-
-        const hasStaccato = Boolean(nEl.querySelector('notations > articulations > staccato'));
-        const hasScoop = Boolean(nEl.querySelector('notations > articulations > scoop'));
-        const noteheadText = getText(nEl, 'notehead').toLowerCase();
-        const isShout = !isRest && (noteheadText === 'x' || noteheadText === 'cross');
+        const accidental = nd.ac || null;
+        const stem = nd.st || 'up';
+        const beams = nd.bm ? Object.assign({}, nd.bm) : {};
+        const ties = Array.isArray(nd.ti) ? nd.ti.slice() : [];
+        const slurs = Array.isArray(nd.sl) ? nd.sl.slice() : [];
+        const hasStaccato = Boolean(nd.sc);
+        const hasScoop = Boolean(nd.sq);
+        const isShout = Boolean(nd.sh);
 
         let lyric = null;
-        const lyricEl = nEl.querySelector(':scope > lyric');
-        if (lyricEl) {
-          let text = getText(lyricEl, 'text').replace(/`/g, '\u2019');
+        if (Array.isArray(nd.ly) && nd.ly[0]) {
+          let text = String(nd.ly[0]).replace(/`/g, '\u2019');
           if (text === 'bot,') text = 'bor,';
           else if (text === 'shou') text = 'you';
           else if (text === 'goi') text = 'go';
           else if (text === 'winds') text = 'wings';
           else if (text === 'Lika') text = 'Like';
-          const syllabic = getText(lyricEl, 'syllabic') || 'single';
+          const syllabic = nd.ly[1] || 'single';
           if (text) {
             lyric = { text, syllabic };
           }
@@ -220,7 +162,7 @@
 
       const hasSoundingNote = notes.some((n) => !n.isRest);
       rawMeasures.push({
-        number: parseInt(mEl.getAttribute('number'), 10) || rawMeasures.length + 1,
+        number: mNumParsed,
         beatsPerMeasure,
         beatType,
         keyFifths,
@@ -405,9 +347,7 @@
       });
     }
 
-    const hasDocRehearsalA = Array.from(doc.querySelectorAll('direction rehearsal')).some(
-      (el) => (el.textContent || '').trim() === 'A'
-    );
+    const hasDocRehearsalA = Boolean(scoreJson.hasDocRehearsalA);
     const activeKeyFifths = measures.length > 0 && typeof measures[0].keyFifths === 'number'
       ? measures[0].keyFifths
       : keyFifths;
@@ -983,16 +923,27 @@
     return merged;
   }
 
-  async function loadScore(url, countInMeasures, options) {
-    const res = await fetch(url);
-    if (!res.ok) {
-      throw new Error(`Błąd ładowania nut (${res.status})`);
+  const scoreJsonCache = new Map();
+
+  async function fetchCompiledScore(url) {
+    if (!scoreJsonCache.has(url)) {
+      scoreJsonCache.set(
+        url,
+        fetch(url).then((res) => {
+          if (!res.ok) throw new Error(`Błąd ładowania nut (${res.status})`);
+          return res.json();
+        })
+      );
     }
-    const xmlText = await res.text();
+    return scoreJsonCache.get(url);
+  }
+
+  async function loadScore(url, countInMeasures, options) {
+    const scoreJson = await fetchCompiledScore(url);
     let parsed;
     if (options && Array.isArray(options.partSegments) && options.partSegments.length) {
       const segmentResults = options.partSegments.map((seg) =>
-        parseMusicXML(xmlText, {
+        parseMusicXML(scoreJson, {
           partId: seg.partId || null,
           chordPick: seg.chordPick || options.chordPick || null,
           copyRehearsalsFromP1: Boolean(options.copyRehearsalsFromP1),
@@ -1046,7 +997,7 @@
         suppressAutoRehearsal: true
       });
     } else {
-      parsed = parseMusicXML(xmlText, options);
+      parsed = parseMusicXML(scoreJson, options);
     }
     const score = buildSingleLineScore(parsed, countInMeasures);
     const cueConfigs = [];
@@ -1061,7 +1012,7 @@
     if (cueConfigs.length) {
       const combined = [];
       cueConfigs.forEach((cfg) => {
-        combined.push(...extractCueNotesFromConfig(xmlText, cfg));
+        combined.push(...extractCueNotesFromConfig(scoreJson, cfg));
       });
       combined.sort((a, b) => a.beat - b.beat);
       score.fadeInPickupNotes = combined;

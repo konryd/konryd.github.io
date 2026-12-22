@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="pl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover, user-scalable=no">
+  <meta name="theme-color" content="#14B8A6">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <meta name="apple-mobile-web-app-title" content="Chór">
+  <meta name="mobile-web-app-capable" content="yes">
+
+  <title>Ścieżka ćwiczeń — Próba Chóru</title>
+
+  <link rel="icon" type="image/png" sizes="32x32" href="./icons/icon-32.png">
+  <link rel="apple-touch-icon" sizes="180x180" href="./icons/icon-180.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="stylesheet" href="./css/base.css">
+  <link rel="stylesheet" href="./css/path.css">
+
+  <script type="speculationrules">
+    {
+      "prefetch": [
+        {
+          "where": { "href_matches": ["./exercise.html*", "./index.html*"] },
+          "eagerness": "moderate"
+        }
+      ],
+      "prerender": [
+        {
+          "where": { "href_matches": ["./exercise.html*"] },
+          "eagerness": "conservative"
+        }
+      ]
+    }
+  </script>
+</head>
+<body data-page="path">
+  <div id="app" class="app-shell">
+    <section id="view-path" class="view view--active" aria-label="Ścieżka ćwiczeń">
+      <header class="path-header">
+        <a href="./index.html" id="btn-back-voices" class="icon-btn icon-btn--back" aria-label="Wróć do wyboru głosu">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <polyline points="15 18 9 12 15 6"/>
+          </svg>
+          <span>Głosy</span>
+        </a>
+
+        <div class="path-header__center">
+          <span class="path-voice-pill" id="path-voice-title">Alt</span>
+        </div>
+
+        <div class="path-header__right">
+          <button type="button" class="streak-pill streak-pill--compact streak-pill--btn" id="streak-pill-path" title="Kalendarz serii ćwiczeń" aria-label="Seria: 0 dni — otwórz kalendarz">
+            <svg class="streak-flame" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M13.5 2.2c.3 2.5-1.1 4.2-2.6 5.6-1.4 1.3-2.9 2.7-2.9 5.2 0 1.4.6 2.6 1.6 3.5-.3-.9-.2-2 .5-2.8.4-.5 1-.9 1.5-1.4.2 1.3 1 2.2 1.8 3 .7.7 1.3 1.4 1.3 2.5 0 .7-.2 1.3-.6 1.8 2.6-1 4.4-3.6 4.4-6.7 0-3.4-2.1-6.2-5-10.7zM12 22c-4.1 0-7.5-3.2-7.5-7.4 0-3.7 2.4-6.4 4.4-8.3 1.2-1.1 2.2-2.1 2.4-3.7.1-.6.8-.9 1.3-.5 3.6 3.1 6.9 6.8 6.9 12.1 0 4.4-3.3 7.8-7.5 7.8z"/>
+            </svg>
+            <span class="streak-count" id="streak-count-path">0</span>
+          </button>
+
+          <div class="path-header__stat" aria-label="Ukończone ćwiczenia">
+            <svg class="star-icon" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
+              <path d="M12 2.5l2.9 5.88 6.49.94-4.7 4.58 1.11 6.46L12 17.3l-5.8 3.06 1.11-6.46-4.7-4.58 6.49-.94L12 2.5z"/>
+            </svg>
+            <span id="path-completed-count">0/0</span>
+          </div>
+        </div>
+      </header>
+
+      <div class="path-scroll" id="path-scroll">
+        <div class="path-sections" id="path-sections"></div>
+      </div>
+    </section>
+
+    <!-- Native <dialog>: Streak Calendar & Auto-Freeze -->
+    <dialog id="streak-modal" class="native-dialog" aria-labelledby="streak-modal-title">
+      <div class="modal-sheet modal-sheet--streak">
+        <button type="button" id="btn-close-streak-modal" class="modal-close-btn" aria-label="Zamknij">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18"/>
+            <line x1="6" y1="6" x2="18" y2="18"/>
+          </svg>
+        </button>
+
+        <div class="streak-modal-hero">
+          <div class="streak-modal-flame-badge" id="streak-modal-flame-badge" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="currentColor">
+              <path d="M13.5 2.2c.3 2.5-1.1 4.2-2.6 5.6-1.4 1.3-2.9 2.7-2.9 5.2 0 1.4.6 2.6 1.6 3.5-.3-.9-.2-2 .5-2.8.4-.5 1-.9 1.5-1.4.2 1.3 1 2.2 1.8 3 .7.7 1.3 1.4 1.3 2.5 0 .7-.2 1.3-.6 1.8 2.6-1 4.4-3.6 4.4-6.7 0-3.4-2.1-6.2-5-10.7zM12 22c-4.1 0-7.5-3.2-7.5-7.4 0-3.7 2.4-6.4 4.4-8.3 1.2-1.1 2.2-2.1 2.4-3.7.1-.6.8-.9 1.3-.5 3.6 3.1 6.9 6.8 6.9 12.1 0 4.4-3.3 7.8-7.5 7.8z"/>
+            </svg>
+          </div>
+          <h2 id="streak-modal-title" class="streak-modal-count">0 dni</h2>
+          <p class="streak-modal-subtitle" id="streak-modal-subtitle">Zrób ćwiczenie dzisiaj, aby rozpocząć serię</p>
+        </div>
+
+        <div class="streak-calendar">
+          <div class="streak-calendar__header">
+            <button type="button" id="btn-streak-prev-month" class="streak-cal-nav" aria-label="Poprzedni miesiąc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"/></svg>
+            </button>
+            <span class="streak-calendar__month" id="streak-calendar-month">Grudzień 2026</span>
+            <button type="button" id="btn-streak-next-month" class="streak-cal-nav" aria-label="Następny miesiąc">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"/></svg>
+            </button>
+          </div>
+
+          <div class="streak-calendar__weekdays" aria-hidden="true">
+            <span>Pn</span><span>Wt</span><span>Śr</span><span>Cz</span><span>Pt</span><span>So</span><span>Nd</span>
+          </div>
+          <div class="streak-calendar__grid" id="streak-calendar-grid"></div>
+
+          <div class="streak-freeze-popover" id="streak-freeze-popover" role="status" hidden>
+            <span class="streak-freeze-popover__icon" aria-hidden="true">❄</span>
+            <p class="streak-freeze-popover__text" id="streak-freeze-popover-text">
+              Zamrożenie serii działa automatycznie po opuszczonym dniu (1 na tydzień, bez limitu łącznie).
+            </p>
+            <button type="button" id="btn-close-freeze-popover" class="streak-freeze-popover__close" aria-label="Zamknij informację">×</button>
+          </div>
+        </div>
+      </div>
+    </dialog>
+
+    <div id="update-toast" class="update-toast" role="status" aria-live="polite" hidden>
+      <span class="update-toast__msg" id="update-toast-msg">Dostępna nowa wersja aplikacji</span>
+      <button type="button" id="update-toast-reload" class="update-toast__btn">Odśwież</button>
+    </div>
+  </div>
+
+  <script defer src="./js/version.js"></script>
+  <script defer src="./js/shell.js"></script>
+  <script defer src="./js/pwa.js"></script>
+  <script defer src="./js/path.js"></script>
+</body>
+</html>

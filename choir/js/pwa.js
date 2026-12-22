@@ -1,3 +1,4 @@
+/* Post-paint PWA sync controller (100% compatible with root sw.js SYNC_* protocol, native <dialog>) */
 (function (global) {
   'use strict';
 
@@ -25,7 +26,6 @@
   let swRegisterPromise = null;
   let lastCheckTime = 0;
 
-  // Clean up one-time cache-bust query param (?v=...) after an app update reload
   try {
     const bootUrl = new URL(global.location.href);
     if (bootUrl.searchParams.has('v')) {
@@ -35,11 +35,21 @@
     }
   } catch (_) {}
 
+  const pwaState = {
+    mode: 'ready',
+    localVersion: RUNNING_VERSION,
+    remoteVersion: null,
+    totalFiles: 0,
+    totalBytes: 0,
+    progressPct: 100,
+    progressText: 'Gotowe offline',
+    statusLabel: 'Sprawdzanie wersji...',
+    pendingReload: false
+  };
+
   function reloadApp() {
     if (swRegistration && swRegistration.waiting) {
-      try {
-        swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' });
-      } catch (_) {}
+      try { swRegistration.waiting.postMessage({ type: 'SKIP_WAITING' }); } catch (_) {}
     }
     try {
       const nextUrl = new URL(global.location.href);
@@ -51,25 +61,12 @@
     }
   }
 
-  const pwaState = {
-    mode: 'ready', // 'ready' | 'syncing' | 'downloading' | 'updated' | 'offline' | 'unsupported'
-    localVersion: RUNNING_VERSION,
-    remoteVersion: null,
-    totalFiles: 0,
-    totalBytes: 0,
-    progressPct: 100,
-    progressText: 'Gotowe offline',
-    statusLabel: 'Sprawdzanie wersji...',
-    pendingReload: false
-  };
-
   function isNewerCachedVersion(cachedVer) {
     return Boolean(RUNNING_VERSION && cachedVer && RUNNING_VERSION !== cachedVer);
   }
 
   function formatVersion(ver) {
-    if (!ver) return '—';
-    return `v${String(ver).slice(0, 6)}`;
+    return ver ? `v${String(ver).slice(0, 6)}` : '—';
   }
 
   function formatBytes(bytes) {
@@ -84,80 +81,88 @@
     if (count === 1) return '1 plik';
     const mod10 = count % 10;
     const mod100 = count % 100;
-    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) {
-      return `${count} pliki`;
-    }
+    if (mod10 >= 2 && mod10 <= 4 && !(mod100 >= 12 && mod100 <= 14)) return `${count} pliki`;
     return `${count} plików`;
   }
 
   function setStatusPill(mode, text) {
     if (!statusDot || !statusText) return;
     statusDot.className = 'pwa-status-dot';
-    if (mode === 'syncing' || mode === 'downloading') {
-      statusDot.classList.add('pwa-status-dot--syncing');
-    } else if (mode === 'offline') {
-      statusDot.classList.add('pwa-status-dot--offline');
-    }
+    if (mode === 'syncing' || mode === 'downloading') statusDot.classList.add('pwa-status-dot--syncing');
+    else if (mode === 'offline') statusDot.classList.add('pwa-status-dot--offline');
     statusText.textContent = text;
   }
 
   function renderPwaModal() {
     if (!pwaModal) return;
-
-    pwaModalStatus.textContent = pwaState.statusLabel;
-    pwaLocalVersionEl.textContent = formatVersion(RUNNING_VERSION || pwaState.localVersion);
-    pwaRemoteVersionEl.textContent = pwaState.mode === 'offline'
-      ? 'Offline'
-      : formatVersion(pwaState.remoteVersion || pwaState.localVersion);
-
-    if (pwaState.totalFiles > 0) {
-      pwaTotalSizeEl.textContent = `${formatBytes(pwaState.totalBytes)} (${formatFileCount(pwaState.totalFiles)})`;
-    } else {
-      pwaTotalSizeEl.textContent = '—';
+    if (pwaModalStatus) pwaModalStatus.textContent = pwaState.statusLabel;
+    if (pwaLocalVersionEl) pwaLocalVersionEl.textContent = formatVersion(RUNNING_VERSION || pwaState.localVersion);
+    if (pwaRemoteVersionEl) {
+      pwaRemoteVersionEl.textContent = pwaState.mode === 'offline'
+        ? 'Offline'
+        : formatVersion(pwaState.remoteVersion || pwaState.localVersion);
     }
-
+    if (pwaTotalSizeEl) {
+      pwaTotalSizeEl.textContent = pwaState.totalFiles > 0
+        ? `${formatBytes(pwaState.totalBytes)} (${formatFileCount(pwaState.totalFiles)})`
+        : '—';
+    }
     const clampedPct = Math.min(100, Math.max(0, Math.round(pwaState.progressPct)));
-    pwaProgressFill.style.width = `${clampedPct}%`;
-    pwaProgressFill.classList.toggle('is-indeterminate', pwaState.mode === 'syncing');
-    pwaProgressBar.setAttribute('aria-valuenow', String(clampedPct));
-    pwaProgressCaption.textContent = pwaState.progressText;
-
-    btnPwaCheck.disabled = pwaState.mode === 'syncing' || pwaState.mode === 'downloading';
-    btnPwaReload.hidden = !pwaState.pendingReload;
-    btnPwaCheck.hidden = pwaState.pendingReload;
+    if (pwaProgressFill) {
+      pwaProgressFill.style.width = `${clampedPct}%`;
+      pwaProgressFill.classList.toggle('is-indeterminate', pwaState.mode === 'syncing');
+    }
+    if (pwaProgressBar) pwaProgressBar.setAttribute('aria-valuenow', String(clampedPct));
+    if (pwaProgressCaption) pwaProgressCaption.textContent = pwaState.progressText;
+    if (btnPwaCheck) {
+      btnPwaCheck.disabled = pwaState.mode === 'syncing' || pwaState.mode === 'downloading';
+      btnPwaCheck.hidden = pwaState.pendingReload;
+    }
+    if (btnPwaReload) btnPwaReload.hidden = !pwaState.pendingReload;
   }
 
   function openPwaModal() {
     if (!pwaModal) return;
     renderPwaModal();
-    pwaModal.hidden = false;
-    if (!pwaState.pendingReload) {
-      triggerUpdateCheck('manual', true);
-    }
+    if (global.FastShell) global.FastShell.openDialog(pwaModal);
+    else pwaModal.hidden = false;
+    if (!pwaState.pendingReload) triggerUpdateCheck('manual', true);
   }
 
   function closePwaModal() {
     if (!pwaModal) return;
-    pwaModal.hidden = true;
+    if (global.FastShell) global.FastShell.closeDialog(pwaModal);
+    else pwaModal.hidden = true;
   }
 
   function showUpdateToast(downloadedCount, version) {
     if (!updateToast || !updateToastMsg) return;
-    if (downloadedCount > 0) {
-      updateToastMsg.textContent = `Zaktualizowano (${formatFileCount(downloadedCount)}) — odśwież`;
-    } else if (version) {
-      updateToastMsg.textContent = `Nowa wersja (${formatVersion(version)}) — odśwież`;
-    } else {
-      updateToastMsg.textContent = 'Dostępna nowa wersja aplikacji — odśwież';
-    }
+    if (downloadedCount > 0) updateToastMsg.textContent = `Zaktualizowano (${formatFileCount(downloadedCount)}) — odśwież`;
+    else if (version) updateToastMsg.textContent = `Nowa wersja (${formatVersion(version)}) — odśwież`;
+    else updateToastMsg.textContent = 'Dostępna nowa wersja aplikacji — odśwież';
     updateToast.hidden = false;
+  }
+
+  async function ensureSwRegistered() {
+    if (!('serviceWorker' in navigator)) return null;
+    if (swRegistration) return swRegistration;
+    if (!swRegisterPromise) {
+      swRegisterPromise = navigator.serviceWorker.register('./sw.js', { scope: './', updateViaCache: 'none' })
+        .then((reg) => {
+          swRegistration = reg;
+          return reg;
+        })
+        .catch((err) => {
+          swRegisterPromise = null;
+          throw err;
+        });
+    }
+    return swRegisterPromise;
   }
 
   async function triggerUpdateCheck(reason, force) {
     const now = Date.now();
-    if (!force && now - lastCheckTime < 15000) {
-      return;
-    }
+    if (!force && now - lastCheckTime < 15000) return;
     lastCheckTime = now;
 
     if (!navigator.onLine) {
@@ -172,17 +177,11 @@
 
     try {
       await ensureSwRegistered();
-      if (swRegistration) {
-        swRegistration.update().catch(() => {});
-      }
+      if (swRegistration) swRegistration.update().catch(() => {});
       const readyReg = await navigator.serviceWorker.ready;
       const worker = readyReg.active || navigator.serviceWorker.controller;
-      if (worker) {
-        worker.postMessage({ type: 'CHECK_UPDATES', reason });
-      }
-    } catch (_) {
-      // Service worker unavailable
-    }
+      if (worker) worker.postMessage({ type: 'CHECK_UPDATES', reason });
+    } catch (_) {}
   }
 
   function handleServiceWorkerMessage(event) {
@@ -190,9 +189,7 @@
     if (!msg || typeof msg !== 'object') return;
 
     if (msg.type === 'SYNC_START') {
-      if (pwaState.pendingReload) {
-        return;
-      }
+      if (pwaState.pendingReload) return;
       pwaState.mode = 'syncing';
       if (msg.localVersion) pwaState.localVersion = msg.localVersion;
       if (msg.totalFiles) pwaState.totalFiles = msg.totalFiles;
@@ -211,13 +208,11 @@
       if (msg.remoteVersion) pwaState.remoteVersion = msg.remoteVersion;
       if (msg.totalFiles) pwaState.totalFiles = msg.totalFiles;
       if (msg.totalBytes) pwaState.totalBytes = msg.totalBytes;
-
       const pct = msg.bytesToDownload > 0
         ? (msg.bytesDownloaded / msg.bytesToDownload) * 100
         : (msg.filesToDownload > 0 ? (msg.filesDownloaded / msg.filesToDownload) * 100 : 100);
-
       pwaState.progressPct = pct;
-      pwaState.statusLabel = 'Pobieranie aktualizacji...';
+      pwaState.statusLabel = 'Pobieranie offline w tle...';
       pwaState.progressText = `Pobrano ${msg.filesDownloaded} / ${msg.filesToDownload} (${formatBytes(msg.bytesDownloaded)} / ${formatBytes(msg.bytesToDownload)})`;
       setStatusPill('downloading', `Pobieranie ${Math.round(pct)}%...`);
       renderPwaModal();
@@ -230,7 +225,6 @@
         pwaState.totalFiles = msg.totalFiles || 0;
         pwaState.totalBytes = msg.totalBytes || 0;
         pwaState.progressPct = 100;
-
         if (isNewerCachedVersion(msg.version)) {
           pwaState.pendingReload = true;
           pwaState.mode = 'updated';
@@ -254,7 +248,6 @@
       if (msg.remoteVersion) pwaState.remoteVersion = msg.remoteVersion;
       if (typeof msg.totalFiles === 'number') pwaState.totalFiles = msg.totalFiles;
       if (typeof msg.totalBytes === 'number') pwaState.totalBytes = msg.totalBytes;
-
       const shortVer = msg.version ? ` · ${formatVersion(msg.version)}` : '';
       const needsReload = pwaState.pendingReload || isNewerCachedVersion(msg.version);
 
@@ -273,7 +266,6 @@
         const dlBytes = msg.downloadedBytes || 0;
         pwaState.mode = 'updated';
         pwaState.progressPct = 100;
-
         if ((!msg.isInitialInstall && dlCount > 0) || needsReload) {
           pwaState.pendingReload = true;
           pwaState.statusLabel = 'Pobrano nową wersję!';
@@ -305,7 +297,6 @@
         pwaState.pendingReload = true;
         pwaState.mode = 'updated';
         pwaState.statusLabel = 'Nowa wersja gotowa!';
-        pwaState.progressPct = 100;
         pwaState.progressText = `Pobrano ${formatVersion(msg.version)}. Kliknij Odśwież, aby uruchomić.`;
         setStatusPill('ready', `Odśwież${shortVer}`);
         showUpdateToast(0, msg.version);
@@ -322,70 +313,26 @@
     }
   }
 
-  if (updateToastReload) {
-    updateToastReload.addEventListener('click', () => {
-      reloadApp();
-    });
-  }
-
-  if (btnPwaReload) {
-    btnPwaReload.addEventListener('click', () => {
-      reloadApp();
-    });
-  }
-
-  if (btnPwaCheck) {
-    btnPwaCheck.addEventListener('click', () => {
-      triggerUpdateCheck('manual', true);
-    });
-  }
-
+  if (updateToastReload) updateToastReload.addEventListener('click', reloadApp);
+  if (btnPwaReload) btnPwaReload.addEventListener('click', reloadApp);
+  if (btnPwaCheck) btnPwaCheck.addEventListener('click', () => triggerUpdateCheck('manual', true));
   if (btnClosePwaModal) {
     btnClosePwaModal.addEventListener('click', () => {
-      if (global.ChoirAudio) global.ChoirAudio.playTap();
+      if (global.FastShell) global.FastShell.playUiTap();
       closePwaModal();
     });
   }
-
-  if (pwaModal) {
-    pwaModal.addEventListener('click', (e) => {
-      if (e.target === pwaModal) {
-        closePwaModal();
-      }
-    });
-  }
-
+  if (pwaModal && global.FastShell) global.FastShell.bindDialogBackdropClose(pwaModal);
   if (statusBtn) {
     statusBtn.addEventListener('click', () => {
-      if (global.ChoirAudio) global.ChoirAudio.playTap();
-      if (pwaState.pendingReload) {
-        reloadApp();
-        return;
-      }
+      if (global.FastShell) global.FastShell.playUiTap();
+      if (pwaState.pendingReload) { reloadApp(); return; }
       openPwaModal();
     });
   }
 
-  async function ensureSwRegistered() {
-    if (!('serviceWorker' in navigator)) return null;
-    if (swRegistration) return swRegistration;
-    if (!swRegisterPromise) {
-      swRegisterPromise = navigator.serviceWorker.register('./sw.js', { scope: './' })
-        .then((reg) => {
-          swRegistration = reg;
-          return reg;
-        })
-        .catch((err) => {
-          swRegisterPromise = null;
-          throw err;
-        });
-    }
-    return swRegisterPromise;
-  }
-
   function runAfterFirstPaint(callback) {
     const startAfterPaint = () => {
-      // Double rAF guarantees the browser has painted the first screen before any SW/offline work begins
       const raf = global.requestAnimationFrame || ((fn) => global.setTimeout(fn, 16));
       raf(() => {
         raf(() => {
@@ -397,47 +344,30 @@
         });
       });
     };
-
-    if (document.readyState === 'complete') {
-      startAfterPaint();
-    } else {
-      global.addEventListener('load', startAfterPaint, { once: true });
-    }
+    if (document.readyState === 'complete') startAfterPaint();
+    else global.addEventListener('load', startAfterPaint, { once: true });
   }
 
   if ('serviceWorker' in navigator) {
     navigator.serviceWorker.addEventListener('message', handleServiceWorkerMessage);
-
     runAfterFirstPaint(async () => {
       try {
         await ensureSwRegistered();
-
         const readyReg = await navigator.serviceWorker.ready;
-        if (readyReg.active) {
-          readyReg.active.postMessage({ type: 'GET_STATUS' });
-        }
-
+        if (readyReg.active) readyReg.active.postMessage({ type: 'GET_STATUS' });
         triggerUpdateCheck('bootstrap', true);
       } catch (err) {
-        console.error('Service Worker registration failed:', err);
+        console.error('SW registration failed:', err);
         pwaState.mode = 'unsupported';
         pwaState.statusLabel = 'Bez trybu offline';
-        pwaState.progressText = 'Rejestracja Service Workera nie powiodła się.';
         setStatusPill('offline', 'Bez zapisu offline');
         renderPwaModal();
       }
     });
-
     document.addEventListener('visibilitychange', () => {
-      if (document.visibilityState === 'visible') {
-        triggerUpdateCheck('resume', false);
-      }
+      if (document.visibilityState === 'visible') triggerUpdateCheck('resume', false);
     });
-
-    global.addEventListener('online', () => {
-      triggerUpdateCheck('online', true);
-    });
-
+    global.addEventListener('online', () => triggerUpdateCheck('online', true));
     global.addEventListener('offline', () => {
       pwaState.mode = 'offline';
       pwaState.statusLabel = 'Tryb offline';
@@ -445,9 +375,5 @@
       setStatusPill('offline', 'Tryb offline');
       renderPwaModal();
     });
-  } else {
-    pwaState.mode = 'unsupported';
-    pwaState.statusLabel = 'Przeglądarka bez PWA';
-    setStatusPill('offline', 'Przeglądarka bez PWA');
   }
 })(window);

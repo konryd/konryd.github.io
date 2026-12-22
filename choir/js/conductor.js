@@ -2,7 +2,7 @@
   'use strict';
 
   const SVG_NS = 'http://www.w3.org/2000/svg';
-  const SCORE_URL = './musicxml/all.musicxml';
+  const SCORE_URL = './data/scores/all.json';
   const STEP_TO_DIATONIC = { C: 0, D: 1, E: 2, F: 3, G: 4, A: 5, B: 6 };
   const STEP_TO_SEMITONE = { C: 0, D: 2, E: 4, F: 5, G: 7, A: 9, B: 11 };
 
@@ -114,10 +114,10 @@
     return t;
   }
 
-  // ==================== PARSE FULL CONDUCTOR SCORE ====================
-  function parsePartMeasures(doc, partId, clefOctaveChange) {
-    const part = doc.querySelector(`part[id="${partId}"]`);
-    if (!part) return new Map();
+  // ==================== PARSE FULL CONDUCTOR SCORE (PRE-COMPILED JSON) ====================
+  function parsePartMeasures(scoreJson, partId, clefOctaveChange) {
+    const partMeasures = scoreJson && scoreJson.parts && scoreJson.parts[partId];
+    if (!Array.isArray(partMeasures)) return new Map();
 
     const map = new Map();
     let divisions = 4;
@@ -125,53 +125,42 @@
     let beatType = 4;
     let keyFifths = -1;
 
-    part.querySelectorAll(':scope > measure').forEach((mEl) => {
-      const mNum = parseInt(mEl.getAttribute('number'), 10);
-      if (Number.isNaN(mNum)) return;
+    partMeasures.forEach((mObj) => {
+      const mNum = mObj.n;
+      if (typeof mNum !== 'number' || Number.isNaN(mNum)) return;
 
-      const attrs = mEl.querySelector(':scope > attributes');
+      const attrs = mObj.a;
       if (attrs) {
-        const divTxt = getText(attrs, 'divisions');
-        if (divTxt) divisions = parseInt(divTxt, 10) || divisions;
-        const kTxt = getText(attrs, 'key > fifths');
-        if (kTxt !== '') keyFifths = parseInt(kTxt, 10);
-        const bTxt = getText(attrs, 'time > beats');
-        const btTxt = getText(attrs, 'time > beat-type');
-        if (bTxt) beatsPerMeasure = parseInt(bTxt, 10) || beatsPerMeasure;
-        if (btTxt) beatType = parseInt(btTxt, 10) || beatType;
+        if (attrs.div) divisions = attrs.div;
+        if (typeof attrs.kf === 'number') keyFifths = attrs.kf;
+        if (attrs.b) beatsPerMeasure = attrs.b;
+        if (attrs.bt) beatType = attrs.bt;
       }
 
-      const rehearsalEl = mEl.querySelector('direction rehearsal');
-      const rehearsal = rehearsalEl ? (rehearsalEl.textContent || '').trim() : null;
+      const rehearsal = mObj.r || null;
 
       // Group chord notes together with their anchor note
       const events = [];
       let beatCursor = 0;
 
-      mEl.querySelectorAll(':scope > note').forEach((nEl) => {
-        const isChord = Boolean(nEl.querySelector(':scope > chord'));
-        const isRest = Boolean(nEl.querySelector(':scope > rest'));
-        const durRaw = parseInt(getText(nEl, 'duration'), 10);
-        const duration = Number.isNaN(durRaw) ? divisions * beatsPerMeasure : durRaw;
+      (mObj.notes || []).forEach((nObj) => {
+        const isChord = Boolean(nObj.c);
+        const isRest = Boolean(nObj.r);
+        const duration = typeof nObj.d === 'number' ? nObj.d : divisions * beatsPerMeasure;
         const durationBeats = duration / divisions;
-        const type = getText(nEl, 'type') || (isRest ? 'whole' : 'quarter');
-        const dots = nEl.querySelectorAll(':scope > dot').length;
-        const accidental = getText(nEl, 'accidental') || null;
-        const noteheadTxt = getText(nEl, 'notehead').toLowerCase();
-        const isShout = !isRest && (noteheadTxt === 'x' || noteheadTxt === 'cross');
-        const ties = Array.from(nEl.querySelectorAll(':scope > tie')).map((t) => t.getAttribute('type'));
-        const slurs = Array.from(nEl.querySelectorAll('notations > slur')).map((s) => s.getAttribute('type'));
-        const beams = {};
-        nEl.querySelectorAll(':scope > beam').forEach((bEl) => {
-          beams[bEl.getAttribute('number') || '1'] = (bEl.textContent || '').trim();
-        });
+        const type = nObj.ty || (isRest ? 'whole' : 'quarter');
+        const dots = nObj.dt || 0;
+        const accidental = nObj.ac || null;
+        const isShout = !isRest && Boolean(nObj.sh);
+        const ties = Array.isArray(nObj.ti) ? nObj.ti.slice() : [];
+        const slurs = Array.isArray(nObj.sl) ? nObj.sl.slice() : [];
+        const beams = nObj.bm ? Object.assign({}, nObj.bm) : {};
 
         let pitch = null;
-        if (!isRest) {
-          const step = getText(nEl, 'pitch > step') || 'G';
-          const alterTxt = getText(nEl, 'pitch > alter');
-          const alter = alterTxt === '' ? 0 : parseInt(alterTxt, 10);
-          const octave = parseInt(getText(nEl, 'pitch > octave'), 10) || 4;
+        if (!isRest && Array.isArray(nObj.p)) {
+          const step = nObj.p[0] || 'G';
+          const alter = nObj.p[1] || 0;
+          const octave = nObj.p[2] || 4;
           pitch = {
             step,
             alter,
@@ -182,10 +171,9 @@
         }
 
         let lyric = null;
-        const lyrEl = nEl.querySelector(':scope > lyric');
-        if (lyrEl) {
-          const txt = normalizeLyric(getText(lyrEl, 'text'));
-          const syllabic = getText(lyrEl, 'syllabic') || 'single';
+        if (Array.isArray(nObj.ly) && nObj.ly[0]) {
+          const txt = normalizeLyric(nObj.ly[0]);
+          const syllabic = nObj.ly[1] || 'single';
           if (txt) lyric = { text: txt, syllabic };
         }
 
@@ -287,18 +275,16 @@
   async function loadConductorScore() {
     const res = await fetch(SCORE_URL);
     if (!res.ok) throw new Error(`Nie udało się załadować partytury (${res.status})`);
-    const xmlText = await res.text();
-    const parser = new DOMParser();
-    const doc = parser.parseFromString(xmlText, 'application/xml');
-    if (doc.querySelector('parsererror')) {
-      throw new Error('Błąd parsowania pliku MusicXML.');
+    const scoreJson = await res.json();
+    if (!scoreJson || !scoreJson.parts) {
+      throw new Error('Błąd odczytu skompilowanej partytury.');
     }
 
-    const p1 = parsePartMeasures(doc, 'P1', 0);
-    const p2 = parsePartMeasures(doc, 'P2', 0);
-    const p3 = parsePartMeasures(doc, 'P3', 0);
-    const p4 = parsePartMeasures(doc, 'P4', 0);
-    const p5 = parsePartMeasures(doc, 'P5', -1); // Kontralt rendered in G 8vb clef
+    const p1 = parsePartMeasures(scoreJson, 'P1', 0);
+    const p2 = parsePartMeasures(scoreJson, 'P2', 0);
+    const p3 = parsePartMeasures(scoreJson, 'P3', 0);
+    const p4 = parsePartMeasures(scoreJson, 'P4', 0);
+    const p5 = parsePartMeasures(scoreJson, 'P5', -1); // Kontralt rendered in G 8vb clef
 
     // Build chronological sequence:
     // M1..M104 (A..L 1st volta) + M97..M103 + M105 (L repeat + 2nd volta) + M106..M152 (M..R finale) (159 measures)
@@ -2715,9 +2701,14 @@
   let ulogUnsub = null;
   let ulogCopyTimer = null;
 
+  function isUlogOpen(el) {
+    if (!el) return false;
+    return el.tagName === 'DIALOG' ? Boolean(el.open) : !el.hidden;
+  }
+
   function refreshUltrasonicLogModal() {
     const els = state.els;
-    if (!els || !els.ulogModal || els.ulogModal.hidden || !global.ChoirUltrasonicSync) return;
+    if (!els || !els.ulogModal || !isUlogOpen(els.ulogModal) || !global.ChoirUltrasonicSync) return;
     const id = global.ChoirUltrasonicSync.getDeviceId();
     const role = global.ChoirUltrasonicSync.getRole();
     if (els.ulogBadge) {
@@ -2736,7 +2727,8 @@
     const els = state.els;
     if (!els || !els.ulogModal) return;
     syncRoleToLogger();
-    els.ulogModal.hidden = false;
+    if (global.FastShell) global.FastShell.openDialog(els.ulogModal);
+    else els.ulogModal.hidden = false;
     refreshUltrasonicLogModal();
     if (els.ulogText) {
       els.ulogText.scrollTop = els.ulogText.scrollHeight;
@@ -2755,7 +2747,8 @@
   function closeUltrasonicLogModal() {
     const els = state.els;
     if (els && els.ulogModal) {
-      els.ulogModal.hidden = true;
+      if (global.FastShell) global.FastShell.closeDialog(els.ulogModal);
+      else els.ulogModal.hidden = true;
     }
     if (ulogUnsub) {
       ulogUnsub();
@@ -2974,6 +2967,7 @@
     if (state.mode === 'follower') {
       state.leaderSessionOn = false;
     }
+    state.metronomeOn = state.mode !== 'follower';
     state.isPhoneMode = isPhoneLayout();
 
     // Apply default mixer preset: all voices 85% for Conductor; chosen voice 100% & others 0% for Follower
@@ -2982,6 +2976,7 @@
     updateTempoUI();
     updateSyncBarUI();
     els.btnMetronome.classList.toggle('is-active', state.metronomeOn);
+    els.btnMetronome.setAttribute('aria-pressed', String(state.metronomeOn));
     els.mixerPanel.hidden = !state.mixerOpen;
     els.btnMixerToggle.classList.toggle('is-active', state.mixerOpen);
 
@@ -3019,6 +3014,9 @@
     loadPageIntoSlot('bottom', 1, false);
     setActiveSlot('top');
     updateVisualsForBeat(-1);
+    if (global.ChoirAudio && typeof global.ChoirAudio.warmDspOnIdle === 'function') {
+      global.ChoirAudio.warmDspOnIdle(state.audioCtx);
+    }
   }
 
   function close() {
@@ -3058,4 +3056,86 @@
       totalPages: state.score ? state.score.pages.length : 0
     })
   };
+
+  // Standalone MPA boot on conductor.html
+  if (document.body && document.body.dataset.page === 'conductor') {
+    const bootStandalone = () => {
+      const params = new URLSearchParams(global.location.search);
+      const isRehearsal = params.get('mode') === 'rehearsal';
+      const voiceParam = params.get('voice') || '';
+      const voiceModal = document.getElementById('rehearsal-voice-modal');
+      const btnCloseVoiceModal = document.getElementById('btn-close-rehearsal-voice-modal');
+
+      function openVoicePicker() {
+        if (!voiceModal) return;
+        if (global.FastShell) global.FastShell.openDialog(voiceModal);
+        else voiceModal.hidden = false;
+      }
+
+      function closeVoicePicker() {
+        if (!voiceModal) return;
+        if (global.FastShell) global.FastShell.closeDialog(voiceModal);
+        else voiceModal.hidden = true;
+      }
+
+      if (voiceModal) {
+        if (global.FastShell) global.FastShell.bindDialogBackdropClose(voiceModal);
+        if (btnCloseVoiceModal) {
+          btnCloseVoiceModal.addEventListener('click', () => {
+            if (global.FastShell) global.FastShell.playUiTap();
+            closeVoicePicker();
+          });
+        }
+        voiceModal.querySelectorAll('.rehearsal-voice-btn').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const v = btn.dataset.rehearsalVoice || 'alt';
+            if (global.ChoirAudio) global.ChoirAudio.unlock();
+            if (global.FastShell) global.FastShell.playUiTap();
+            closeVoicePicker();
+            const nextUrl = global.FastShell
+              ? global.FastShell.buildConductorUrl('rehearsal', v)
+              : `./conductor.html?mode=rehearsal&voice=${encodeURIComponent(v)}`;
+            if (global.history && typeof global.history.replaceState === 'function') {
+              global.history.replaceState(null, '', nextUrl);
+            }
+            if (state.isOpen && state.mode === 'follower') {
+              setFollowerFocusVoice(v);
+            } else {
+              open({ mode: 'follower', focusVoice: v, onRequestVoiceChange: openVoicePicker });
+            }
+          });
+        });
+      }
+
+      const btnClose = document.getElementById('btn-close-conductor');
+      if (btnClose) {
+        btnClose.addEventListener('click', (e) => {
+          close();
+          if (btnClose.tagName !== 'A') {
+            e.preventDefault();
+            global.location.href = global.FastShell ? global.FastShell.buildHomeUrl() : './index.html';
+          }
+        });
+      }
+
+      global.addEventListener('pagehide', () => {
+        close();
+      });
+
+      if (isRehearsal && !voiceParam) {
+        open({ mode: 'follower', focusVoice: 'alt', onRequestVoiceChange: openVoicePicker });
+        openVoicePicker();
+      } else if (isRehearsal) {
+        open({ mode: 'follower', focusVoice: voiceParam, onRequestVoiceChange: openVoicePicker });
+      } else {
+        open({ mode: 'conductor' });
+      }
+    };
+
+    if (document.readyState === 'loading') {
+      document.addEventListener('DOMContentLoaded', bootStandalone);
+    } else {
+      bootStandalone();
+    }
+  }
 })(window);
